@@ -1,5 +1,6 @@
 import { getContentStore } from "@/lib/db";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
+import { deriveServiceSlug } from "@/lib/sections";
 import HeaderNav from "@/components/HeaderNav";
 
 /**
@@ -17,6 +18,7 @@ export default async function Header() {
     id: String(s.id),
     label: String(s.label ?? ""),
     icon: String(s.icon ?? "Code2"),
+    slug: deriveServiceSlug({ slug: s.slug, label: String(s.label ?? "") }),
   }));
 
   return <HeaderNav phone={phone} logo={logo} services={services} />;

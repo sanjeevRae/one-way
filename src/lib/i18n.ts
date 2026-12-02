@@ -52,7 +52,46 @@ export type UiKey =
   | "footer.stayInTouch"
   | "footer.rights"
   | "footer.whatsapp"
-  | "skip.toContent";
+  | "skip.toContent"
+  | "hero.seeWork"
+  | "clients.label"
+  | "services.heading"
+  | "services.notSure"
+  | "services.learnMore"
+  | "founder.more"
+  | "name.more"
+  | "testimonials.kicker"
+  | "testimonials.heading"
+  | "process.kicker"
+  | "process.heading"
+  | "faq.kicker"
+  | "faq.heading"
+  | "cta.bandHeading"
+  | "servicos.kicker"
+  | "servicos.heading"
+  | "servicos.intro"
+  | "service.includes"
+  | "service.process"
+  | "service.relatedCase"
+  | "service.chatbotsDemo"
+  | "crumb.home"
+  | "crumb.services"
+  | "work.kicker"
+  | "work.heading"
+  | "work.intro"
+  | "work.readCase"
+  | "work.enNote"
+  | "case.challenge"
+  | "case.solution"
+  | "case.results"
+  | "case.servicesUsed"
+  | "sobre.kicker"
+  | "sobre.heading"
+  | "sobre.valuesHeading"
+  | "precos.kicker"
+  | "precos.heading"
+  | "precos.intro"
+  | "precos.different";
 
 const UI: Record<UiKey, Record<Locale, string>> = {
   "nav.home": { pt: "Início", en: "Home" },
@@ -81,6 +120,84 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   },
   "footer.whatsapp": { pt: "WhatsApp", en: "WhatsApp" },
   "skip.toContent": { pt: "Saltar para o conteúdo", en: "Skip to content" },
+  "hero.seeWork": { pt: "Ver trabalhos", en: "See our work" },
+  "clients.label": { pt: "Clientes", en: "Clients" },
+  "services.heading": {
+    pt: "Websites, chatbots e presença digital",
+    en: "Websites, chatbots and digital presence",
+  },
+  "services.notSure": {
+    pt: "Não sabe por onde começar?",
+    en: "Not sure where to start?",
+  },
+  "services.learnMore": { pt: "saiba mais", en: "learn more" },
+  "founder.more": { pt: "Mais sobre nós →", en: "More about us →" },
+  "name.more": {
+    pt: "A nossa história completa →",
+    en: "Our full story →",
+  },
+  "testimonials.kicker": { pt: "Depoimentos", en: "Testimonials" },
+  "testimonials.heading": {
+    pt: "O que dizem os nossos clientes",
+    en: "What our clients say",
+  },
+  "process.kicker": { pt: "Processo", en: "Process" },
+  "process.heading": { pt: "Como funciona", en: "How it works" },
+  "faq.kicker": { pt: "Perguntas frequentes", en: "FAQ" },
+  "faq.heading": {
+    pt: "Perguntas frequentes",
+    en: "Frequently asked questions",
+  },
+  "cta.bandHeading": {
+    pt: "Pronto para dar o próximo passo?",
+    en: "Ready to take the next step?",
+  },
+  "servicos.kicker": { pt: "Serviços", en: "Services" },
+  "servicos.heading": {
+    pt: "O que podemos fazer pela sua empresa",
+    en: "What we can do for your business",
+  },
+  "servicos.intro": {
+    pt: "Três frentes, um objetivo: transformar a presença digital da sua empresa em clientes. Escolha por onde começar.",
+    en: "Three fronts, one goal: turning your company's digital presence into customers. Choose where to start.",
+  },
+  "service.includes": { pt: "O que está incluído", en: "What's included" },
+  "service.process": { pt: "Como funciona", en: "How it works" },
+  "service.relatedCase": { pt: "Trabalho relacionado", en: "Related work" },
+  "service.chatbotsDemo": {
+    pt: "O balão de conversa no canto desta página é um exemplo real: é um chatbot da One Way a funcionar neste próprio site. Experimente.",
+    en: "The chat bubble in the corner of this page is a working example: a One Way chatbot running on this very website. Try it.",
+  },
+  "crumb.home": { pt: "Início", en: "Home" },
+  "crumb.services": { pt: "Serviços", en: "Services" },
+  "work.kicker": { pt: "Trabalhos", en: "Work" },
+  "work.heading": { pt: "Trabalhos selecionados", en: "Selected work" },
+  "work.intro": {
+    pt: "Projetos que criámos com empresas que confiaram em nós.",
+    en: "Projects we created with companies that trusted us.",
+  },
+  "work.readCase": { pt: "Ver o caso →", en: "Read the case study →" },
+  "work.enNote": {
+    pt: "",
+    en: "Our case studies are published in Portuguese — the links below open the original pages.",
+  },
+  "case.challenge": { pt: "O desafio", en: "The challenge" },
+  "case.solution": { pt: "A solução", en: "The solution" },
+  "case.results": { pt: "Resultados", en: "Results" },
+  "case.servicesUsed": { pt: "Serviços usados", en: "Services used" },
+  "sobre.kicker": { pt: "Sobre", en: "About" },
+  "sobre.heading": { pt: "Sobre a One Way", en: "About One Way" },
+  "sobre.valuesHeading": { pt: "Os nossos valores", en: "Our values" },
+  "precos.kicker": { pt: "Preços", en: "Pricing" },
+  "precos.heading": { pt: "Compare os nossos pacotes", en: "Compare our packages" },
+  "precos.intro": {
+    pt: "Selecione um pacote à esquerda para ver os planos Economic, Budget e Standard lado a lado.",
+    en: "Select a package on the left to see its Economic, Budget and Standard plans side by side.",
+  },
+  "precos.different": {
+    pt: "Tem algo diferente em mente?",
+    en: "Have something different in mind?",
+  },
 };
 
 /** UI chrome string for a locale. */
@@ -157,6 +274,11 @@ export function whatsAppMessage(locale: Locale, routeKey: string): string {
   );
 }
 
+/** Prefilled message naming a specific page (e.g. one service by name). */
+export function whatsAppMessageFor(locale: Locale, pageLabel: string): string {
+  return WHATSAPP_TEMPLATES[locale].replace("{page}", pageLabel);
+}
+
 /** wa.me link for a display phone number ("+977-9828626238" → digits). */
 export function whatsAppHref(phone: string, message: string): string {
   const digits = phone.replace(/\D/g, "");
@@ -221,4 +343,146 @@ export function serviceOneLiner(
     }
   }
   return "";
+}
+
+/* ------------------------------------------------------------------ */
+/* English service-page copy (Slice C)                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Faithful EN translations of the three core services' page copy, keyed
+ * by slug. The CMS stores PT only; an EN service page exists ONLY for
+ * slugs present here — any other slug has no EN twin (the EN route
+ * 404s). Keep in sync with the seeded PT copy in content.json.
+ */
+export interface ServiceEnCopy {
+  pageTitle: string;
+  summary: string;
+  includes: string[];
+  processSteps: Array<{ title: string; text: string }>;
+}
+
+export const SERVICE_EN: Record<string, ServiceEnCopy> = {
+  websites: {
+    pageTitle: "Websites that turn visits into customers",
+    summary: "Fast, professional websites that turn visits into quote requests.",
+    includes: [
+      "Professional design with your company's identity",
+      "Fast and optimised for mobile",
+      "WhatsApp button on every page",
+      "Optimised for Google (basic SEO)",
+      "Website published and ready to receive customers",
+    ],
+    processSteps: [
+      {
+        title: "Conversation and proposal",
+        text: "We learn about your business and send a proposal with a fixed price and timeline.",
+      },
+      {
+        title: "Design and build",
+        text: "We build the website with your identity and show you the progress as we go.",
+      },
+      {
+        title: "Review with you",
+        text: "You review the pages and we make the final adjustments before publishing.",
+      },
+      {
+        title: "Publishing and handover",
+        text: "We publish the website and hand everything over, with the access details in your hands.",
+      },
+    ],
+  },
+  chatbots: {
+    pageTitle: "Chatbots that answer 24 hours a day",
+    summary:
+      "Automatic support on your website and WhatsApp, 24 hours a day, so you never miss a customer.",
+    includes: [
+      "Automatic support on your website and WhatsApp",
+      "Answers with your company's information",
+      "Lead and quote-request capture",
+      "Handover to a human when needed",
+      "Setup and training done by us",
+    ],
+    processSteps: [
+      {
+        title: "Mapping the questions",
+        text: "We map the questions your customers ask every day.",
+      },
+      {
+        title: "Chatbot setup",
+        text: "We configure the answers with your company's information.",
+      },
+      {
+        title: "Testing with you",
+        text: "We test the conversations together and adjust the tone and answers.",
+      },
+      {
+        title: "Activation and fine-tuning",
+        text: "We activate the chatbot and keep adjusting it based on real use.",
+      },
+    ],
+  },
+  "presenca-digital": {
+    pageTitle: "Digital presence that gets your business found",
+    summary:
+      "Google, social media and content aligned so your business gets found and remembered.",
+    includes: [
+      "Google business profile set up",
+      "Social media aligned with your brand",
+      "Content designed for your audience",
+      "Consistent company information across the internet",
+      "A simple report of what was done",
+    ],
+    processSteps: [
+      {
+        title: "Diagnosis",
+        text: "We analyse how your business appears today on Google and social media.",
+      },
+      {
+        title: "Action plan",
+        text: "We define what gets done first, with clear priorities.",
+      },
+      {
+        title: "Execution and publishing",
+        text: "We set up the profiles and publish the agreed content.",
+      },
+      {
+        title: "Follow-up",
+        text: "We stay close to adjust and keep your presence up to date.",
+      },
+    ],
+  },
+};
+
+/** EN page copy for a service slug, or undefined when it has no EN twin. */
+export function serviceEn(slug: string): ServiceEnCopy | undefined {
+  return SERVICE_EN[slug];
+}
+
+/* ------------------------------------------------------------------ */
+/* English values for /sobre (Slice C)                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * EN translations of the seeded /sobre values, keyed by their PT title.
+ * Values without an entry here are omitted on the EN page rather than
+ * shown in Portuguese.
+ */
+export const VALUE_EN: Record<string, { title: string; text: string }> = {
+  "Direção clara": {
+    title: "Clear direction",
+    text: "Before building, we define together where your business wants to go.",
+  },
+  "Feito para vender": {
+    title: "Built to sell",
+    text: "Every page and every chatbot answer exists to turn visits into customers.",
+  },
+  "Parceria de verdade": {
+    title: "A real partnership",
+    text: "After delivery, we stay close to adjust, improve and answer quickly.",
+  },
+};
+
+export function valueEn(ptTitle: string): { title: string; text: string } | undefined {
+  return VALUE_EN[ptTitle];
 }

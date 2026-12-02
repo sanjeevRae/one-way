@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import {
   localeFromPath,
+  serviceEn,
   serviceOneLiner,
   t,
   whatsAppMessage,
@@ -36,6 +37,7 @@ export interface HeaderService {
   id: string;
   label: string;
   icon: string;
+  slug: string;
 }
 
 interface HeaderNavProps {
@@ -282,10 +284,19 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
                 {services.map((service) => {
                   const oneLiner = serviceOneLiner(locale, service);
                   const Icon = ICON_MAP[service.icon] ?? Code2;
+                  // EN pages exist only for the core slugs (full EN
+                  // copy in the dictionary); other services link to
+                  // their Portuguese page instead of a 404.
+                  const href =
+                    (locale === "en" && serviceEn(service.slug)
+                      ? pathFor("service", "en", { slug: service.slug })
+                      : null) ??
+                    pathFor("service", "pt", { slug: service.slug }) ??
+                    servicosHref;
                   return (
                     <Link
                       key={service.id}
-                      href={servicosHref}
+                      href={href}
                       className="site-services-item"
                       onClick={closePanel}
                     >
@@ -377,7 +388,16 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
                 <div className="site-drawer-sub">
                   <Link href={servicosHref}>{t(locale, "nav.services")}</Link>
                   {services.map((service) => (
-                    <Link key={service.id} href={servicosHref}>
+                    <Link
+                      key={service.id}
+                      href={
+                        (locale === "en" && serviceEn(service.slug)
+                          ? pathFor("service", "en", { slug: service.slug })
+                          : null) ??
+                        pathFor("service", "pt", { slug: service.slug }) ??
+                        servicosHref
+                      }
+                    >
                       {service.label}
                     </Link>
                   ))}

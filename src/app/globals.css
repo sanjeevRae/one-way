@@ -4947,3 +4947,830 @@ html {
 .site-footer .site-lang-switch .is-active {
   color: #fff;
 }
+
+/* ==========================================================================
+   ONE WAY REWORK — Slice C pages (2026-12)
+   Section components (hero, clients, services, founder, name meaning,
+   testimonials, process, FAQ, CTA band) and the new public pages
+   (/servicos, service pages, /trabalhos, case pages, /sobre).
+   Calm editorial restraint: generous whitespace, hairline dividers,
+   no card clutter. Spacing comes from the .ow-home composition wrapper
+   and the shared section padding below — sections carry no backgrounds
+   of their own (except the final CTA band).
+   ========================================================================== */
+
+.ow-wrap {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 3vw, 32px);
+  width: 100%;
+}
+
+.ow-kicker {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  margin: 0 0 14px;
+}
+
+.ow-section-head {
+  max-width: 640px;
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+
+.ow-section-head h2 {
+  font-size: clamp(26px, 3.4vw, 38px);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--foreground);
+}
+
+.ow-quiet-link {
+  color: var(--teal-dark);
+  font-weight: 500;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--color-gold-decorative);
+}
+
+.ow-quiet-link:hover {
+  color: var(--teal);
+}
+
+.email-quiet-link {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--teal-dark);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--color-gold-decorative);
+}
+
+.email-quiet-link:hover {
+  color: var(--teal);
+}
+
+/* Composition rhythm: every direct section of the homepage gets the
+   same vertical breathing room and a hairline divider, whatever subset
+   of sections happens to be visible. */
+.ow-home > section {
+  padding-block: clamp(44px, 6vw, 76px);
+}
+
+.ow-home > section + section {
+  border-top: 1px solid var(--line);
+}
+
+.ow-home > section.ow-hero {
+  padding-top: clamp(56px, 8vw, 104px);
+  border-top: none;
+}
+
+.ow-page {
+  padding-top: clamp(32px, 5vw, 56px);
+}
+
+.ow-page-head {
+  max-width: 720px;
+  padding-bottom: clamp(28px, 4vw, 44px);
+}
+
+.ow-page-head h1 {
+  font-size: clamp(30px, 4.4vw, 48px);
+  font-weight: 600;
+  line-height: 1.12;
+  margin: 0 0 16px;
+  color: var(--foreground);
+}
+
+.ow-lede {
+  font-size: clamp(16px, 1.6vw, 18.5px);
+  line-height: 1.6;
+  color: #43504c;
+  margin: 0;
+}
+
+.ow-en-note {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.ow-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-bottom: clamp(22px, 3vw, 34px);
+}
+
+.ow-crumb a {
+  color: var(--teal-dark);
+  text-decoration: none;
+}
+
+.ow-crumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero                                                                */
+/* ------------------------------------------------------------------ */
+
+.ow-hero-title {
+  font-size: clamp(34px, 5.4vw, 58px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 0 0 22px;
+  max-width: 15em;
+  color: var(--foreground);
+}
+
+.ow-hero-outcome {
+  font-size: clamp(16.5px, 1.8vw, 20px);
+  line-height: 1.55;
+  color: #43504c;
+  max-width: 34em;
+  margin: 0 0 34px;
+}
+
+.ow-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 26px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Clients / featured case                                             */
+/* ------------------------------------------------------------------ */
+
+.ow-clients-label {
+  color: var(--muted);
+}
+
+.ow-logo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px clamp(30px, 5vw, 56px);
+}
+
+.ow-logo-cell {
+  display: inline-flex;
+  align-items: center;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.ow-client-logo {
+  height: 44px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.ow-client-name {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #3c4744;
+}
+
+.ow-logo-cell.is-linked:hover .ow-client-name {
+  color: var(--teal-dark);
+}
+
+.ow-featured-cases {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 4vw, 44px);
+}
+
+.ow-featured-case {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (min-width: 760px) {
+  .ow-featured-case {
+    grid-template-columns: minmax(160px, 240px) 1fr;
+    gap: clamp(28px, 4vw, 52px);
+  }
+}
+
+.ow-featured-mark .ow-client-name {
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.ow-featured-body h3 {
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.ow-featured-body p {
+  margin: 0 0 14px;
+  line-height: 1.6;
+  color: #43504c;
+  max-width: 46em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Services overview                                                   */
+/* ------------------------------------------------------------------ */
+
+.ow-service-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(26px, 3.5vw, 40px);
+}
+
+@media (min-width: 820px) {
+  .ow-service-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.ow-service-card {
+  border-top: 2px solid var(--teal);
+  padding-top: 20px;
+}
+
+.ow-service-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #e8f3f0;
+  color: var(--teal-dark);
+  margin-bottom: 16px;
+}
+
+.ow-service-card h3 {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.ow-service-card p {
+  margin: 0 0 14px;
+  line-height: 1.6;
+  color: #43504c;
+  font-size: 15px;
+}
+
+.ow-services-closing {
+  margin: clamp(30px, 4vw, 44px) 0 0;
+  font-size: 16px;
+  color: var(--foreground);
+}
+
+/* ------------------------------------------------------------------ */
+/* Founder                                                             */
+/* ------------------------------------------------------------------ */
+
+.ow-founder-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(24px, 4vw, 48px);
+  align-items: start;
+}
+
+@media (min-width: 820px) {
+  .ow-founder-grid {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+
+.ow-founder-photo img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+  filter: grayscale(100%);
+}
+
+.ow-founder-copy h2 {
+  font-size: clamp(26px, 3.4vw, 38px);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0 0 10px;
+}
+
+.ow-founder-role {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 500;
+  color: var(--teal-dark);
+  margin: 0 0 18px;
+}
+
+.ow-founder-copy p {
+  line-height: 1.65;
+  color: #43504c;
+  max-width: 38em;
+  margin: 0 0 16px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Name meaning (dictionary entry)                                     */
+/* ------------------------------------------------------------------ */
+
+.ow-name-inner {
+  max-width: 760px;
+}
+
+.ow-name-title {
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.ow-name-entry {
+  font-style: italic;
+  color: var(--teal-dark);
+  font-size: 16.5px;
+  margin: 0 0 18px;
+}
+
+.ow-name-body {
+  line-height: 1.7;
+  color: #43504c;
+  font-size: 16.5px;
+  margin: 0 0 18px;
+  max-width: 40em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Testimonials                                                        */
+/* ------------------------------------------------------------------ */
+
+.ow-testimonial-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(26px, 3.5vw, 40px);
+}
+
+@media (min-width: 820px) {
+  .ow-testimonial-grid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+.ow-testimonial {
+  margin: 0;
+  border-top: 2px solid var(--color-gold);
+  padding-top: 20px;
+}
+
+.ow-testimonial blockquote {
+  margin: 0 0 18px;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--foreground);
+}
+
+.ow-testimonial figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ow-testimonial-photo {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ow-testimonial figcaption strong {
+  display: block;
+  font-size: 15px;
+}
+
+.ow-testimonial figcaption small {
+  display: block;
+  color: var(--muted);
+  font-size: 13.5px;
+  margin-top: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Process                                                             */
+/* ------------------------------------------------------------------ */
+
+.ow-process-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(24px, 3vw, 36px);
+}
+
+@media (min-width: 820px) {
+  .ow-process-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .ow-process-list {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.ow-process-step {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.ow-process-num {
+  display: block;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--color-gold-decorative);
+  margin-bottom: 8px;
+}
+
+.ow-process-step h3 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.ow-process-step p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #43504c;
+}
+
+/* ------------------------------------------------------------------ */
+/* FAQ teaser (accordion styles come from the shared .faq-* rules)     */
+/* ------------------------------------------------------------------ */
+
+.ow-faq .faq-list {
+  margin-inline: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* CTA band                                                            */
+/* ------------------------------------------------------------------ */
+
+.ow-cta-band {
+  background: #0e2422;
+  color: #eef4f2;
+  margin-top: clamp(44px, 6vw, 76px);
+}
+
+.ow-home > section.ow-cta-band {
+  border-top: none;
+}
+
+.ow-cta-inner {
+  padding-block: clamp(44px, 6vw, 72px);
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  align-items: flex-start;
+}
+
+.ow-cta-inner h2 {
+  font-size: clamp(26px, 3.6vw, 40px);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0;
+  max-width: 18em;
+  color: #fff;
+}
+
+.ow-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 26px;
+}
+
+.ow-cta-band .email-quiet-link {
+  color: #dfe9e6;
+}
+
+.ow-cta-band .email-quiet-link:hover {
+  color: var(--color-gold);
+}
+
+/* ------------------------------------------------------------------ */
+/* Service pages                                                       */
+/* ------------------------------------------------------------------ */
+
+.ow-demo-note {
+  border-left: 3px solid var(--color-gold);
+  background: #fbf7ea;
+  padding: 14px 18px;
+  border-radius: 0 10px 10px 0;
+  line-height: 1.6;
+  color: #43504c;
+  max-width: 46em;
+  margin: 0 0 clamp(30px, 4vw, 44px);
+}
+
+.ow-includes,
+.ow-service-process,
+.ow-related-case {
+  padding-block: clamp(26px, 3.5vw, 40px);
+  border-top: 1px solid var(--line);
+}
+
+.ow-includes h2,
+.ow-service-process h2,
+.ow-case-services h2 {
+  font-size: clamp(21px, 2.6vw, 27px);
+  font-weight: 600;
+  margin: 0 0 18px;
+}
+
+.ow-includes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px 32px;
+  max-width: 860px;
+}
+
+@media (min-width: 760px) {
+  .ow-includes ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ow-includes li {
+  position: relative;
+  padding-left: 26px;
+  line-height: 1.55;
+  color: #43504c;
+}
+
+.ow-includes li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.52em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-gold);
+}
+
+.ow-service-process .ow-process-list {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 820px) {
+  .ow-service-process .ow-process-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Work index + case pages                                             */
+/* ------------------------------------------------------------------ */
+
+.ow-work-grid {
+  display: grid;
+  gap: clamp(28px, 4vw, 44px);
+  padding-bottom: clamp(10px, 2vw, 20px);
+}
+
+.ow-work-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+.ow-work-grid.is-pair {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 760px) {
+  .ow-work-grid.is-pair {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ow-work-grid.is-grid {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 760px) {
+  .ow-work-grid.is-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1080px) {
+  .ow-work-grid.is-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.ow-work-card {
+  display: block;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.ow-work-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.ow-work-body h2 {
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.ow-work-body p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+  color: #43504c;
+  max-width: 44em;
+}
+
+.ow-work-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.ow-work-tags span {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  background: #e8f3f0;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.ow-work-card.is-linked:hover .ow-work-body h2 {
+  color: var(--teal-dark);
+}
+
+.ow-case-hero-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+
+.ow-case-block {
+  max-width: 760px;
+  padding-block: clamp(22px, 3vw, 34px);
+  border-top: 1px solid var(--line);
+}
+
+.ow-case-block h2 {
+  font-size: clamp(21px, 2.6vw, 27px);
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.ow-case-block p {
+  margin: 0;
+  line-height: 1.7;
+  color: #43504c;
+}
+
+.ow-case-gallery {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+
+@media (min-width: 760px) {
+  .ow-case-gallery {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ow-case-gallery img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+}
+
+.ow-case-services {
+  padding-block: clamp(22px, 3vw, 34px);
+  border-top: 1px solid var(--line);
+}
+
+.ow-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.ow-chip {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--teal-dark);
+  border: 1px solid var(--teal);
+  border-radius: 999px;
+  padding: 7px 14px;
+  text-decoration: none;
+}
+
+.ow-chip:hover {
+  background: #e8f3f0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sobre                                                               */
+/* ------------------------------------------------------------------ */
+
+.ow-founder-full {
+  padding-block: clamp(10px, 2vw, 20px) clamp(36px, 5vw, 56px);
+}
+
+.ow-values {
+  padding-block: clamp(36px, 5vw, 56px);
+}
+
+.ow-values-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(24px, 3.5vw, 40px);
+}
+
+@media (min-width: 820px) {
+  .ow-values-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.ow-value {
+  border-top: 2px solid var(--color-gold);
+  padding-top: 18px;
+}
+
+.ow-value h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.ow-value p {
+  margin: 0;
+  line-height: 1.6;
+  color: #43504c;
+  font-size: 15px;
+}
+
+.ow-values-more {
+  margin: clamp(28px, 4vw, 40px) 0 0;
+}
+
+/* Slice C adjustments: the CTA band carries its own inner padding, so
+   inside the homepage composition it must not also take the generic
+   section padding/margin; on /sobre the name-meaning section needs its
+   own breathing room (it only gets composition padding on the home). */
+.ow-home > section.ow-cta-band {
+  padding-block: 0;
+  margin-top: 0;
+}
+
+.ow-page .ow-name {
+  padding-block: clamp(30px, 4.5vw, 52px);
+  border-top: 1px solid var(--line);
+}

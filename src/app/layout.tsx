@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="pt"
       data-scroll-behavior="smooth"
       className={`${inter.variable} h-full antialiased`}
     >
