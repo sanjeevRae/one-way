@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getContentStore } from "@/lib/db";
 import ServicePage from "@/components/sections/ServicePage";
-import { serviceEn, serviceOneLiner } from "@/lib/i18n";
+import { serviceEn, serviceEnSlug, serviceOneLiner } from "@/lib/i18n";
 import { pageMetadata, DEFAULT_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +26,10 @@ export async function generateMetadata({
       service.summary?.trim() ||
       serviceOneLiner(locale, service) ||
       DEFAULT_DESCRIPTION.pt,
-    // EN service pages exist only for the core slugs with full EN copy.
+    // EN service pages exist only for the core slugs with full EN copy;
+    // their hreflang alternate uses the EN slug (design, not design-grafico).
     excludeEnTwin: !serviceEn(slug),
+    twinSlug: serviceEnSlug(slug),
   });
 }
 

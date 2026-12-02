@@ -1,6 +1,7 @@
 import Image from "next/image";
 import NameMeaning from "./NameMeaning";
 import CtaBand from "./CtaBand";
+import PageBanner from "./PageBanner";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, valueEn, type Locale } from "@/lib/i18n";
@@ -38,7 +39,7 @@ export default function AboutSections({
     .filter((v): v is { title: string; text: string } => v !== null);
 
   return (
-    <main className="ow-page">
+    <main className="ow-page ow-page--banner">
       <JsonLd
         data={breadcrumbSchema([
           { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
@@ -48,12 +49,10 @@ export default function AboutSections({
           },
         ])}
       />
-      <div className="ow-wrap">
-        <header className="ow-page-head">
-          <p className="ow-kicker">{t(locale, "sobre.kicker")}</p>
-          <h1>{t(locale, "sobre.heading")}</h1>
-        </header>
-      </div>
+      <PageBanner
+        eyebrow={t(locale, "sobre.kicker")}
+        title={t(locale, "sobre.heading")}
+      />
 
       {hasFounder && (
         <section className="ow-founder ow-founder-full">
@@ -97,9 +96,12 @@ export default function AboutSections({
             <div className="ow-section-head">
               <h2>{t(locale, "sobre.valuesHeading")}</h2>
             </div>
-            <div className="ow-values-grid">
-              {values.map((value) => (
-                <article className="ow-value" key={value.title}>
+            <div className="ow-values-rows">
+              {values.map((value, i) => (
+                <article className="ow-value-row" key={value.title}>
+                  <span className="ow-value-index" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <h3>{value.title}</h3>
                   <p>{value.text}</p>
                 </article>

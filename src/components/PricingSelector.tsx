@@ -3,9 +3,14 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import type { PricingPackage, PricingFeature } from "@/lib/pricing";
+import WhatsAppButton from "@/components/WhatsAppButton";
 
 interface PricingSelectorProps {
   packages: PricingPackage[];
+  /** WhatsApp CTA under each plan column (Redesign R2 pill). */
+  phone?: string;
+  message?: string;
+  ctaLabel?: string;
 }
 
 function FeatureValue({ value }: { value: string }) {
@@ -27,7 +32,12 @@ function FeatureValue({ value }: { value: string }) {
   return <span className="pricing-value-text">{v || "—"}</span>;
 }
 
-export default function PricingSelector({ packages }: PricingSelectorProps) {
+export default function PricingSelector({
+  packages,
+  phone,
+  message,
+  ctaLabel,
+}: PricingSelectorProps) {
   const [activeId, setActiveId] = useState(packages[0]?.id ?? "");
   const active = packages.find((p) => p.id === activeId) ?? packages[0];
 
@@ -68,6 +78,18 @@ export default function PricingSelector({ packages }: PricingSelectorProps) {
                 </li>
               ))}
             </ul>
+            {phone && message && ctaLabel && (
+              <div className="pricing-plan-cta">
+                <WhatsAppButton
+                  phone={phone}
+                  message={message}
+                  placement="pricing"
+                  variant="primary"
+                >
+                  {ctaLabel}
+                </WhatsAppButton>
+              </div>
+            )}
           </article>
         ))}
       </div>

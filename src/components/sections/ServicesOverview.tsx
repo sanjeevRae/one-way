@@ -3,6 +3,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import type { SiteContent } from "@/lib/content";
 import {
   serviceEn,
+  serviceEnSlug,
   serviceOneLiner,
   t,
   whatsAppMessage,
@@ -36,9 +37,12 @@ export default function ServicesOverview({
   const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
 
   const hrefFor = (slug: string): string | null => {
-    // EN service pages exist only for slugs with full EN copy; any
-    // other service links to its Portuguese page instead of a 404.
-    if (locale === "en" && !serviceEn(slug)) {
+    // EN service pages exist only for slugs with full EN copy, under
+    // their (sometimes localised) EN slug; any other service links to
+    // its Portuguese page instead of a 404.
+    if (locale === "en") {
+      const enSlug = serviceEnSlug(slug);
+      if (enSlug) return pathFor("service", "en", { slug: enSlug });
       return pathFor("service", "pt", { slug });
     }
     return pathFor("service", locale, { slug });

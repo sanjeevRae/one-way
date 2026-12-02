@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/pricing", destination: "/precos", permanent: true },
+      // Presença Digital was folded into the other services in the R2
+      // restructure; its page now redirects to the services index.
+      { source: "/servicos/presenca-digital", destination: "/servicos", permanent: true },
     ];
   },
   env: {

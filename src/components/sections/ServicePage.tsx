@@ -1,11 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
+import {
+  AtSign,
+  Globe,
+  MessageCircle,
+  MessagesSquare,
+  Phone,
+  Send,
+  type LucideIcon,
+} from "lucide-react";
 import FaqTeaser from "./FaqTeaser";
 import CtaBand from "./CtaBand";
+import PageBanner from "./PageBanner";
+import ChatMock from "@/components/visual/ChatMock";
 import { workHasCase } from "./LogoStrip";
 import type { SiteContent } from "@/lib/content";
 import type { ProcessStep, ServiceItem } from "@/lib/sections";
-import { t, whatsAppMessageFor, type Locale } from "@/lib/i18n";
+import { serviceEnSlug, t, whatsAppMessageFor, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema, serviceSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
@@ -18,13 +29,39 @@ export interface ServiceDisplay {
   processSteps: ProcessStep[];
 }
 
+/** The channels the One Way chatbot answers on (chatbots page). */
+const CHAT_CHANNELS: Array<{ label: string; Icon: LucideIcon }> = [
+  { label: "WhatsApp", Icon: MessageCircle },
+  { label: "Site", Icon: Globe },
+  { label: "Instagram", Icon: AtSign },
+  { label: "Messenger", Icon: MessagesSquare },
+  { label: "Telegram", Icon: Send },
+  { label: "Viber", Icon: Phone },
+];
+
+/** One includes item: a "Lead: rest" string splits into a bold lead-in. */
+function IncludeItem({ item }: { item: string }) {
+  const colon = item.indexOf(":");
+  if (colon > 0 && colon < 40) {
+    return (
+      <>
+        <strong>{item.slice(0, colon + 1)}</strong>
+        {item.slice(colon + 1)}
+      </>
+    );
+  }
+  return <>{item}</>;
+}
+
 /**
- * The one service-page template: breadcrumb, H1, summary, includes,
- * the service's own process, a related case (only when a work carries
- * this service's slug AND has case content), the FAQ teaser and the
- * final band whose WhatsApp prefill names this service. On the
- * chatbots page the site's own chat bubble is called out as the live
- * demo it is.
+ * The one service-page template (Redesign R2): a deep-teal PageBanner
+ * carries the breadcrumb, title and summary; then the includes (teal
+ * square bullets, bold lead-ins), the service's own process on the
+ * light bearing track, a related case as a bordered dossier card, the
+ * FAQ teaser and the final band whose WhatsApp prefill names this
+ * service. The chatbots page additionally shows the channels row and
+ * the chat-window visual; the site's own chat bubble is called out as
+ * the live demo it is.
  */
 export default function ServicePage({
   content,
@@ -38,6 +75,9 @@ export default function ServicePage({
   display: ServiceDisplay;
 }) {
   const slug = service.slug ?? "";
+  // URLs and hreflang use the locale's own slug (design <-> design-grafico).
+  const urlSlug =
+    locale === "en" ? serviceEnSlug(slug) ?? slug : slug;
   const related = (content.works ?? []).find(
     (w) => workHasCase(w) && (w.serviceSlugs ?? []).includes(slug)
   );
@@ -48,15 +88,17 @@ export default function ServicePage({
   const steps = display.processSteps.filter(
     (s) => s.title.trim() !== "" || s.text.trim() !== ""
   );
+  const servicePath =
+    pathFor("service", locale, { slug: urlSlug }) ?? `/servicos/${slug}`;
 
   return (
-    <main className="ow-page">
+    <main className="ow-page ow-page--banner">
       <JsonLd
         data={serviceSchema({
           name: display.pageTitle || service.label,
           description: display.summary,
           serviceType: service.label,
-          url: pathFor("service", locale, { slug }) ?? `/servicos/${slug}`,
+          url: servicePath,
         })}
       />
       <JsonLd
@@ -66,38 +108,51 @@ export default function ServicePage({
             name: t(locale, "crumb.services"),
             path: pathFor("servicos", locale) ?? "/servicos",
           },
-          {
-            name: service.label,
-            path: pathFor("service", locale, { slug }) ?? `/servicos/${slug}`,
-          },
+          { name: service.label, path: servicePath },
         ])}
       />
+      <PageBanner
+        crumbs={[
+          { label: t(locale, "crumb.home"), href: pathFor("home", locale) ?? "/" },
+          {
+            label: t(locale, "crumb.services"),
+            href: pathFor("servicos", locale) ?? "/servicos",
+          },
+          { label: service.label },
+        ]}
+        title={display.pageTitle || service.label}
+        intro={display.summary || undefined}
+      />
+
+      {slug === "chatbots" && (
+        <section className="ow-chatbots-visual">
+          <div className="ow-wrap ow-chatbots-grid">
+            <ChatMock locale={locale} />
+            <div className="ow-chatbots-side">
+              <h2>{t(locale, "service.channels")}</h2>
+              <ul className="ow-channel-chips">
+                {CHAT_CHANNELS.map(({ label, Icon }) => (
+                  <li key={label} className="ow-channel-chip">
+                    <Icon size={15} strokeWidth={2.2} aria-hidden="true" />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+              <p className="ow-demo-note">{t(locale, "service.chatbotsDemo")}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
       <div className="ow-wrap">
-        <nav className="ow-crumb" aria-label="Breadcrumb">
-          <Link href={pathFor("home", locale) ?? "/"}>{t(locale, "crumb.home")}</Link>
-          <span aria-hidden="true">/</span>
-          <Link href={pathFor("servicos", locale) ?? "/servicos"}>
-            {t(locale, "crumb.services")}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{service.label}</span>
-        </nav>
-
-        <header className="ow-page-head">
-          <h1>{display.pageTitle || service.label}</h1>
-          {display.summary && <p className="ow-lede">{display.summary}</p>}
-        </header>
-
-        {slug === "chatbots" && (
-          <p className="ow-demo-note">{t(locale, "service.chatbotsDemo")}</p>
-        )}
-
         {display.includes.length > 0 && (
           <section className="ow-includes">
             <h2>{t(locale, "service.includes")}</h2>
             <ul>
               {display.includes.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item}>
+                  <IncludeItem item={item} />
+                </li>
               ))}
             </ul>
           </section>
@@ -110,10 +165,10 @@ export default function ServicePage({
               {steps.map((step, i) => (
                 <li className="ow-process-step" key={`${step.title}-${i}`}>
                   <span className="ow-process-num" aria-hidden="true">
-                    {i + 1}
+                    {String(i + 1).padStart(2, "0")}
                   </span>
                   <h3>{step.title}</h3>
-                  <p>{step.text}</p>
+                  {step.text.trim() && <p>{step.text}</p>}
                 </li>
               ))}
             </ol>

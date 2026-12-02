@@ -21,7 +21,7 @@ export default async function EnglishBlogsPage() {
   return (
     <>
       <SetLang lang="en" />
-      <BlogIndex content={content} />
+      <BlogIndex content={content} locale="en" />
     </>
   );
 }

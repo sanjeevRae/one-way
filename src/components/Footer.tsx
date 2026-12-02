@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getContentStore } from "@/lib/db";
 import CompassRose from "@/components/visual/CompassRose";
-import { serviceEn, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
+import { serviceEnSlug, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import { deriveServiceSlug } from "@/lib/sections";
 import {
@@ -66,8 +66,8 @@ export default async function Footer() {
   const services = (content.services ?? []).map((s) => {
     const slug = deriveServiceSlug({ slug: s.slug, label: String(s.label ?? "") });
     const href =
-      (locale === "en" && serviceEn(slug)
-        ? pathFor("service", "en", { slug })
+      (locale === "en" && serviceEnSlug(slug)
+        ? pathFor("service", "en", { slug: serviceEnSlug(slug) })
         : null) ??
       pathFor("service", "pt", { slug }) ??
       pathFor("servicos", locale) ??

@@ -15,5 +15,5 @@ export const metadata: Metadata = pageMetadata({
 
 export default async function BlogsPage() {
   const content = await getContentStore();
-  return <BlogIndex content={content} />;
+  return <BlogIndex content={content} locale="pt" />;
 }

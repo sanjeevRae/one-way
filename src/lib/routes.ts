@@ -11,7 +11,7 @@
  * URL in both locales (the EN entry repeats the PT path).
  */
 
-import type { Locale } from "./i18n";
+import { serviceEnSlug, servicePtSlug, type Locale } from "./i18n";
 
 export type RouteKey =
   | "home"
@@ -112,6 +112,15 @@ export function twinPath(pathname: string): string | null {
     if (template === null) continue;
     const match = matchTemplate(template, clean);
     if (!match) continue;
+    // Service pages are the one route whose slug itself is localised
+    // (design-grafico <-> design): translate it, and treat a service
+    // without an EN slug mapping as having no twin at all.
+    if (key === "service" && match.slug) {
+      const twinSlug =
+        current === "pt" ? serviceEnSlug(match.slug) : servicePtSlug(match.slug);
+      if (!twinSlug) return null;
+      return pathFor(key, other, { slug: twinSlug });
+    }
     return pathFor(key, other, match.slug ? { slug: match.slug } : undefined);
   }
   return null;

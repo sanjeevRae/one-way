@@ -1,5 +1,6 @@
 import Image from "next/image";
 import PricingSelector from "@/components/PricingSelector";
+import PageBanner from "@/components/sections/PageBanner";
 import { getContentStore } from "@/lib/db";
 import { DEFAULT_PRICING_PACKAGES } from "@/lib/pricing";
 import {
@@ -7,15 +8,18 @@ import {
   DEFAULT_PRICING_NOTE_HEADING,
   DEFAULT_PRICING_NOTE_TEXT,
 } from "@/lib/content";
-import { t, type Locale } from "@/lib/i18n";
+import { t, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 import { breadcrumbSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 
 /**
  * The pricing page body, shared by /precos (PT chrome) and /en/pricing
- * (EN chrome). Package data and the CMS note strings render exactly as
- * stored — only the page chrome is localised.
+ * (EN chrome). Redesign R2: a deep-teal banner opens the page and the
+ * packages sit on stone. Package data and the CMS note strings render
+ * exactly as stored — only the page chrome is localised. The pricing
+ * model carries no "recommended" flag, so no column is inverted.
  */
 export default async function PricingView({ locale }: { locale: Locale }) {
   let pricingPackages = DEFAULT_PRICING_PACKAGES;
@@ -23,6 +27,7 @@ export default async function PricingView({ locale }: { locale: Locale }) {
   let pricingNoteHeading = DEFAULT_PRICING_NOTE_HEADING;
   let pricingNoteText = DEFAULT_PRICING_NOTE_TEXT;
   let pricingNoteContact = DEFAULT_PRICING_NOTE_CONTACT;
+  let phone = DEFAULT_CONTACT_PHONE;
 
   try {
     const store = await getContentStore();
@@ -33,12 +38,13 @@ export default async function PricingView({ locale }: { locale: Locale }) {
     if (store.pricingNoteHeading) pricingNoteHeading = store.pricingNoteHeading;
     if (store.pricingNoteText) pricingNoteText = store.pricingNoteText;
     if (store.pricingNoteContact) pricingNoteContact = store.pricingNoteContact;
+    if (store.contactPhone?.trim()) phone = store.contactPhone.trim();
   } catch (error) {
     console.warn("[pricing] content store unavailable, using defaults:", error);
   }
 
   return (
-    <main className="content-main">
+    <main className="ow-pricing-main">
       <JsonLd
         data={breadcrumbSchema([
           { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
@@ -48,36 +54,43 @@ export default async function PricingView({ locale }: { locale: Locale }) {
           },
         ])}
       />
-      <section className="page-hero">
-        <span className="page-kicker">{t(locale, "precos.kicker")}</span>
-        <h1>{t(locale, "precos.heading")}</h1>
-        <p>{t(locale, "precos.intro")}</p>
-      </section>
-      {pricingHero && (
-        <div className="pricing-hero">
-          <Image
-            src={pricingHero}
-            alt="Pricing banner"
-            width={1920}
-            height={720}
-            priority
-            unoptimized
-            sizes="100vw"
-            style={{ width: "100%", height: "auto" }}
-          />
-        </div>
-      )}
+      <PageBanner
+        eyebrow={t(locale, "precos.kicker")}
+        title={t(locale, "precos.heading")}
+        intro={t(locale, "precos.intro")}
+      />
+      <div className="ow-pricing-inner">
+        {pricingHero && (
+          <div className="pricing-hero">
+            <Image
+              src={pricingHero}
+              alt="Pricing banner"
+              width={1920}
+              height={720}
+              priority
+              unoptimized
+              sizes="100vw"
+              style={{ width: "100%", height: "auto" }}
+            />
+          </div>
+        )}
 
-      <PricingSelector packages={pricingPackages} />
+        <PricingSelector
+          packages={pricingPackages}
+          phone={phone}
+          message={whatsAppMessage(locale, "precos")}
+          ctaLabel={t(locale, "cta.contact")}
+        />
 
-      <section className="pricing-note">
-        <h2>{pricingNoteHeading}</h2>
-        <p>{pricingNoteText}</p>
-        <p>
-          {t(locale, "precos.different")}{" "}
-          <a href={`mailto:${pricingNoteContact}`}>{pricingNoteContact}</a>
-        </p>
-      </section>
+        <section className="pricing-note">
+          <h2>{pricingNoteHeading}</h2>
+          <p>{pricingNoteText}</p>
+          <p>
+            {t(locale, "precos.different")}{" "}
+            <a href={`mailto:${pricingNoteContact}`}>{pricingNoteContact}</a>
+          </p>
+        </section>
+      </div>
     </main>
   );
 }

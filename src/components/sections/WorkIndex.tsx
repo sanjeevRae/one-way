@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import CtaBand from "./CtaBand";
+import PageBanner from "./PageBanner";
 import { workHasCase } from "./LogoStrip";
 import type { SiteContent } from "@/lib/content";
 import { t, type Locale } from "@/lib/i18n";
@@ -25,14 +26,14 @@ export default function WorkIndex({
     works.length <= 1 ? "is-single" : works.length === 2 ? "is-pair" : "is-grid";
 
   return (
-    <main className="ow-page">
+    <main className="ow-page ow-page--banner">
+      <PageBanner
+        eyebrow={t(locale, "work.kicker")}
+        title={t(locale, "work.heading")}
+        intro={t(locale, "work.intro")}
+      />
       <div className="ow-wrap">
-        <header className="ow-page-head">
-          <p className="ow-kicker">{t(locale, "work.kicker")}</p>
-          <h1>{t(locale, "work.heading")}</h1>
-          <p className="ow-lede">{t(locale, "work.intro")}</p>
-          {locale === "en" && <p className="ow-en-note">{t(locale, "work.enNote")}</p>}
-        </header>
+        {locale === "en" && <p className="ow-en-note">{t(locale, "work.enNote")}</p>}
 
         {works.length > 0 && (
           <div className={`ow-work-grid ${layout}`}>

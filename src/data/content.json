@@ -166,35 +166,68 @@
       ]
     },
     {
-      "id": "srv-presenca-digital",
-      "label": "Presença Digital",
-      "icon": "Megaphone",
-      "slug": "presenca-digital",
-      "pageTitle": "Presença digital que faz a sua empresa ser encontrada",
-      "summary": "Google, redes sociais e conteúdo alinhados para a sua empresa ser encontrada e lembrada.",
+      "id": "srv-design-grafico",
+      "label": "Design Gráfico",
+      "icon": "Palette",
+      "slug": "design-grafico",
+      "pageTitle": "Design Gráfico",
+      "summary": "Identidade visual, logotipos e materiais que fazem a sua empresa parecer tão profissional quanto ela é.",
       "includes": [
-        "Perfil da empresa no Google configurado",
-        "Redes sociais alinhadas com a sua marca",
-        "Conteúdo pensado para o seu público",
-        "Informações da empresa consistentes na internet",
-        "Relatório simples do que foi feito"
+        "Logotipo e identidade visual",
+        "Materiais para redes sociais",
+        "Apresentações e propostas comerciais",
+        "Cartões, folhetos e materiais impressos",
+        "Guia de uso da marca"
       ],
       "processSteps": [
         {
-          "title": "Diagnóstico",
-          "text": "Analisamos como a sua empresa aparece hoje no Google e nas redes sociais."
+          "title": "Conversa e referências",
+          "text": ""
         },
         {
-          "title": "Plano de ação",
-          "text": "Definimos o que será feito primeiro, com prioridades claras."
+          "title": "Conceitos e direções",
+          "text": ""
         },
         {
-          "title": "Execução e publicação",
-          "text": "Configuramos os perfis e publicamos o conteúdo combinado."
+          "title": "Refinamento com você",
+          "text": ""
         },
         {
-          "title": "Acompanhamento",
-          "text": "Seguimos por perto para ajustar e manter a presença atualizada."
+          "title": "Entrega dos arquivos finais",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "srv-apps",
+      "label": "Aplicativos",
+      "icon": "Smartphone",
+      "slug": "apps",
+      "pageTitle": "Aplicativos",
+      "summary": "Aplicativos Android e iOS para a sua empresa vender, atender e organizar o dia a dia.",
+      "includes": [
+        "Aplicativo Android e iOS",
+        "Design de telas e experiência",
+        "Integração com os seus sistemas",
+        "Publicação nas lojas",
+        "Manutenção e evolução"
+      ],
+      "processSteps": [
+        {
+          "title": "Ideia e escopo",
+          "text": ""
+        },
+        {
+          "title": "Protótipo navegável",
+          "text": ""
+        },
+        {
+          "title": "Desenvolvimento e testes",
+          "text": ""
+        },
+        {
+          "title": "Publicação e acompanhamento",
+          "text": ""
         }
       ]
     }

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getContentStore } from "@/lib/db";
 import { pathFor, type RouteKey } from "@/lib/routes";
-import { serviceEn } from "@/lib/i18n";
+import { serviceEnSlug } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/seo";
 
 // Content-driven (services, cases and posts come from the CMS), so the
@@ -53,8 +53,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const service of content.services ?? []) {
     if (!service.slug) continue;
     add(pathFor("service", "pt", { slug: service.slug }), { priority: 0.8 });
-    if (serviceEn(service.slug)) {
-      add(pathFor("service", "en", { slug: service.slug }), { priority: 0.8 });
+    const enSlug = serviceEnSlug(service.slug);
+    if (enSlug) {
+      add(pathFor("service", "en", { slug: enSlug }), { priority: 0.8 });
     }
   }
 

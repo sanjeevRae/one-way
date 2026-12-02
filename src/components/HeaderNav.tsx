@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import {
   localeFromPath,
-  serviceEn,
+  serviceEnSlug,
   serviceOneLiner,
   t,
   whatsAppMessage,
@@ -288,8 +288,8 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
                   // copy in the dictionary); other services link to
                   // their Portuguese page instead of a 404.
                   const href =
-                    (locale === "en" && serviceEn(service.slug)
-                      ? pathFor("service", "en", { slug: service.slug })
+                    (locale === "en" && serviceEnSlug(service.slug)
+                      ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
                       : null) ??
                     pathFor("service", "pt", { slug: service.slug }) ??
                     servicosHref;
@@ -391,8 +391,8 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
                     <Link
                       key={service.id}
                       href={
-                        (locale === "en" && serviceEn(service.slug)
-                          ? pathFor("service", "en", { slug: service.slug })
+                        (locale === "en" && serviceEnSlug(service.slug)
+                          ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
                           : null) ??
                         pathFor("service", "pt", { slug: service.slug }) ??
                         servicosHref

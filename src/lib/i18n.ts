@@ -74,6 +74,12 @@ export type UiKey =
   | "service.process"
   | "service.relatedCase"
   | "service.chatbotsDemo"
+  | "service.channels"
+  | "case.client"
+  | "case.sector"
+  | "case.site"
+  | "blog.heading"
+  | "blog.intro"
   | "crumb.home"
   | "crumb.services"
   | "work.kicker"
@@ -135,8 +141,8 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "hero.seeWork": { pt: "Ver trabalhos", en: "See our work" },
   "clients.label": { pt: "Clientes", en: "Clients" },
   "services.heading": {
-    pt: "Websites, chatbots e presença digital",
-    en: "Websites, chatbots and digital presence",
+    pt: "Websites, chatbots, design e aplicativos",
+    en: "Websites, chatbots, design and apps",
   },
   "services.notSure": {
     pt: "Não sabe por onde começar?",
@@ -170,8 +176,8 @@ const UI: Record<UiKey, Record<Locale, string>> = {
     en: "What we can do for your business",
   },
   "servicos.intro": {
-    pt: "Três frentes, um objetivo: transformar a presença digital da sua empresa em clientes. Escolha por onde começar.",
-    en: "Three fronts, one goal: turning your company's digital presence into customers. Choose where to start.",
+    pt: "Quatro frentes, um objetivo: transformar a presença digital da sua empresa em clientes. Escolha por onde começar.",
+    en: "Four fronts, one goal: turning your company's digital presence into customers. Choose where to start.",
   },
   "service.includes": { pt: "O que está incluído", en: "What's included" },
   "service.process": { pt: "Como funciona", en: "How it works" },
@@ -179,6 +185,18 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "service.chatbotsDemo": {
     pt: "O balão de conversa no canto desta página é um exemplo real: é um chatbot da One Way a funcionar neste próprio site. Experimente.",
     en: "The chat bubble in the corner of this page is a working example: a One Way chatbot running on this very website. Try it.",
+  },
+  "service.channels": {
+    pt: "Atende nos canais que os seus clientes já usam",
+    en: "Available on the channels your customers already use",
+  },
+  "case.client": { pt: "Cliente", en: "Client" },
+  "case.sector": { pt: "Setor", en: "Sector" },
+  "case.site": { pt: "Site", en: "Website" },
+  "blog.heading": { pt: "Blogs", en: "Blogs" },
+  "blog.intro": {
+    pt: "Ideias sobre design, desenvolvimento e inteligência artificial da equipa One Way Nepal.",
+    en: "Ideas on design, development and artificial intelligence from the One Way Nepal team.",
   },
   "crumb.home": { pt: "Início", en: "Home" },
   "crumb.services": { pt: "Serviços", en: "Services" },
@@ -369,6 +387,22 @@ const SERVICE_ONE_LINERS: Array<{
     },
   },
   {
+    match: ["design", "gráfico", "grafico", "logo", "identidade"],
+    icons: ["Palette", "PenTool"],
+    text: {
+      pt: "Identidade visual, logotipos e materiais que fazem a sua empresa parecer tão profissional quanto ela é.",
+      en: "Visual identity, logos and materials that make your business look as professional as it is.",
+    },
+  },
+  {
+    match: ["aplicativ", "app", "mobile", "android", "ios"],
+    icons: ["Smartphone"],
+    text: {
+      pt: "Aplicativos Android e iOS para a sua empresa vender, atender e organizar o dia a dia.",
+      en: "Android and iOS apps for your business to sell, serve customers and organise day-to-day work.",
+    },
+  },
+  {
     match: ["presença", "presenca", "digital", "marketing", "social", "seo"],
     icons: ["Megaphone", "Search", "LineChart"],
     text: {
@@ -401,9 +435,9 @@ export function serviceOneLiner(
 /* ------------------------------------------------------------------ */
 
 /**
- * Faithful EN translations of the three core services' page copy, keyed
- * by slug. The CMS stores PT only; an EN service page exists ONLY for
- * slugs present here — any other slug has no EN twin (the EN route
+ * Faithful EN translations of the core services' page copy, keyed
+ * by PT slug. The CMS stores PT only; an EN service page exists ONLY
+ * for slugs present here — any other slug has no EN twin (the EN route
  * 404s). Keep in sync with the seeded PT copy in content.json.
  */
 export interface ServiceEnCopy {
@@ -473,34 +507,40 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
       },
     ],
   },
-  "presenca-digital": {
-    pageTitle: "Digital presence that gets your business found",
+  "design-grafico": {
+    pageTitle: "Graphic Design",
     summary:
-      "Google, social media and content aligned so your business gets found and remembered.",
+      "Visual identity, logos and materials that make your business look as professional as it is.",
     includes: [
-      "Google business profile set up",
-      "Social media aligned with your brand",
-      "Content designed for your audience",
-      "Consistent company information across the internet",
-      "A simple report of what was done",
+      "Logo and visual identity",
+      "Social media materials",
+      "Presentations and business proposals",
+      "Business cards, flyers and printed materials",
+      "Brand usage guide",
     ],
     processSteps: [
-      {
-        title: "Diagnosis",
-        text: "We analyse how your business appears today on Google and social media.",
-      },
-      {
-        title: "Action plan",
-        text: "We define what gets done first, with clear priorities.",
-      },
-      {
-        title: "Execution and publishing",
-        text: "We set up the profiles and publish the agreed content.",
-      },
-      {
-        title: "Follow-up",
-        text: "We stay close to adjust and keep your presence up to date.",
-      },
+      { title: "Conversation and references", text: "" },
+      { title: "Concepts and directions", text: "" },
+      { title: "Refinement with you", text: "" },
+      { title: "Delivery of the final files", text: "" },
+    ],
+  },
+  apps: {
+    pageTitle: "Mobile Apps",
+    summary:
+      "Android and iOS apps for your business to sell, serve customers and organise day-to-day work.",
+    includes: [
+      "Android and iOS app",
+      "Screen design and user experience",
+      "Integration with your systems",
+      "Publishing on the app stores",
+      "Maintenance and evolution",
+    ],
+    processSteps: [
+      { title: "Idea and scope", text: "" },
+      { title: "Clickable prototype", text: "" },
+      { title: "Development and testing", text: "" },
+      { title: "Publishing and follow-up", text: "" },
     ],
   },
 };
@@ -508,6 +548,42 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
 /** EN page copy for a service slug, or undefined when it has no EN twin. */
 export function serviceEn(slug: string): ServiceEnCopy | undefined {
   return SERVICE_EN[slug];
+}
+
+/* ------------------------------------------------------------------ */
+/* Service slug mapping PT <-> EN                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * PT slug → EN slug for the services that have an English page. Most
+ * slugs are shared; Design Gráfico shortens to "design" in English.
+ * Services absent here have no EN twin (their EN route 404s and links
+ * fall back to the Portuguese page).
+ */
+export const SERVICE_EN_SLUG: Record<string, string> = {
+  websites: "websites",
+  chatbots: "chatbots",
+  "design-grafico": "design",
+  apps: "apps",
+};
+
+/** EN slug for a PT service slug, or undefined when it has no EN page. */
+export function serviceEnSlug(ptSlug: string): string | undefined {
+  return SERVICE_EN_SLUG[ptSlug];
+}
+
+/** PT slug for an EN service slug, or undefined when unknown. */
+export function servicePtSlug(enSlug: string): string | undefined {
+  for (const [pt, en] of Object.entries(SERVICE_EN_SLUG)) {
+    if (en === enSlug) return pt;
+  }
+  return undefined;
+}
+
+/** EN page copy addressed by the EN URL slug (e.g. "design"). */
+export function serviceEnByEnSlug(enSlug: string): ServiceEnCopy | undefined {
+  const ptSlug = servicePtSlug(enSlug);
+  return ptSlug ? SERVICE_EN[ptSlug] : undefined;
 }
 
 /* ------------------------------------------------------------------ */

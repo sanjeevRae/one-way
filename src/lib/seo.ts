@@ -62,6 +62,13 @@ export interface PageMetaOptions {
    * hreflang must not advertise it.
    */
   excludeEnTwin?: boolean;
+  /**
+   * The other locale's slug when it differs from this page's own —
+   * service pages localise their slug (design-grafico <-> design), so
+   * the hreflang alternate must be built with the twin's slug, not
+   * this page's.
+   */
+  twinSlug?: string;
 }
 
 /**
@@ -82,7 +89,8 @@ export function pageMetadata(options: PageMetaOptions): Metadata {
   const languages: Record<string, string> = {};
   for (const loc of ["pt", "en"] as Locale[]) {
     if (loc === "en" && options.excludeEnTwin) continue;
-    const path = pathFor(routeKey, loc, params);
+    const locSlug = loc === locale ? slug : options.twinSlug ?? slug;
+    const path = pathFor(routeKey, loc, locSlug ? { slug: locSlug } : undefined);
     if (path) languages[loc === "pt" ? "pt-BR" : "en"] = absoluteUrl(path);
   }
   const ptPath = pathFor(routeKey, "pt", params);
