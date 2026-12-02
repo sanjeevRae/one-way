@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import ContentShell from "@/components/ContentShell";
 import { getContentStore } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 
@@ -16,7 +15,7 @@ export default async function BlogsPage() {
   const content = await getContentStore();
 
   return (
-    <ContentShell>
+    <main className="content-main">
       <section className="page-hero">
         <span className="page-kicker">Insights</span>
         <h1>Blogs</h1>
@@ -41,6 +40,6 @@ export default async function BlogsPage() {
           ))}
         </div>
       )}
-    </ContentShell>
+    </main>
   );
 }

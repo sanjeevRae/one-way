@@ -8,6 +8,13 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const nextConfig: NextConfig = {
   basePath,
+  // One Way rework: the pricing page moved to its Portuguese slug.
+  // Keep the old English URL working forever with a permanent redirect.
+  async redirects() {
+    return [
+      { source: "/pricing", destination: "/precos", permanent: true },
+    ];
+  },
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
   },

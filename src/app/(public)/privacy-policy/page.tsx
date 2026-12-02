@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import ContentShell from "@/components/ContentShell";
 import { renderRich } from "@/components/ContentRenderer";
 import SmoothToc from "@/components/SmoothToc";
 import { getContentStore } from "@/lib/db";
@@ -8,21 +7,21 @@ import { getContentStore } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions | One Way Nepal",
+  title: "Privacy Policy | One Way Nepal",
 };
 
-export default async function TermsPage() {
-  const { terms } = await getContentStore();
-  const { toc, html } = renderRich(terms.content);
+export default async function PrivacyPolicyPage() {
+  const { privacyPolicy } = await getContentStore();
+  const { toc, html } = renderRich(privacyPolicy.content);
 
   return (
-    <ContentShell>
+    <main className="content-main">
       <div className="legal-layout">
         <aside className="legal-toc">
           <SmoothToc items={toc} title="Contents" />
         </aside>
         <article className="legal-page">
-          <h1>{terms.title || "Terms & Conditions"}</h1>
+          <h1>{privacyPolicy.title || "Privacy Policy"}</h1>
           <p className="legal-updated">Last updated: January 2026</p>
           <div
             className="prose-blocks"
@@ -30,6 +29,6 @@ export default async function TermsPage() {
           />
         </article>
       </div>
-    </ContentShell>
+    </main>
   );
 }

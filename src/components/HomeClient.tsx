@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ContactSlideOver from "@/components/ContactSlideOver";
 import type { IntroStat } from "@/lib/intro";
@@ -17,8 +16,6 @@ import {
   Grid2X2,
   Headphones,
   Lightbulb,
-  Mail,
-  Menu,
   Pen,
   Plus,
   Phone,
@@ -47,14 +44,7 @@ import {
   SERVICE_ICONS,
 } from "@/lib/sections";
 import type { SiteContent } from "@/lib/content";
-import {
-  DEFAULT_CONTACT_ADDRESS,
-  DEFAULT_CONTACT_EMAIL,
-  DEFAULT_CONTACT_PHONE,
-  DEFAULT_SECTION_VISIBILITY,
-  DEFAULT_SOCIAL_VISIBILITY,
-  safeSocialUrl,
-} from "@/lib/site";
+import { DEFAULT_SECTION_VISIBILITY } from "@/lib/site";
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Code2,
@@ -161,7 +151,6 @@ export default function HomeClient({ initialContent }: { initialContent: SiteCon
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [showAllFaqs, setShowAllFaqs] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [workFilter, setWorkFilter] = useState("All");
 
   // All content arrives server-rendered via initialContent (see
@@ -176,9 +165,6 @@ export default function HomeClient({ initialContent }: { initialContent: SiteCon
     role: String(t.role ?? ""),
     image: String(t.image ?? ""),
   }));
-  const heroLogo = initialContent.heroLogo?.trim()
-    ? initialContent.heroLogo
-    : "/logo-transparent.png";
   const heroImage = initialContent.heroImage ?? "";
   const introKicker = initialContent.introKicker ?? "";
   const introHeading = initialContent.introHeading ?? "";
@@ -228,15 +214,10 @@ export default function HomeClient({ initialContent }: { initialContent: SiteCon
     })
   );
 
-  // Section visibility (admin toggles) + footer contact/socials. Stored ""
-  // means unset: the footer falls back to the built-in defaults below.
+  // Section visibility (admin toggles).
   const visibility = {
     ...DEFAULT_SECTION_VISIBILITY,
     ...(initialContent.sectionVisibility ?? {}),
-  };
-  const socialVisibility = {
-    ...DEFAULT_SOCIAL_VISIBILITY,
-    ...(initialContent.socialVisibility ?? {}),
   };
   const showIntro =
     visibility.intro &&
@@ -246,13 +227,6 @@ export default function HomeClient({ initialContent }: { initialContent: SiteCon
   const showProcess = visibility.process;
   const showTestimonials = visibility.testimonials && testimonials.length > 0;
   const showFaqs = visibility.faqs && faqs.length > 0;
-  const contactAddress = initialContent.contactAddress?.trim() || DEFAULT_CONTACT_ADDRESS;
-  const contactPhone = initialContent.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
-  const contactEmail = initialContent.contactEmail?.trim() || DEFAULT_CONTACT_EMAIL;
-  const telHref = contactPhone.replace(/[^+\d]/g, "");
-  const socialFacebook = safeSocialUrl(initialContent.socialFacebook);
-  const socialInstagram = safeSocialUrl(initialContent.socialInstagram);
-  const socialTiktok = safeSocialUrl(initialContent.socialTiktok);
   const visibleFaqs = showAllFaqs ? faqs : faqs.slice(0, 7);
   const workCategories = ["All", ...Array.from(new Set(works.flatMap((w) => w.tags)))];
   const filteredWorks =
@@ -297,52 +271,6 @@ export default function HomeClient({ initialContent }: { initialContent: SiteCon
   return (
     <main>
       <section className="hero" data-reveal="up" style={{ "--reveal-delay": "0ms" } as React.CSSProperties}>
-        <nav className="nav" data-reveal="up" style={{ "--reveal-delay": "520ms" } as React.CSSProperties}>
-          <a className="brand" href="#">
-            <Image
-              src={heroLogo}
-              alt="One Way Nepal"
-              width={132}
-              height={44}
-              priority
-              unoptimized
-            />
-            One Way Nepal
-          </a>
-          <div className="nav-links">
-            <a href="#about">About</a>
-            <a href="#work">Work</a>
-            <a href="#services">Services</a>
-            <Link href="/pricing">Pricing</Link>
-          </div>
-          <button className="pill" onClick={() => setContactOpen(true)}>Contact</button>
-          <button
-            className="icon-button"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            {menuOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
-        </nav>
-
-        {menuOpen && (
-          <div className="mobile-menu">
-            <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
-            <a href="#work" onClick={() => setMenuOpen(false)}>Work</a>
-            <a href="#services" onClick={() => setMenuOpen(false)}>Services</a>
-            <Link href="/pricing" onClick={() => setMenuOpen(false)}>Pricing</Link>
-            <button
-              className="mobile-menu-contact"
-              onClick={() => {
-                setMenuOpen(false);
-                setContactOpen(true);
-              }}
-            >
-              Contact
-            </button>
-          </div>
-        )}
 
         <div className="hero-copy">
           <h1 data-reveal="up" style={{ "--reveal-delay": "220ms" } as React.CSSProperties}>
@@ -708,92 +636,6 @@ export default function HomeClient({ initialContent }: { initialContent: SiteCon
       </section>
       )}
 
-      <footer>
-        <div className="footer-brand" data-reveal="up">
-          <div className="footer-brand-top">
-            <Image
-              src="/icon.png"
-              alt="One Way Nepal"
-              width={500}
-              height={500}
-            />
-            <div className="footer-contact">
-            <p>
-              <MapPin size={15} />
-              <span>{contactAddress}</span>
-            </p>
-            <p>
-              <Phone size={15} />
-              <a href={`tel:${telHref}`}>{contactPhone}</a>
-            </p>
-            <p>
-              <Mail size={15} />
-              <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-            </p>
-          </div>
-
-            <div className="footer-social-wrap">
-              <h3 className="footer-social-title">Stay in touch</h3>
-              <div className="footer-socials">
-                {socialVisibility.facebook && (
-                  <a href={socialFacebook} aria-label="Facebook" {...(socialFacebook !== "#" ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                    <Image
-                      src="https://s.magecdn.com/social/mw-facebook.svg"
-                      alt=""
-                      width={18}
-                      height={18}
-                    />
-                  </a>
-                )}
-                {socialVisibility.instagram && (
-                  <a href={socialInstagram} aria-label="Instagram" {...(socialInstagram !== "#" ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                    <Image
-                      src="https://s.magecdn.com/social/mw-instagram.svg"
-                      alt=""
-                      width={18}
-                      height={18}
-                    />
-                  </a>
-                )}
-                {socialVisibility.tiktok && (
-                  <a href={socialTiktok} aria-label="TikTok" {...(socialTiktok !== "#" ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                    <Image
-                      src="https://s.magecdn.com/social/mw-tiktok.svg"
-                      alt=""
-                      width={18}
-                      height={18}
-                    />
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-          
-        </div>
-        <div data-reveal="up">
-          <h3>Product</h3>
-          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/#services`}>Features</a>
-          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/#contact`}>Pricing</a>
-          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/#work`}>Projects</a>
-        </div>
-        <div data-reveal="up">
-          <h3>Company</h3>
-          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/#about`}>About</a>
-          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/#work`}>Work</a>
-          <Link href="/careers">Careers</Link>
-        </div>
-        <div data-reveal="up">
-          <h3>Resources</h3>
-          <Link href="/blogs">Blogs</Link>
-          <Link href="/privacy-policy">Privacy Policy</Link>
-          <Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
-          
-        </div>
-        <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} OneWayNepal. All rights reserved.</p>
-          
-        </div>
-      </footer>
     </main>
   );
 }

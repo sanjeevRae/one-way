@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import ContentShell from "@/components/ContentShell";
 import { renderRich } from "@/components/ContentRenderer";
 import SmoothToc from "@/components/SmoothToc";
 import { getContentStore } from "@/lib/db";
@@ -35,7 +34,7 @@ export default async function BlogDetailPage({ params }: BlogDetailProps) {
   const { toc, html } = renderRich(blog.content);
 
   return (
-    <ContentShell>
+    <main className="content-main">
       <article className="article-page">
         <time dateTime={blog.date}>{formatDate(blog.date)}</time>
         <h1>{blog.title}</h1>
@@ -55,6 +54,6 @@ export default async function BlogDetailPage({ params }: BlogDetailProps) {
           />
         </div>
       </article>
-    </ContentShell>
+    </main>
   );
 }

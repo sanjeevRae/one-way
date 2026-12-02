@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import ContentShell from "@/components/ContentShell";
 import PricingSelector from "@/components/PricingSelector";
 import { getContentStore } from "@/lib/db";
 import { DEFAULT_PRICING_PACKAGES } from "@/lib/pricing";
@@ -36,7 +35,7 @@ export default async function PricingPage() {
   }
 
   return (
-    <ContentShell showNav>
+    <main className="content-main">
 
 
        <section className="page-hero">
@@ -74,6 +73,6 @@ export default async function PricingPage() {
           <a href={`mailto:${pricingNoteContact}`}>{pricingNoteContact}</a>
         </p>
       </section>
-    </ContentShell>
+    </main>
   );
 }

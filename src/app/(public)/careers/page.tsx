@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import ContentShell from "@/components/ContentShell";
 import { renderRich } from "@/components/ContentRenderer";
 import { getContentStore } from "@/lib/db";
 
@@ -15,7 +14,7 @@ export default async function CareersPage() {
   const { careers } = await getContentStore();
 
   return (
-    <ContentShell>
+    <main className="content-main">
       <section className="page-hero">
         <span className="page-kicker">Join the team</span>
         <h1>Careers</h1>
@@ -60,6 +59,6 @@ export default async function CareersPage() {
           })}
         </div>
       )}
-    </ContentShell>
+    </main>
   );
 }
