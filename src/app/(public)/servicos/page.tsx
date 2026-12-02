@@ -1,11 +1,23 @@
+import type { Metadata } from "next";
 import { getContentStore } from "@/lib/db";
 import ServicesOverview from "@/components/sections/ServicesOverview";
 import CtaBand from "@/components/sections/CtaBand";
 import { t } from "@/lib/i18n";
+import { pageMetadata } from "@/lib/seo";
 
 // /servicos is a real destination (the nav label links here): the
 // services overview plus the final band — no bespoke hub design.
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Metadata {
+  const locale = "pt" as const;
+  return pageMetadata({
+    locale,
+    routeKey: "servicos",
+    title: `${t(locale, "nav.services")} | One Way Nepal`,
+    description: t(locale, "servicos.intro"),
+  });
+}
 
 export default async function ServicosPage() {
   const content = await getContentStore();

@@ -19,6 +19,7 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
         >
           <button
             type="button"
+            id={`faq-button-${index}`}
             aria-expanded={open === index}
             aria-controls={`faq-answer-${index}`}
             onClick={() => setOpen(open === index ? null : index)}
@@ -26,7 +27,12 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
             <span>{faq.question}</span>
             {open === index ? <X size={16} /> : <Plus size={16} />}
           </button>
-          <div className="faq-answer" id={`faq-answer-${index}`}>
+          <div
+            className="faq-answer"
+            id={`faq-answer-${index}`}
+            role="region"
+            aria-labelledby={`faq-button-${index}`}
+          >
             <p>{faq.answer}</p>
           </div>
         </article>

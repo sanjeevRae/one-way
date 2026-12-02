@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getContentStore } from "@/lib/db";
-import { t, whatsAppHref, whatsAppMessage } from "@/lib/i18n";
+import { serviceEn, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import { deriveServiceSlug } from "@/lib/sections";
 import {
   DEFAULT_CONTACT_ADDRESS,
   DEFAULT_CONTACT_EMAIL,
@@ -17,11 +19,14 @@ import {
  * used; "" in the CMS means "unset". Social icons honour the admin
  * social-visibility switches. WhatsApp and email are PLAIN links here —
  * the filled gold CTA lives only in the header, hero and final band.
- * Copy is PT (the default locale); EN footers arrive with the /en pages.
+ * The locale follows the x-locale header the proxy stamps from the
+ * URL (PT when absent), so /en pages get the English footer.
  */
 export default async function Footer() {
   const content = await getContentStore();
-  const locale = "pt" as const;
+  const requestHeaders = await headers();
+  const locale: Locale = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
+  const otherLocale: Locale = locale === "pt" ? "en" : "pt";
 
   const contactAddress = content.contactAddress?.trim() || DEFAULT_CONTACT_ADDRESS;
   const contactPhone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
@@ -53,11 +58,20 @@ export default async function Footer() {
     },
   ];
 
-  const services = (content.services ?? []).map((s) => ({
-    id: String(s.id),
-    label: String(s.label ?? ""),
-  }));
-  const servicosHref = pathFor("servicos", locale) ?? "/servicos";
+  // Service links point at each service's own page, exactly like the
+  // header panel: on EN, only the core slugs have an EN page, so the
+  // others fall back to their Portuguese page instead of a 404.
+  const services = (content.services ?? []).map((s) => {
+    const slug = deriveServiceSlug({ slug: s.slug, label: String(s.label ?? "") });
+    const href =
+      (locale === "en" && serviceEn(slug)
+        ? pathFor("service", "en", { slug })
+        : null) ??
+      pathFor("service", "pt", { slug }) ??
+      pathFor("servicos", locale) ??
+      "/servicos";
+    return { id: String(s.id), label: String(s.label ?? ""), href };
+  });
 
   const siteLinks: Array<{ href: string | null; label: string }> = [
     { href: pathFor("home", locale), label: t(locale, "nav.home") },
@@ -124,7 +138,7 @@ export default async function Footer() {
         <nav className="site-footer-col" aria-label={t(locale, "footer.services")}>
           <h3>{t(locale, "footer.services")}</h3>
           {services.map((service) => (
-            <Link key={service.id} href={servicosHref}>
+            <Link key={service.id} href={service.href}>
               {service.label}
             </Link>
           ))}
@@ -161,11 +175,21 @@ export default async function Footer() {
           © {new Date().getFullYear()} OneWayNepal. {t(locale, "footer.rights")}
         </p>
         <div className="site-lang-switch" role="group" aria-label={t(locale, "lang.label")}>
-          <span className="is-active" aria-current="true">
-            {t(locale, "lang.pt")}
-          </span>
+          {locale === "pt" ? (
+            <span className="is-active" aria-current="true">
+              {t(locale, "lang.pt")}
+            </span>
+          ) : (
+            <Link href={pathFor("home", otherLocale) ?? "/"}>{t(locale, "lang.pt")}</Link>
+          )}
           <span aria-hidden="true">/</span>
-          <Link href={pathFor("home", "en") ?? "/en"}>{t(locale, "lang.en")}</Link>
+          {locale === "en" ? (
+            <span className="is-active" aria-current="true">
+              {t(locale, "lang.en")}
+            </span>
+          ) : (
+            <Link href={pathFor("home", otherLocale) ?? "/en"}>{t(locale, "lang.en")}</Link>
+          )}
         </div>
       </div>
     </footer>

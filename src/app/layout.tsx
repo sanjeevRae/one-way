@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { headers } from "next/headers";
 import Script from "next/script";
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,15 +10,38 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+/**
+ * Site-wide defaults (Slice D): Portuguese is the default locale, so
+ * the root title/description/OG are PT; every public page overrides
+ * them with its own locale-aware generateMetadata (src/lib/seo.ts).
+ */
 export const metadata: Metadata = {
-  title: "One Way Nepal",
-  description: "A refined agency and property experience website.",
+  metadataBase: new URL(SITE_URL),
+  title:
+    "One Way Nepal | Websites, chatbots e presença digital para pequenas e médias empresas",
+  description: DEFAULT_DESCRIPTION.pt,
+  openGraph: {
+    title:
+      "One Way Nepal | Websites, chatbots e presença digital para pequenas e médias empresas",
+    description: DEFAULT_DESCRIPTION.pt,
+    url: "/",
+    siteName: SITE_NAME,
+    locale: "pt_BR",
+    type: "website",
+  },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Locale comes from the x-locale header the proxy stamps from the
+  // /en URL prefix; absent (admin, API-adjacent renders) it stays PT,
+  // the site's default. The SetLang client component on EN pages
+  // remains as a belt-and-braces fallback.
+  const requestHeaders = await headers();
+  const lang = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
+
   return (
     <html
-      lang="pt"
+      lang={lang}
       data-scroll-behavior="smooth"
       className={`${inter.variable} h-full antialiased`}
     >

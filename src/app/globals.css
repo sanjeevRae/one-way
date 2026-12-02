@@ -5774,3 +5774,70 @@ html {
   padding-block: clamp(30px, 4.5vw, 52px);
   border-top: 1px solid var(--line);
 }
+
+/* ==========================================================================
+   ONE WAY REWORK — Slice D: SEO + polish (2026-12)
+   Accessibility pass only — appended rules, nothing above is rewritten:
+   visible keyboard focus across the public chrome and content, the
+   skip-to-content link, the layout's content anchor, the 404 actions.
+   ========================================================================== */
+
+/* Visible focus for header nav / panel / drawer, footer, CTA and
+   content links + buttons on public pages. Gold-decorative keeps at
+   least 3:1 against both the white and the dark-teal surfaces. */
+.public-shell a:focus-visible,
+.public-shell button:focus-visible {
+  outline: 2px solid var(--color-gold-decorative);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skip link: off-screen until it receives keyboard focus, then it
+   lands above the sticky header as a filled gold pill. */
+.ow-skip-link {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 300;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+
+.ow-skip-link:focus-visible {
+  top: 12px;
+}
+
+.public-shell {
+  position: relative;
+}
+
+/* The skip link's target wraps {children} in the (public) layout: it
+   takes the flex space the <main> elements used to take directly, so
+   the footer still sits at the bottom of short pages. It is a focus
+   target only — no visible outline of its own. */
+.ow-main-anchor {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+.ow-main-anchor > main {
+  flex: 1;
+}
+
+/* Localized 404 action row. */
+.ow-404-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 30px;
+  margin: 8px 0 0;
+}

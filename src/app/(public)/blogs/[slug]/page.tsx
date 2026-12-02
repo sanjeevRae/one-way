@@ -4,6 +4,7 @@ import { renderRich } from "@/components/ContentRenderer";
 import SmoothToc from "@/components/SmoothToc";
 import { getContentStore } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
@@ -18,10 +19,21 @@ export async function generateMetadata({
   const { slug } = await params;
   const content = await getContentStore();
   const blog = content.blogs.find((b) => b.slug === slug);
-  return {
-    title: blog ? `${blog.title} | One Way Nepal` : "Blog | One Way Nepal",
-    description: blog?.excerpt,
-  };
+  if (!blog) {
+    return { title: "Blog | One Way Nepal" };
+  }
+  // Posts are single-language documents with no locale twin, so the
+  // alternates reference only the post's own URL.
+  return pageMetadata({
+    locale: blog.lang === "pt" ? "pt" : "en",
+    routeKey: "blogPost",
+    slug,
+    title: `${blog.title} | One Way Nepal`,
+    description: blog.excerpt,
+    type: "article",
+    ...(blog.date ? { publishedTime: blog.date } : {}),
+    ...(blog.image ? { image: blog.image } : {}),
+  });
 }
 
 export default async function BlogDetailPage({ params }: BlogDetailProps) {

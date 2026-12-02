@@ -1,6 +1,8 @@
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { t, type Locale } from "@/lib/i18n";
 
 /**
  * Poppins, self-hosted (public/fonts) — the google/fonts repo ships
@@ -24,17 +26,26 @@ const poppins = localFont({
 /**
  * Chrome for every public page: shared Header + Footer. /admin and /api
  * live outside this group and are untouched. URLs are unchanged by the
- * group — it only adds this layout.
+ * group — it only adds this layout. A skip link jumps past the header
+ * to the page content; its language follows the x-locale header the
+ * proxy stamps from the URL (PT when absent).
  */
-export default function PublicLayout({
+export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const requestHeaders = await headers();
+  const locale: Locale = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
   return (
     <div className={`${poppins.variable} public-shell`}>
+      <a href="#main-content" className="ow-skip-link">
+        {t(locale, "skip.toContent")}
+      </a>
       <Header />
-      {children}
+      <div id="main-content" tabIndex={-1} className="ow-main-anchor">
+        {children}
+      </div>
       <Footer />
     </div>
   );

@@ -8,6 +8,9 @@ import {
   DEFAULT_PRICING_NOTE_TEXT,
 } from "@/lib/content";
 import { t, type Locale } from "@/lib/i18n";
+import { pathFor } from "@/lib/routes";
+import { breadcrumbSchema } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 
 /**
  * The pricing page body, shared by /precos (PT chrome) and /en/pricing
@@ -36,6 +39,15 @@ export default async function PricingView({ locale }: { locale: Locale }) {
 
   return (
     <main className="content-main">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
+          {
+            name: t(locale, "nav.pricing"),
+            path: pathFor("precos", locale) ?? "/precos",
+          },
+        ])}
+      />
       <section className="page-hero">
         <span className="page-kicker">{t(locale, "precos.kicker")}</span>
         <h1>{t(locale, "precos.heading")}</h1>

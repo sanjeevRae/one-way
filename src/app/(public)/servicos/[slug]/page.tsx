@@ -1,8 +1,35 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getContentStore } from "@/lib/db";
 import ServicePage from "@/components/sections/ServicePage";
+import { serviceEn, serviceOneLiner } from "@/lib/i18n";
+import { pageMetadata, DEFAULT_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const content = await getContentStore();
+  const service = (content.services ?? []).find((s) => s.slug === slug);
+  if (!service) return {};
+  const locale = "pt" as const;
+  return pageMetadata({
+    locale,
+    routeKey: "service",
+    slug,
+    title: `${service.pageTitle || service.label} | One Way Nepal`,
+    description:
+      service.summary?.trim() ||
+      serviceOneLiner(locale, service) ||
+      DEFAULT_DESCRIPTION.pt,
+    // EN service pages exist only for the core slugs with full EN copy.
+    excludeEnTwin: !serviceEn(slug),
+  });
+}
 
 export default async function ServiceDetailPage({
   params,

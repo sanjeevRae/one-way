@@ -5,6 +5,8 @@ import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, valueEn, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import { breadcrumbSchema } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 import Link from "next/link";
 
 /**
@@ -37,6 +39,15 @@ export default function AboutSections({
 
   return (
     <main className="ow-page">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
+          {
+            name: t(locale, "nav.about"),
+            path: pathFor("sobre", locale) ?? "/sobre",
+          },
+        ])}
+      />
       <div className="ow-wrap">
         <header className="ow-page-head">
           <p className="ow-kicker">{t(locale, "sobre.kicker")}</p>

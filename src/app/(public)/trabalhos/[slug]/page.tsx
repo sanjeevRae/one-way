@@ -1,12 +1,38 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContentStore } from "@/lib/db";
 import CtaBand from "@/components/sections/CtaBand";
+import JsonLd from "@/components/JsonLd";
 import { t } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import { pageMetadata, breadcrumbSchema, DEFAULT_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const content = await getContentStore();
+  const work = (content.works ?? []).find((w) => w.slug === slug);
+  if (!work) return {};
+  // Cases are PT-only: pageMetadata's alternates reference only the
+  // Portuguese URL (the route table has no EN twin for cases).
+  return pageMetadata({
+    locale: "pt",
+    routeKey: "case",
+    slug,
+    title: `${work.title} | One Way Nepal`,
+    description:
+      work.text?.trim() || work.caseProblem?.trim() || DEFAULT_DESCRIPTION.pt,
+    type: "article",
+    ...(work.image ? { image: work.image } : {}),
+  });
+}
 
 /**
  * Case study page (PT only — cases have no EN twin). Sections render
@@ -31,6 +57,19 @@ export default async function CasePage({
 
   return (
     <main className="ow-page">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
+          {
+            name: t(locale, "nav.work"),
+            path: pathFor("trabalhos", locale) ?? "/trabalhos",
+          },
+          {
+            name: work.title,
+            path: pathFor("case", locale, { slug }) ?? `/trabalhos/${slug}`,
+          },
+        ])}
+      />
       <div className="ow-wrap">
         <nav className="ow-crumb" aria-label="Breadcrumb">
           <Link href={pathFor("home", locale) ?? "/"}>{t(locale, "crumb.home")}</Link>

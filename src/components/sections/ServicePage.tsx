@@ -7,6 +7,8 @@ import type { SiteContent } from "@/lib/content";
 import type { ProcessStep, ServiceItem } from "@/lib/sections";
 import { t, whatsAppMessageFor, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import { breadcrumbSchema, serviceSchema } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 
 /** Display copy for one service page, already resolved for the locale. */
 export interface ServiceDisplay {
@@ -49,6 +51,27 @@ export default function ServicePage({
 
   return (
     <main className="ow-page">
+      <JsonLd
+        data={serviceSchema({
+          name: display.pageTitle || service.label,
+          description: display.summary,
+          serviceType: service.label,
+          url: pathFor("service", locale, { slug }) ?? `/servicos/${slug}`,
+        })}
+      />
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
+          {
+            name: t(locale, "crumb.services"),
+            path: pathFor("servicos", locale) ?? "/servicos",
+          },
+          {
+            name: service.label,
+            path: pathFor("service", locale, { slug }) ?? `/servicos/${slug}`,
+          },
+        ])}
+      />
       <div className="ow-wrap">
         <nav className="ow-crumb" aria-label="Breadcrumb">
           <Link href={pathFor("home", locale) ?? "/"}>{t(locale, "crumb.home")}</Link>
