@@ -9,6 +9,8 @@ export interface BlogPost {
   date: string;
   image?: string;
   content: string;
+  /** Post language. Existing posts predate the field and default to "en". */
+  lang?: "pt" | "en";
 }
 
 export interface Career {
@@ -31,8 +33,44 @@ export interface Testimonial {
   quote: string;
   name: string;
   role: string;
+  company: string;
   image?: string;
 }
+
+/** A client shown in the homepage logo strip. */
+export interface ClientItem {
+  id: string;
+  name: string;
+  logo: string;
+  url?: string;
+  /** Slug of the work item holding this client's case study, if any. */
+  caseSlug?: string;
+}
+
+/** The /sobre page content: founder block + name meaning + values. */
+export interface AboutContent {
+  founderPhoto: string;
+  founderGreeting: string;
+  founderRole: string;
+  founderHelp: string;
+  founderBridge: string;
+  founderStory: string;
+  nameTitle: string;
+  nameText: string;
+  values: { title: string; text: string }[];
+}
+
+export const EMPTY_ABOUT: AboutContent = {
+  founderPhoto: "",
+  founderGreeting: "",
+  founderRole: "",
+  founderHelp: "",
+  founderBridge: "",
+  founderStory: "",
+  nameTitle: "",
+  nameText: "",
+  values: [],
+};
 
 export interface Faq {
   id: string;
@@ -47,9 +85,15 @@ import {
   DEFAULT_SERVICES_MORE,
   DEFAULT_WORK_HEADING,
   DEFAULT_WORK_SUBTEXT,
+  deriveServiceSlug,
+  deriveWorkSlug,
+  normalizeProcessSteps,
+  normalizeStringList,
+  type ProcessStep,
   type ServiceItem,
   type WorkItem,
 } from "./sections";
+import type { Translations } from "./i18n";
 import { DEFAULT_PRICING_PACKAGES, type PricingPackage } from "./pricing";
 import {
   DEFAULT_SECTION_VISIBILITY,
@@ -62,6 +106,7 @@ import {
 
 export type {
   IntroStat,
+  ProcessStep,
   ServiceItem,
   WorkItem,
   PricingPackage,
@@ -78,6 +123,23 @@ export interface SiteContent {
   faqs: Faq[];
   heroLogo: string;
   heroImage: string;
+  /** Homepage hero copy (PT base; EN in `translations`). */
+  heroKicker: string;
+  heroHeading: string;
+  heroOutcome: string;
+  /**
+   * Site-level EN string map, keyed by field name: heroKicker,
+   * heroHeading, heroOutcome, nameTitle, nameText (the last two belong
+   * to `about`), and homeProcess steps as homeProcess.{i}.title /
+   * homeProcess.{i}.text. Read through tr() in src/lib/i18n.ts.
+   */
+  translations: Translations;
+  /** Clients for the homepage logo strip. */
+  clients: ClientItem[];
+  /** /sobre content: founder block, name meaning, values. */
+  about: AboutContent;
+  /** Generic process steps shown on the homepage. */
+  homeProcess: ProcessStep[];
   introKicker: string;
   introHeading: string;
   introStats: IntroStat[];
@@ -120,6 +182,13 @@ export const DEFAULT_CONTENT: SiteContent = {
   faqs: [],
   heroLogo: "",
   heroImage: "",
+  heroKicker: "",
+  heroHeading: "",
+  heroOutcome: "",
+  translations: {},
+  clients: [],
+  about: { ...EMPTY_ABOUT, values: [] },
+  homeProcess: [],
   introKicker: "",
   introHeading: "",
   introStats: [],
@@ -145,6 +214,89 @@ export const DEFAULT_CONTENT: SiteContent = {
   socialVisibility: { ...DEFAULT_SOCIAL_VISIBILITY },
 };
 
+/* ------------------------------------------------------------------ */
+/* Normalizers for the rework fields (shared by both content stores)   */
+/* ------------------------------------------------------------------ */
+
+function str(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+/** Keeps only string entries of the EN map; {} when absent/invalid. */
+export function normalizeTranslations(value: unknown): Translations {
+  const en = (value as Translations | undefined)?.en;
+  if (!en || typeof en !== "object") return {};
+  const clean: Record<string, string> = {};
+  for (const [key, val] of Object.entries(en)) {
+    if (typeof val === "string") clean[key] = val;
+  }
+  return Object.keys(clean).length > 0 ? { en: clean } : {};
+}
+
+export function normalizeClients(value: unknown): ClientItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((c: any, i: number) => ({
+    id: typeof c?.id === "string" ? c.id : `client${i + 1}`,
+    name: str(c?.name),
+    logo: str(c?.logo),
+    url: typeof c?.url === "string" && c.url !== "" ? c.url : undefined,
+    caseSlug:
+      typeof c?.caseSlug === "string" && c.caseSlug !== "" ? c.caseSlug : undefined,
+  }));
+}
+
+export function normalizeAbout(value: unknown): AboutContent {
+  const a = (value ?? {}) as Partial<AboutContent>;
+  return {
+    founderPhoto: str(a.founderPhoto),
+    founderGreeting: str(a.founderGreeting),
+    founderRole: str(a.founderRole),
+    founderHelp: str(a.founderHelp),
+    founderBridge: str(a.founderBridge),
+    founderStory: str(a.founderStory),
+    nameTitle: str(a.nameTitle),
+    nameText: str(a.nameText),
+    values: Array.isArray(a.values)
+      ? a.values.map((v: any) => ({ title: str(v?.title), text: str(v?.text) }))
+      : [],
+  };
+}
+
+/** Normalizes one raw service record, filling the page fields + slug. */
+export function normalizeServiceItem(s: any, i: number): ServiceItem {
+  const label = str(s?.label);
+  const item: ServiceItem = {
+    id: typeof s?.id === "string" ? s.id : `srv${i + 1}`,
+    label,
+    icon: str(s?.icon) || "Code2",
+    pageTitle: str(s?.pageTitle),
+    summary: str(s?.summary),
+    includes: normalizeStringList(s?.includes),
+    processSteps: normalizeProcessSteps(s?.processSteps),
+  };
+  item.slug = deriveServiceSlug({ slug: s?.slug, label });
+  return item;
+}
+
+/** Normalizes one raw work record, filling the case fields + slug. */
+export function normalizeWorkItem(w: any, i: number): WorkItem {
+  const title = str(w?.title);
+  const item: WorkItem = {
+    id: typeof w?.id === "string" ? w.id : `w${i + 1}`,
+    title,
+    text: str(w?.text),
+    image: str(w?.image),
+    tags: Array.isArray(w?.tags) ? w.tags.map(String) : [],
+    caseProblem: str(w?.caseProblem),
+    caseSolution: str(w?.caseSolution),
+    caseResults: str(w?.caseResults),
+    gallery: normalizeStringList(w?.gallery),
+    serviceSlugs: normalizeStringList(w?.serviceSlugs),
+  };
+  item.slug = deriveWorkSlug({ slug: w?.slug, title });
+  return item;
+}
+
 const DATA_DIR = path.join(process.cwd(), "src", "data");
 const DATA_FILE = path.join(DATA_DIR, "content.json");
 
@@ -154,14 +306,28 @@ export async function readContent(): Promise<SiteContent> {
     const raw = await fs.readFile(DATA_FILE, "utf-8");
     const parsed = JSON.parse(raw) as Partial<SiteContent>;
     return {
-      blogs: Array.isArray(parsed.blogs) ? parsed.blogs : [],
+      blogs: Array.isArray(parsed.blogs)
+        ? parsed.blogs.map((b: any) => ({
+            ...b,
+            lang: b?.lang === "pt" ? "pt" : "en",
+          }))
+        : [],
       privacyPolicy: parsed.privacyPolicy ?? DEFAULT_CONTENT.privacyPolicy,
       terms: parsed.terms ?? DEFAULT_CONTENT.terms,
       careers: Array.isArray(parsed.careers) ? parsed.careers : [],
-      testimonials: Array.isArray(parsed.testimonials) ? parsed.testimonials : [],
+      testimonials: Array.isArray(parsed.testimonials)
+        ? parsed.testimonials.map((t: any) => ({ ...t, company: str(t?.company) }))
+        : [],
       faqs: Array.isArray(parsed.faqs) ? parsed.faqs : [],
       heroLogo: typeof parsed.heroLogo === "string" ? parsed.heroLogo : "",
       heroImage: typeof parsed.heroImage === "string" ? parsed.heroImage : "",
+      heroKicker: str(parsed.heroKicker),
+      heroHeading: str(parsed.heroHeading),
+      heroOutcome: str(parsed.heroOutcome),
+      translations: normalizeTranslations(parsed.translations),
+      clients: normalizeClients(parsed.clients),
+      about: normalizeAbout(parsed.about),
+      homeProcess: normalizeProcessSteps(parsed.homeProcess),
       introKicker: typeof parsed.introKicker === "string" ? parsed.introKicker : "",
       introHeading: typeof parsed.introHeading === "string" ? parsed.introHeading : "",
       introStats: Array.isArray(parsed.introStats)
@@ -183,11 +349,7 @@ export async function readContent(): Promise<SiteContent> {
         ? Number(parsed.servicesMore)
         : DEFAULT_SERVICES_MORE,
       services: Array.isArray(parsed.services)
-        ? parsed.services.map((s: any, i: number) => ({
-            id: typeof s?.id === "string" ? s.id : `srv${i + 1}`,
-            label: typeof s?.label === "string" ? s.label : "",
-            icon: typeof s?.icon === "string" ? s.icon : "Code2",
-          }))
+        ? parsed.services.map((s: any, i: number) => normalizeServiceItem(s, i))
         : [],
       workHeading:
         typeof parsed.workHeading === "string" && parsed.workHeading.trim() !== ""
@@ -198,13 +360,7 @@ export async function readContent(): Promise<SiteContent> {
           ? parsed.workSubtext
           : DEFAULT_WORK_SUBTEXT,
       works: Array.isArray(parsed.works)
-        ? parsed.works.map((w: any, i: number) => ({
-            id: typeof w?.id === "string" ? w.id : `w${i + 1}`,
-            title: typeof w?.title === "string" ? w.title : "",
-            text: typeof w?.text === "string" ? w.text : "",
-            image: typeof w?.image === "string" ? w.image : "",
-            tags: Array.isArray(w?.tags) ? w.tags.map(String) : [],
-          }))
+        ? parsed.works.map((w: any, i: number) => normalizeWorkItem(w, i))
         : [],
       pricingPackages: Array.isArray(parsed.pricingPackages)
         ? parsed.pricingPackages.map((p: any, i: number) => ({
@@ -256,6 +412,13 @@ export async function readContent(): Promise<SiteContent> {
       faqs: [],
       heroLogo: "",
       heroImage: "",
+      heroKicker: "",
+      heroHeading: "",
+      heroOutcome: "",
+      translations: {},
+      clients: [],
+      about: { ...EMPTY_ABOUT, values: [] },
+      homeProcess: [],
       introKicker: "",
       introHeading: "",
       introStats: [],

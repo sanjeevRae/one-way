@@ -59,5 +59,218 @@
     "facebook": true,
     "instagram": true,
     "tiktok": true
-  }
+  },
+  "heroKicker": "estúdio digital — brasil + nepal",
+  "heroHeading": "Websites, *chatbots* e presença digital para *pequenas e médias empresas*",
+  "heroOutcome": "Transformamos visitantes em clientes no WhatsApp, com um design que passa confiança desde o primeiro clique.",
+  "translations": {
+    "en": {
+      "heroKicker": "digital studio — brazil + nepal",
+      "heroHeading": "Websites, *chatbots* and digital presence for *small and medium businesses*",
+      "heroOutcome": "We turn visitors into WhatsApp customers, with design that earns trust from the first click.",
+      "nameTitle": "One Way",
+      "nameText": "one way · English — a single path, one direction. Our symbol is the compass: it doesn't show every path, it shows the right one. That's how we work: we listen to your business, choose a direction and follow it with you — a website, a chatbot and a digital presence all pointing to the same place. Move Forward.",
+      "homeProcess.0.title": "WhatsApp conversation",
+      "homeProcess.0.text": "You tell us what your business needs, with no obligation.",
+      "homeProcess.1.title": "Proposal and timeline",
+      "homeProcess.1.text": "We send a clear proposal, with a fixed price and deadline.",
+      "homeProcess.2.title": "Build",
+      "homeProcess.2.text": "We create your website, chatbot or digital presence and show you the progress.",
+      "homeProcess.3.title": "Launch and follow-up",
+      "homeProcess.3.text": "We publish everything and stay close to adjust and improve."
+    }
+  },
+  "homeProcess": [
+    {
+      "title": "Conversa no WhatsApp",
+      "text": "Você conta o que a sua empresa precisa, sem compromisso."
+    },
+    {
+      "title": "Proposta e prazo",
+      "text": "Enviamos proposta clara, com preço e prazo fechados."
+    },
+    {
+      "title": "Construção",
+      "text": "Criamos o seu site, chatbot ou presença digital e mostramos o progresso."
+    },
+    {
+      "title": "Entrega e acompanhamento",
+      "text": "Publicamos tudo e seguimos por perto para ajustar e melhorar."
+    }
+  ],
+  "services": [
+    {
+      "id": "srv-websites",
+      "label": "Websites",
+      "icon": "Code2",
+      "slug": "websites",
+      "pageTitle": "Websites que transformam visitas em clientes",
+      "summary": "Sites rápidos e profissionais que transformam visitas em pedidos de orçamento.",
+      "includes": [
+        "Design profissional com a identidade da sua empresa",
+        "Rápido e otimizado para celular",
+        "Botão de WhatsApp em todas as páginas",
+        "Otimizado para o Google (SEO básico)",
+        "Site publicado e pronto para receber clientes"
+      ],
+      "processSteps": [
+        {
+          "title": "Conversa e proposta",
+          "text": "Entendemos o seu negócio e enviamos proposta com preço e prazo fechados."
+        },
+        {
+          "title": "Design e construção",
+          "text": "Criamos o site com a sua identidade e mostramos o progresso durante a construção."
+        },
+        {
+          "title": "Revisão com você",
+          "text": "Você revisa as páginas e pedimos os ajustes finais antes da publicação."
+        },
+        {
+          "title": "Publicação e entrega",
+          "text": "Publicamos o site e entregamos tudo pronto, com os acessos na sua mão."
+        }
+      ]
+    },
+    {
+      "id": "srv-chatbots",
+      "label": "Chatbots",
+      "icon": "Bot",
+      "slug": "chatbots",
+      "pageTitle": "Chatbots que atendem 24 horas por dia",
+      "summary": "Atendimento automático no site e no WhatsApp, 24 horas por dia, sem perder nenhum cliente.",
+      "includes": [
+        "Atendimento automático no site e no WhatsApp",
+        "Respostas com as informações da sua empresa",
+        "Captação de contatos e pedidos de orçamento",
+        "Passagem para atendimento humano quando necessário",
+        "Configuração e treinamento feitos por nós"
+      ],
+      "processSteps": [
+        {
+          "title": "Levantamento das perguntas",
+          "text": "Mapeamos as perguntas que os seus clientes fazem todos os dias."
+        },
+        {
+          "title": "Configuração do chatbot",
+          "text": "Configuramos as respostas com as informações da sua empresa."
+        },
+        {
+          "title": "Testes com você",
+          "text": "Testamos as conversas juntos e ajustamos o tom e as respostas."
+        },
+        {
+          "title": "Ativação e ajustes",
+          "text": "Ativamos o chatbot e seguimos ajustando com o uso real."
+        }
+      ]
+    },
+    {
+      "id": "srv-presenca-digital",
+      "label": "Presença Digital",
+      "icon": "Megaphone",
+      "slug": "presenca-digital",
+      "pageTitle": "Presença digital que faz a sua empresa ser encontrada",
+      "summary": "Google, redes sociais e conteúdo alinhados para a sua empresa ser encontrada e lembrada.",
+      "includes": [
+        "Perfil da empresa no Google configurado",
+        "Redes sociais alinhadas com a sua marca",
+        "Conteúdo pensado para o seu público",
+        "Informações da empresa consistentes na internet",
+        "Relatório simples do que foi feito"
+      ],
+      "processSteps": [
+        {
+          "title": "Diagnóstico",
+          "text": "Analisamos como a sua empresa aparece hoje no Google e nas redes sociais."
+        },
+        {
+          "title": "Plano de ação",
+          "text": "Definimos o que será feito primeiro, com prioridades claras."
+        },
+        {
+          "title": "Execução e publicação",
+          "text": "Configuramos os perfis e publicamos o conteúdo combinado."
+        },
+        {
+          "title": "Acompanhamento",
+          "text": "Seguimos por perto para ajustar e manter a presença atualizada."
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "id": "client-organoeste",
+      "name": "Organoeste",
+      "logo": "",
+      "url": "https://www.organoeste.com.br",
+      "caseSlug": "organoeste"
+    }
+  ],
+  "works": [
+    {
+      "id": "w-organoeste",
+      "title": "Organoeste",
+      "slug": "organoeste",
+      "text": "Reconstruímos o site da Organoeste, empresa brasileira de fertilizantes orgânicos, com páginas de produtos e contato direto pelo WhatsApp. O site está no ar em organoeste.com.br.",
+      "image": "",
+      "tags": [
+        "Website"
+      ],
+      "caseProblem": "A presença online anterior da Organoeste não acompanhava o crescimento da empresa nem apresentava os seus produtos com clareza para os clientes.",
+      "caseSolution": "Reconstruímos o site em Next.js, com páginas para cada produto, textos claros e caminhos de contato pelo WhatsApp em todo o site.",
+      "caseResults": "",
+      "gallery": [],
+      "serviceSlugs": [
+        "websites"
+      ]
+    }
+  ],
+  "about": {
+    "founderPhoto": "",
+    "founderGreeting": "",
+    "founderRole": "",
+    "founderHelp": "",
+    "founderBridge": "",
+    "founderStory": "",
+    "nameTitle": "One Way",
+    "nameText": "one way · inglês — caminho único, uma só direção. O nosso símbolo é a bússola: ela não mostra todos os caminhos, mostra o caminho certo. Trabalhamos assim: ouvimos a sua empresa, escolhemos uma direção e seguimos nela com você — um site, um chatbot e uma presença digital apontando para o mesmo lugar. Move Forward.",
+    "values": [
+      {
+        "title": "Direção clara",
+        "text": "Antes de construir, definimos juntos para onde a sua empresa quer ir."
+      },
+      {
+        "title": "Feito para vender",
+        "text": "Cada página e cada resposta do chatbot existem para transformar visitas em clientes."
+      },
+      {
+        "title": "Parceria de verdade",
+        "text": "Depois da entrega, seguimos por perto para ajustar, melhorar e responder rápido."
+      }
+    ]
+  },
+  "faqs": [
+    {
+      "id": "faq-1",
+      "question": "O que vocês criam?",
+      "answer": "Criamos websites, chatbots para site e WhatsApp e presença digital (Google e redes sociais) para pequenas e médias empresas."
+    },
+    {
+      "id": "faq-2",
+      "question": "Quanto tempo leva para fazer um website?",
+      "answer": "Depende do escopo do projeto. Depois da nossa conversa, você recebe uma proposta com prazo fechado antes de começarmos."
+    },
+    {
+      "id": "faq-3",
+      "question": "Quanto custa?",
+      "answer": "O preço depende do que a sua empresa precisa. Após uma conversa rápida, enviamos uma proposta com preço fechado, sem compromisso."
+    },
+    {
+      "id": "faq-4",
+      "question": "Vocês atendem empresas fora do Nepal?",
+      "answer": "Sim. Trabalhamos com empresas no Nepal e no Brasil, de forma remota, com atendimento em português e inglês."
+    }
+  ]
 }

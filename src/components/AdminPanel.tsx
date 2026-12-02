@@ -5,9 +5,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Pencil, Plus, Save, Trash2, X, Upload, ChevronDown } from "lucide-react";
 import MarkdownEditor from "@/components/MarkdownEditor";
-import type { BlogPost, Career, Faq, SiteContent, Testimonial } from "@/lib/content";
+import type {
+  AboutContent,
+  BlogPost,
+  Career,
+  ClientItem,
+  Faq,
+  SiteContent,
+  Testimonial,
+} from "@/lib/content";
 import type { IntroStat } from "@/lib/intro";
-import type { ServiceItem, WorkItem } from "@/lib/sections";
+import type { ProcessStep, ServiceItem, WorkItem } from "@/lib/sections";
 import { SERVICE_ICONS } from "@/lib/sections";
 import type { PricingPackage } from "@/lib/pricing";
 import {
@@ -22,8 +30,21 @@ import {
   type SocialVisibility,
 } from "@/lib/site";
 
-type Tab = "blogs" | "privacy" | "terms" | "careers" | "testimonials" | "faqs" | "branding" | "intro" | "services" | "work" | "pricing";
+type Tab = "blogs" | "privacy" | "terms" | "careers" | "testimonials" | "faqs" | "branding" | "intro" | "services" | "work" | "clients" | "about" | "pricing";
 type Status = { kind: "success" | "error"; message: string } | null;
+
+// Local copy of the empty About block (content.ts itself is server-only).
+const EMPTY_ABOUT: AboutContent = {
+  founderPhoto: "",
+  founderGreeting: "",
+  founderRole: "",
+  founderHelp: "",
+  founderBridge: "",
+  founderStory: "",
+  nameTitle: "",
+  nameText: "",
+  values: [],
+};
 
 const EMPTY_CONTENT: SiteContent = {
   blogs: [],
@@ -34,6 +55,13 @@ const EMPTY_CONTENT: SiteContent = {
   faqs: [],
   heroLogo: "",
   heroImage: "",
+  heroKicker: "",
+  heroHeading: "",
+  heroOutcome: "",
+  translations: {},
+  clients: [],
+  about: { ...EMPTY_ABOUT, values: [] },
+  homeProcess: [],
   introKicker: "",
   introHeading: "",
   introStats: [],
@@ -69,6 +97,8 @@ const TABS: Array<{ key: Tab; label: string }> = [
   { key: "intro", label: "Intro" },
   { key: "services", label: "Services" },
   { key: "work", label: "Work" },
+  { key: "clients", label: "Clients" },
+  { key: "about", label: "About" },
   { key: "pricing", label: "Pricing" },
   { key: "branding", label: "Branding" },
 ];
@@ -105,7 +135,16 @@ const blankTestimonial = (): Testimonial => ({
   quote: "",
   name: "",
   role: "Founder",
+  company: "",
   image: "",
+});
+
+const blankClient = (): ClientItem => ({
+  id: "",
+  name: "",
+  logo: "",
+  url: "",
+  caseSlug: "",
 });
 
 const blankFaq = (): Faq => ({
@@ -173,6 +212,13 @@ export default function AdminPanel() {
   const [workHeadingDraft, setWorkHeadingDraft] = useState("");
   const [workSubtextDraft, setWorkSubtextDraft] = useState("");
   const [worksDraft, setWorksDraft] = useState<WorkItem[]>([]);
+  const [heroKickerDraft, setHeroKickerDraft] = useState("");
+  const [heroHeadingDraft, setHeroHeadingDraft] = useState("");
+  const [heroOutcomeDraft, setHeroOutcomeDraft] = useState("");
+  const [heroEnDraft, setHeroEnDraft] = useState({ heroKicker: "", heroHeading: "", heroOutcome: "" });
+  const [homeProcessDraft, setHomeProcessDraft] = useState<ProcessStep[]>([]);
+  const [draftClient, setDraftClient] = useState<ClientItem | null>(null);
+  const [aboutDraft, setAboutDraft] = useState<AboutContent>({ ...EMPTY_ABOUT, values: [] });
   const [pricingDraft, setPricingDraft] = useState<PricingPackage[]>([]);
   const [pricingHeroDraft, setPricingHeroDraft] = useState("");
   const [pricingSettingsOpen, setPricingSettingsOpen] = useState(false);
@@ -201,6 +247,19 @@ export default function AdminPanel() {
           faqs: Array.isArray(clean.faqs) ? clean.faqs : [],
           heroLogo: typeof clean.heroLogo === "string" ? clean.heroLogo : "",
           heroImage: typeof clean.heroImage === "string" ? clean.heroImage : "",
+          heroKicker: typeof clean.heroKicker === "string" ? clean.heroKicker : "",
+          heroHeading: typeof clean.heroHeading === "string" ? clean.heroHeading : "",
+          heroOutcome: typeof clean.heroOutcome === "string" ? clean.heroOutcome : "",
+          translations:
+            clean.translations && typeof clean.translations === "object"
+              ? clean.translations
+              : {},
+          clients: Array.isArray(clean.clients) ? clean.clients : [],
+          about:
+            clean.about && typeof clean.about === "object"
+              ? { ...EMPTY_ABOUT, ...clean.about, values: Array.isArray(clean.about.values) ? clean.about.values : [] }
+              : { ...EMPTY_ABOUT, values: [] },
+          homeProcess: Array.isArray(clean.homeProcess) ? clean.homeProcess : [],
           introKicker: typeof clean.introKicker === "string" ? clean.introKicker : "",
           introHeading: typeof clean.introHeading === "string" ? clean.introHeading : "",
           introStats: Array.isArray(clean.introStats) ? clean.introStats : [],
@@ -256,6 +315,16 @@ export default function AdminPanel() {
                 id: typeof s.id === "string" ? s.id : `srv${i + 1}`,
                 label: String(s.label ?? ""),
                 icon: String(s.icon ?? "Code2"),
+                slug: String(s.slug ?? ""),
+                pageTitle: String(s.pageTitle ?? ""),
+                summary: String(s.summary ?? ""),
+                includes: Array.isArray(s.includes) ? s.includes.map(String) : [],
+                processSteps: Array.isArray(s.processSteps)
+                  ? s.processSteps.map((st) => ({
+                      title: String(st?.title ?? ""),
+                      text: String(st?.text ?? ""),
+                    }))
+                  : [],
               }))
             : []
         );
@@ -269,8 +338,50 @@ export default function AdminPanel() {
                 text: String(w.text ?? ""),
                 image: String(w.image ?? ""),
                 tags: Array.isArray(w.tags) ? w.tags.map(String) : [],
+                slug: String(w.slug ?? ""),
+                caseProblem: String(w.caseProblem ?? ""),
+                caseSolution: String(w.caseSolution ?? ""),
+                caseResults: String(w.caseResults ?? ""),
+                gallery: Array.isArray(w.gallery) ? w.gallery.map(String) : [],
+                serviceSlugs: Array.isArray(w.serviceSlugs) ? w.serviceSlugs.map(String) : [],
               }))
             : []
+        );
+        setHeroKickerDraft(typeof clean.heroKicker === "string" ? clean.heroKicker : "");
+        setHeroHeadingDraft(typeof clean.heroHeading === "string" ? clean.heroHeading : "");
+        setHeroOutcomeDraft(typeof clean.heroOutcome === "string" ? clean.heroOutcome : "");
+        setHeroEnDraft({
+          heroKicker: String(clean.translations?.en?.heroKicker ?? ""),
+          heroHeading: String(clean.translations?.en?.heroHeading ?? ""),
+          heroOutcome: String(clean.translations?.en?.heroOutcome ?? ""),
+        });
+        setHomeProcessDraft(
+          Array.isArray(clean.homeProcess)
+            ? clean.homeProcess.map((s) => ({
+                title: String(s?.title ?? ""),
+                text: String(s?.text ?? ""),
+              }))
+            : []
+        );
+        setAboutDraft(
+          clean.about && typeof clean.about === "object"
+            ? {
+                founderPhoto: String(clean.about.founderPhoto ?? ""),
+                founderGreeting: String(clean.about.founderGreeting ?? ""),
+                founderRole: String(clean.about.founderRole ?? ""),
+                founderHelp: String(clean.about.founderHelp ?? ""),
+                founderBridge: String(clean.about.founderBridge ?? ""),
+                founderStory: String(clean.about.founderStory ?? ""),
+                nameTitle: String(clean.about.nameTitle ?? ""),
+                nameText: String(clean.about.nameText ?? ""),
+                values: Array.isArray(clean.about.values)
+                  ? clean.about.values.map((v) => ({
+                      title: String(v?.title ?? ""),
+                      text: String(v?.text ?? ""),
+                    }))
+                  : [],
+              }
+            : { ...EMPTY_ABOUT, values: [] }
         );
         setPricingHeroDraft(typeof clean.pricingHero === "string" ? clean.pricingHero : "");
         setPricingNoteHeadingDraft(typeof clean.pricingNoteHeading === "string" ? clean.pricingNoteHeading : "");
@@ -652,8 +763,24 @@ export default function AdminPanel() {
   }
 
   function saveIntro() {
+    // Merge the EN hero strings into the site translations map, keeping
+    // any other translated keys (name meaning, home process) untouched.
+    const en: Record<string, string> = { ...(content.translations?.en ?? {}) };
+    for (const key of ["heroKicker", "heroHeading", "heroOutcome"] as const) {
+      const value = heroEnDraft[key].trim();
+      if (value) en[key] = value;
+      else delete en[key];
+    }
     persist({
       ...content,
+      heroKicker: heroKickerDraft.trim(),
+      heroHeading: heroHeadingDraft.trim(),
+      heroOutcome: heroOutcomeDraft.trim(),
+      translations: Object.keys(en).length > 0 ? { en } : {},
+      homeProcess: homeProcessDraft.map((s) => ({
+        title: s.title.trim(),
+        text: s.text.trim(),
+      })),
       introKicker: introKickerDraft.trim(),
       introHeading: introHeadingDraft.trim(),
       introStats: introStatsDraft.map((s) => ({
@@ -662,6 +789,20 @@ export default function AdminPanel() {
         label: s.label.trim(),
       })),
     });
+  }
+
+  function updateHomeProcessStep(index: number, patch: Partial<ProcessStep>) {
+    setHomeProcessDraft((prev) =>
+      prev.map((s, i) => (i === index ? { ...s, ...patch } : s))
+    );
+  }
+
+  function addHomeProcessStep() {
+    setHomeProcessDraft((prev) => [...prev, { title: "", text: "" }]);
+  }
+
+  function removeHomeProcessStep(index: number) {
+    setHomeProcessDraft((prev) => prev.filter((_, i) => i !== index));
   }
 
   function updateIntroStat(id: string, patch: Partial<IntroStat>) {
@@ -693,8 +834,51 @@ export default function AdminPanel() {
         id: s.id,
         label: s.label.trim(),
         icon: s.icon,
+        slug: (s.slug ?? "").trim(),
+        pageTitle: (s.pageTitle ?? "").trim(),
+        summary: (s.summary ?? "").trim(),
+        includes: (s.includes ?? []).map((v) => v.trim()).filter(Boolean),
+        processSteps: (s.processSteps ?? []).map((st) => ({
+          title: st.title.trim(),
+          text: st.text.trim(),
+        })),
       })),
     });
+  }
+
+  function updateServiceStep(id: string, index: number, patch: Partial<ProcessStep>) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              processSteps: (s.processSteps ?? []).map((st, i) =>
+                i === index ? { ...st, ...patch } : st
+              ),
+            }
+          : s
+      )
+    );
+  }
+
+  function addServiceStep(id: string) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? { ...s, processSteps: [...(s.processSteps ?? []), { title: "", text: "" }] }
+          : s
+      )
+    );
+  }
+
+  function removeServiceStep(id: string, index: number) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? { ...s, processSteps: (s.processSteps ?? []).filter((_, i) => i !== index) }
+          : s
+      )
+    );
   }
 
   function updateService(id: string, patch: Partial<ServiceItem>) {
@@ -704,7 +888,16 @@ export default function AdminPanel() {
   function addService() {
     setServicesDraft((prev) => [
       ...prev,
-      { id: `srv${Date.now()}`, label: "", icon: "Code2" },
+      {
+        id: `srv${Date.now()}`,
+        label: "",
+        icon: "Code2",
+        slug: "",
+        pageTitle: "",
+        summary: "",
+        includes: [],
+        processSteps: [],
+      },
     ]);
   }
 
@@ -725,6 +918,12 @@ export default function AdminPanel() {
         text: w.text.trim(),
         image: w.image.trim(),
         tags: w.tags.map((t) => t.trim()).filter(Boolean),
+        slug: (w.slug ?? "").trim(),
+        caseProblem: (w.caseProblem ?? "").trim(),
+        caseSolution: (w.caseSolution ?? "").trim(),
+        caseResults: (w.caseResults ?? "").trim(),
+        gallery: (w.gallery ?? []).map((g) => g.trim()).filter(Boolean),
+        serviceSlugs: (w.serviceSlugs ?? []).map((t) => t.trim()).filter(Boolean),
       })),
     });
   }
@@ -736,7 +935,19 @@ export default function AdminPanel() {
   function addWork() {
     setWorksDraft((prev) => [
       ...prev,
-      { id: `w${Date.now()}`, title: "", text: "", image: "", tags: [] },
+      {
+        id: `w${Date.now()}`,
+        title: "",
+        text: "",
+        image: "",
+        tags: [],
+        slug: "",
+        caseProblem: "",
+        caseSolution: "",
+        caseResults: "",
+        gallery: [],
+        serviceSlugs: [],
+      },
     ]);
   }
 
@@ -750,6 +961,108 @@ export default function AdminPanel() {
     try {
       const url = await uploadImage(file);
       updateWork(id, { image: url });
+    } catch (error) {
+      setStatus({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Upload failed.",
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  /* ---------------- Clients ---------------- */
+
+  function saveClient() {
+    if (!draftClient) return;
+    if (!draftClient.name.trim()) {
+      setStatus({ kind: "error", message: "Client name is required." });
+      return;
+    }
+    const final: ClientItem = {
+      ...draftClient,
+      id: draftClient.id || `client-${Date.now()}`,
+      name: draftClient.name.trim(),
+      logo: draftClient.logo.trim(),
+      url: draftClient.url?.trim() || undefined,
+      caseSlug: draftClient.caseSlug?.trim() || undefined,
+    };
+    const exists = (content.clients ?? []).some((c) => c.id === final.id);
+    const clients = exists
+      ? content.clients.map((c) => (c.id === final.id ? final : c))
+      : [...content.clients, final];
+    persist({ ...content, clients });
+    setDraftClient(null);
+  }
+
+  function deleteClient(id: string) {
+    if (!window.confirm("Delete this client?")) return;
+    persist({ ...content, clients: content.clients.filter((c) => c.id !== id) });
+  }
+
+  async function handleClientLogoUpload(file: File) {
+    if (!draftClient) return;
+    setUploading(true);
+    setStatus(null);
+    try {
+      const url = await uploadImage(file);
+      setDraftClient({ ...draftClient, logo: url });
+    } catch (error) {
+      setStatus({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Upload failed.",
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  /* ---------------- About ---------------- */
+
+  function saveAbout() {
+    persist({
+      ...content,
+      about: {
+        founderPhoto: aboutDraft.founderPhoto.trim(),
+        founderGreeting: aboutDraft.founderGreeting.trim(),
+        founderRole: aboutDraft.founderRole.trim(),
+        founderHelp: aboutDraft.founderHelp.trim(),
+        founderBridge: aboutDraft.founderBridge.trim(),
+        founderStory: aboutDraft.founderStory.trim(),
+        nameTitle: aboutDraft.nameTitle.trim(),
+        nameText: aboutDraft.nameText.trim(),
+        values: aboutDraft.values.map((v) => ({
+          title: v.title.trim(),
+          text: v.text.trim(),
+        })),
+      },
+    });
+  }
+
+  function updateAboutValue(index: number, patch: Partial<{ title: string; text: string }>) {
+    setAboutDraft((prev) => ({
+      ...prev,
+      values: prev.values.map((v, i) => (i === index ? { ...v, ...patch } : v)),
+    }));
+  }
+
+  function addAboutValue() {
+    setAboutDraft((prev) => ({ ...prev, values: [...prev.values, { title: "", text: "" }] }));
+  }
+
+  function removeAboutValue(index: number) {
+    setAboutDraft((prev) => ({
+      ...prev,
+      values: prev.values.filter((_, i) => i !== index),
+    }));
+  }
+
+  async function handleFounderPhotoUpload(file: File) {
+    setUploading(true);
+    setStatus(null);
+    try {
+      const url = await uploadImage(file);
+      setAboutDraft((prev) => ({ ...prev, founderPhoto: url }));
     } catch (error) {
       setStatus({
         kind: "error",
@@ -1174,6 +1487,15 @@ export default function AdminPanel() {
               </div>
             </div>
             <div className="admin-field">
+              <label>Company</label>
+              <input
+                className="admin-input"
+                value={draftTestimonial.company}
+                onChange={(e) => setDraftTestimonial({ ...draftTestimonial, company: e.target.value })}
+                placeholder="e.g. XYZ Pvt. Ltd."
+              />
+            </div>
+            <div className="admin-field">
               <label>Photo</label>
               <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
                 {draftTestimonial.image && (
@@ -1256,7 +1578,7 @@ export default function AdminPanel() {
                   )}
                   <div className="admin-item-title">
                     <strong>{t.name}</strong>
-                    <span>{t.role} — “{t.quote.slice(0, 60)}{t.quote.length > 60 ? "…" : ""}”</span>
+                    <span>{t.role}{t.company ? ` · ${t.company}` : ""} — “{t.quote.slice(0, 60)}{t.quote.length > 60 ? "…" : ""}”</span>
                   </div>
                 </div>
                 <div className="admin-item-actions">
@@ -1362,6 +1684,62 @@ export default function AdminPanel() {
         <div className="admin-form">
           {renderSectionToggle("intro", "Intro")}
           <div className="admin-field">
+            <label>Hero kicker (small text above the homepage headline)</label>
+            <input
+              className="admin-input"
+              value={heroKickerDraft}
+              onChange={(e) => setHeroKickerDraft(e.target.value)}
+              placeholder="estúdio digital — brasil + nepal"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Hero heading (use *word* for the italic accent)</label>
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={heroHeadingDraft}
+              onChange={(e) => setHeroHeadingDraft(e.target.value)}
+              placeholder="Websites, *chatbots* e presença digital para *pequenas e médias empresas*"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Hero outcome line (below the heading)</label>
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={heroOutcomeDraft}
+              onChange={(e) => setHeroOutcomeDraft(e.target.value)}
+              placeholder="Transformamos visitantes em clientes no WhatsApp…"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Hero — English (optional, used on /en)</label>
+            <input
+              className="admin-input"
+              value={heroEnDraft.heroKicker}
+              onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroKicker: e.target.value })}
+              placeholder="EN kicker — digital studio — brazil + nepal"
+              style={{ marginBottom: 8 }}
+            />
+            <input
+              className="admin-input"
+              value={heroEnDraft.heroHeading}
+              onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroHeading: e.target.value })}
+              placeholder="EN heading — Websites, *chatbots* and digital presence…"
+              style={{ marginBottom: 8 }}
+            />
+            <input
+              className="admin-input"
+              value={heroEnDraft.heroOutcome}
+              onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroOutcome: e.target.value })}
+              placeholder="EN outcome — We turn visitors into WhatsApp customers…"
+            />
+            <p className="admin-hint">
+              Stored in the site translations map. Leave a field empty to fall back to the
+              Portuguese text on the English site.
+            </p>
+          </div>
+          <div className="admin-field">
             <label>Kicker (small text above the heading)</label>
             <input
               className="admin-input"
@@ -1420,6 +1798,44 @@ export default function AdminPanel() {
             </button>
           </div>
 
+          <div className="admin-field">
+            <label>Home process steps (shown on the homepage, in order)</label>
+            {homeProcessDraft.length === 0 && (
+              <p className="admin-hint">No steps yet — the process section stays hidden while empty.</p>
+            )}
+            {homeProcessDraft.map((step, i) => (
+              <div
+                key={i}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 8 }}
+              >
+                <input
+                  className="admin-input"
+                  style={{ width: 220, flex: "none" }}
+                  value={step.title}
+                  onChange={(e) => updateHomeProcessStep(i, { title: e.target.value })}
+                  placeholder={`Step ${i + 1} title`}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={step.text}
+                  onChange={(e) => updateHomeProcessStep(i, { text: e.target.value })}
+                  placeholder="One line about this step"
+                />
+                <button
+                  className="admin-btn admin-btn-danger"
+                  onClick={() => removeHomeProcessStep(i)}
+                  aria-label={`Remove step ${step.title || i + 1}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+            <button className="admin-btn" onClick={addHomeProcessStep}>
+              <Plus size={14} /> Add step
+            </button>
+          </div>
+
           <div className="admin-form-actions">
             <button
               className="admin-btn admin-btn-primary"
@@ -1466,33 +1882,109 @@ export default function AdminPanel() {
             {servicesDraft.map((service) => (
               <div
                 key={service.id}
-                style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}
+                style={{
+                  border: "1px solid #e2e6e2",
+                  borderRadius: 10,
+                  padding: 14,
+                  marginBottom: 12,
+                }}
               >
-                <select
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                  <select
+                    className="admin-input"
+                    style={{ width: 150, flex: "none" }}
+                    value={service.icon}
+                    onChange={(e) => updateService(service.id, { icon: e.target.value })}
+                    aria-label="Icon"
+                  >
+                    {SERVICE_ICONS.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="admin-input"
+                    value={service.label}
+                    onChange={(e) => updateService(service.id, { label: e.target.value })}
+                    placeholder="Service name (e.g. Websites)"
+                  />
+                  <button
+                    className="admin-btn admin-btn-danger"
+                    onClick={() => removeService(service.id)}
+                    aria-label={`Remove service ${service.label || ""}`}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                  <input
+                    className="admin-input"
+                    style={{ width: 220, flex: "none" }}
+                    value={service.slug ?? ""}
+                    onChange={(e) => updateService(service.id, { slug: e.target.value })}
+                    placeholder="Slug (e.g. websites)"
+                  />
+                  <input
+                    className="admin-input"
+                    value={service.pageTitle ?? ""}
+                    onChange={(e) => updateService(service.id, { pageTitle: e.target.value })}
+                    placeholder="Page heading (on the service's own page)"
+                  />
+                </div>
+                <textarea
                   className="admin-input"
-                  style={{ width: 150 }}
-                  value={service.icon}
-                  onChange={(e) => updateService(service.id, { icon: e.target.value })}
-                  aria-label="Icon"
-                >
-                  {SERVICE_ICONS.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  className="admin-input"
-                  value={service.label}
-                  onChange={(e) => updateService(service.id, { label: e.target.value })}
-                  placeholder="Service name (e.g. Web Development)"
+                  rows={2}
+                  value={service.summary ?? ""}
+                  onChange={(e) => updateService(service.id, { summary: e.target.value })}
+                  placeholder="One-line summary (cards + menu panel)"
+                  style={{ marginBottom: 8 }}
                 />
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => removeService(service.id)}
-                  aria-label={`Remove service ${service.label || ""}`}
-                >
-                  <Trash2 size={14} />
+                <textarea
+                  className="admin-input"
+                  rows={4}
+                  value={(service.includes ?? []).join("\n")}
+                  onChange={(e) =>
+                    updateService(service.id, {
+                      includes: e.target.value.split("\n"),
+                    })
+                  }
+                  placeholder={"What's included — one item per line"}
+                  style={{ marginBottom: 8 }}
+                />
+                <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
+                  Process steps on the service page
+                </label>
+                {(service.processSteps ?? []).map((step, i) => (
+                  <div
+                    key={i}
+                    style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+                  >
+                    <input
+                      className="admin-input"
+                      style={{ width: 200, flex: "none" }}
+                      value={step.title}
+                      onChange={(e) => updateServiceStep(service.id, i, { title: e.target.value })}
+                      placeholder={`Step ${i + 1} title`}
+                    />
+                    <textarea
+                      className="admin-input"
+                      rows={2}
+                      value={step.text}
+                      onChange={(e) => updateServiceStep(service.id, i, { text: e.target.value })}
+                      placeholder="One line about this step"
+                    />
+                    <button
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => removeServiceStep(service.id, i)}
+                      aria-label={`Remove step ${step.title || i + 1}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                <button className="admin-btn" onClick={() => addServiceStep(service.id)}>
+                  <Plus size={14} /> Add step
                 </button>
               </div>
             ))}
@@ -1633,6 +2125,58 @@ export default function AdminPanel() {
                     })
                   }
                   placeholder="Tags, comma-separated (e.g. Branding, Strategy, Creative)"
+                  style={{ marginBottom: 8 }}
+                />
+                <input
+                  className="admin-input"
+                  value={work.slug ?? ""}
+                  onChange={(e) => updateWork(work.id, { slug: e.target.value })}
+                  placeholder="Case slug (e.g. organoeste) — derived from the title when empty"
+                  style={{ marginBottom: 8 }}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={3}
+                  value={work.caseProblem ?? ""}
+                  onChange={(e) => updateWork(work.id, { caseProblem: e.target.value })}
+                  placeholder="Case study — the problem"
+                  style={{ marginBottom: 8 }}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={3}
+                  value={work.caseSolution ?? ""}
+                  onChange={(e) => updateWork(work.id, { caseSolution: e.target.value })}
+                  placeholder="Case study — what we built"
+                  style={{ marginBottom: 8 }}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={work.caseResults ?? ""}
+                  onChange={(e) => updateWork(work.id, { caseResults: e.target.value })}
+                  placeholder="Case study — results (optional; leave empty when there are no real figures)"
+                  style={{ marginBottom: 8 }}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={(work.gallery ?? []).join("\n")}
+                  onChange={(e) =>
+                    updateWork(work.id, { gallery: e.target.value.split("\n") })
+                  }
+                  placeholder="Gallery image URLs — one per line"
+                  style={{ marginBottom: 8 }}
+                />
+                <input
+                  className="admin-input"
+                  value={(work.serviceSlugs ?? []).join(", ")}
+                  onChange={(e) =>
+                    updateWork(work.id, {
+                      serviceSlugs: e.target.value.split(",").map((t) => t.trim()),
+                    })
+                  }
+                  placeholder="Service slugs, comma-separated (e.g. websites, chatbots)"
                 />
               </div>
             ))}
@@ -2171,6 +2715,317 @@ export default function AdminPanel() {
       </div>
     );
   }
+/* ---------------- Render: Clients ---------------- */
+
+  function renderClientList() {
+    if (draftClient) {
+      return (
+        <div className="admin-card">
+          <div className="admin-card-head">
+            <h2>{draftClient.id ? "Edit client" : "New client"}</h2>
+            <button className="admin-btn" onClick={() => setDraftClient(null)}>
+              <X size={14} /> Cancel
+            </button>
+          </div>
+          <div className="admin-form">
+            <div className="admin-field">
+              <label>Client name *</label>
+              <input
+                className="admin-input"
+                value={draftClient.name}
+                onChange={(e) => setDraftClient({ ...draftClient, name: e.target.value })}
+                placeholder="e.g. Organoeste"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Logo</label>
+              <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                {draftClient.logo && (
+                  <Image
+                    src={draftClient.logo}
+                    alt="Logo preview"
+                    width={96}
+                    height={48}
+                    unoptimized
+                    style={{ objectFit: "contain" }}
+                  />
+                )}
+                <label className="admin-btn" style={{ cursor: "pointer" }}>
+                  <Upload size={14} /> {uploading ? "Uploading…" : "Upload logo"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
+                    style={{ display: "none" }}
+                    disabled={uploading}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleClientLogoUpload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {draftClient.logo && (
+                  <button
+                    className="admin-btn admin-btn-danger"
+                    onClick={() => setDraftClient({ ...draftClient, logo: "" })}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <input
+                className="admin-input"
+                style={{ marginTop: 10 }}
+                value={draftClient.logo}
+                onChange={(e) => setDraftClient({ ...draftClient, logo: e.target.value })}
+                placeholder="…or paste a logo URL (/uploads/logo.webp or https://…)"
+              />
+              <p className="admin-hint">
+                Leave empty to show the client name as text in the logo strip.
+              </p>
+            </div>
+            <div className="admin-form-row">
+              <div className="admin-field">
+                <label>Website URL (optional)</label>
+                <input
+                  className="admin-input"
+                  value={draftClient.url ?? ""}
+                  onChange={(e) => setDraftClient({ ...draftClient, url: e.target.value })}
+                  placeholder="https://www.client.com"
+                />
+              </div>
+              <div className="admin-field">
+                <label>Case slug (optional)</label>
+                <input
+                  className="admin-input"
+                  value={draftClient.caseSlug ?? ""}
+                  onChange={(e) => setDraftClient({ ...draftClient, caseSlug: e.target.value })}
+                  placeholder="e.g. organoeste"
+                />
+              </div>
+            </div>
+            <p className="admin-hint">
+              The case slug must match a Work item&apos;s slug. With a case, the logo links to
+              the case page; without one, the logo is shown unlinked.
+            </p>
+            <div className="admin-form-actions">
+              <button className="admin-btn admin-btn-primary" onClick={saveClient} disabled={saving}>
+                <Save size={14} /> {saving ? "Saving…" : "Save client"}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="admin-card">
+        <div className="admin-card-head">
+          <h2>Clients ({content.clients.length})</h2>
+          <button className="admin-btn admin-btn-primary" onClick={() => setDraftClient(blankClient())}>
+            <Plus size={14} /> New client
+          </button>
+        </div>
+        {content.clients.length === 0 ? (
+          <p className="empty-state">No clients yet. Click “New client” to add one.</p>
+        ) : (
+          <div className="admin-list">
+            {content.clients.map((c) => (
+              <div className="admin-item" key={c.id}>
+                <div className="admin-item-title">
+                  <strong>{c.name}</strong>
+                  <span>
+                    {c.caseSlug ? `case: /trabalhos/${c.caseSlug}` : "no case page"}
+                    {c.url ? ` · ${c.url}` : ""}
+                  </span>
+                </div>
+                <div className="admin-item-actions">
+                  <button className="admin-btn" onClick={() => setDraftClient({ ...c, url: c.url ?? "", caseSlug: c.caseSlug ?? "" })}>
+                    <Pencil size={14} /> Edit
+                  </button>
+                  <button className="admin-btn admin-btn-danger" onClick={() => deleteClient(c.id)}>
+                    <Trash2 size={14} /> Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+/* ---------------- Render: About ---------------- */
+
+  function renderAbout() {
+    return (
+      <div className="admin-card">
+        <div className="admin-card-head">
+          <h2>About page (founder + name meaning)</h2>
+        </div>
+        <div className="admin-form">
+          <div className="admin-field">
+            <label>Founder photo (black &amp; white looks best)</label>
+            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+              {aboutDraft.founderPhoto && (
+                <Image
+                  src={aboutDraft.founderPhoto}
+                  alt="Founder preview"
+                  width={72}
+                  height={72}
+                  unoptimized
+                  style={{ objectFit: "cover", borderRadius: 8 }}
+                />
+              )}
+              <label className="admin-btn" style={{ cursor: "pointer" }}>
+                <Upload size={14} /> {uploading ? "Uploading…" : "Upload photo"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                  style={{ display: "none" }}
+                  disabled={uploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFounderPhotoUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {aboutDraft.founderPhoto && (
+                <button
+                  className="admin-btn admin-btn-danger"
+                  onClick={() => setAboutDraft({ ...aboutDraft, founderPhoto: "" })}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            <input
+              className="admin-input"
+              style={{ marginTop: 10 }}
+              value={aboutDraft.founderPhoto}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, founderPhoto: e.target.value })}
+              placeholder="…or paste an image URL (/uploads/founder.webp or https://…)"
+            />
+            <p className="admin-hint">
+              The founder section stays hidden on the site until the photo and the texts
+              below exist.
+            </p>
+          </div>
+          <div className="admin-field">
+            <label>Founder greeting</label>
+            <input
+              className="admin-input"
+              value={aboutDraft.founderGreeting}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, founderGreeting: e.target.value })}
+              placeholder="Olá, eu sou o Matheus"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Founder role line</label>
+            <input
+              className="admin-input"
+              value={aboutDraft.founderRole}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, founderRole: e.target.value })}
+              placeholder="Fundador da One Way"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Founder “I help…” line</label>
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={aboutDraft.founderHelp}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, founderHelp: e.target.value })}
+              placeholder="Ajudo pequenas e médias empresas a…"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Founder bridge line (leads to the About page)</label>
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={aboutDraft.founderBridge}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, founderBridge: e.target.value })}
+              placeholder="Uma frase que liga o teaser à página Sobre…"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Founder story (full text on the About page)</label>
+            <textarea
+              className="admin-input"
+              rows={8}
+              value={aboutDraft.founderStory}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, founderStory: e.target.value })}
+              placeholder="A história do fundador, em primeira pessoa…"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Name meaning — title</label>
+            <input
+              className="admin-input"
+              value={aboutDraft.nameTitle}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, nameTitle: e.target.value })}
+              placeholder="One Way"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Name meaning — text</label>
+            <textarea
+              className="admin-input"
+              rows={5}
+              value={aboutDraft.nameText}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, nameText: e.target.value })}
+              placeholder="one way · inglês — caminho único, uma só direção…"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Values</label>
+            {aboutDraft.values.length === 0 && (
+              <p className="admin-hint">No values yet — add one below.</p>
+            )}
+            {aboutDraft.values.map((v, i) => (
+              <div
+                key={i}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 8 }}
+              >
+                <input
+                  className="admin-input"
+                  style={{ width: 220, flex: "none" }}
+                  value={v.title}
+                  onChange={(e) => updateAboutValue(i, { title: e.target.value })}
+                  placeholder="Value title"
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={v.text}
+                  onChange={(e) => updateAboutValue(i, { text: e.target.value })}
+                  placeholder="One line about this value"
+                />
+                <button
+                  className="admin-btn admin-btn-danger"
+                  onClick={() => removeAboutValue(i)}
+                  aria-label={`Remove value ${v.title || i + 1}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+            <button className="admin-btn" onClick={addAboutValue}>
+              <Plus size={14} /> Add value
+            </button>
+          </div>
+          <div className="admin-form-actions">
+            <button className="admin-btn admin-btn-primary" onClick={saveAbout} disabled={saving}>
+              <Save size={14} /> {saving ? "Saving…" : "Save about"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
 /* ---------------- Render: Legal pages ---------------- */
 
   function renderLegal(
@@ -2281,6 +3136,8 @@ export default function AdminPanel() {
             {tab === "intro" && renderIntro()}
             {tab === "services" && renderServices()}
             {tab === "work" && renderWork()}
+            {tab === "clients" && renderClientList()}
+            {tab === "about" && renderAbout()}
             {tab === "pricing" && renderPricing()}
             {tab === "branding" && renderBranding()}
           </>

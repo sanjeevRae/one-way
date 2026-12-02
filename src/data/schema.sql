@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS blogs (
   date       DATE,
   image      VARCHAR(500) DEFAULT NULL,
   content    LONGTEXT NOT NULL,           -- markdown: ## headings, - bullets, ![img](url), [link](url)
+  lang       VARCHAR(5) NOT NULL DEFAULT 'en',  -- post language: 'pt' or 'en' (existing posts are 'en')
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_blogs_date (date)
@@ -95,6 +96,7 @@ CREATE TABLE IF NOT EXISTS testimonials (
   quote      TEXT NOT NULL,
   name       VARCHAR(150) NOT NULL,
   role       VARCHAR(150) DEFAULT NULL,
+  company    VARCHAR(200) NOT NULL DEFAULT '',
   image      VARCHAR(500) DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -182,6 +184,11 @@ CREATE TABLE IF NOT EXISTS services (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   label      VARCHAR(200) NOT NULL,
   icon       VARCHAR(60)  NOT NULL DEFAULT 'Code2',
+  slug       VARCHAR(200) NOT NULL DEFAULT '',   -- service page URL slug (derived from label when empty)
+  page_title VARCHAR(300) NOT NULL DEFAULT '',   -- heading on the service's own page
+  summary    TEXT,                               -- one-line summary (cards + nav panel)
+  includes   TEXT,                               -- JSON array of "what's included" strings
+  process_steps TEXT,                            -- JSON array of {title, text} steps
   sort_order INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -208,6 +215,12 @@ CREATE TABLE IF NOT EXISTS works (
   text       TEXT NOT NULL,
   image      VARCHAR(500) DEFAULT NULL,
   tags       VARCHAR(500) NOT NULL DEFAULT '',
+  slug       VARCHAR(200) NOT NULL DEFAULT '',   -- case page URL slug (derived from title when empty)
+  case_problem  TEXT,                            -- case study: the problem
+  case_solution TEXT,                            -- case study: what we built
+  case_results  TEXT,                            -- case study: results (optional, often empty)
+  gallery    TEXT,                               -- JSON array of image paths
+  service_slugs VARCHAR(500) NOT NULL DEFAULT '', -- comma-separated service slugs
   sort_order INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -242,6 +255,55 @@ CREATE TABLE IF NOT EXISTS pricing_plans (
   sort_order INT NOT NULL DEFAULT 0,
   INDEX pricing_plans_package_idx (package_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Clients (homepage logo strip) — rework Slice B
+-- Managed from /admin → Clients. case_slug links the logo to its case
+-- study (a works.slug); empty means the logo renders unlinked.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS clients (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  name       VARCHAR(200) NOT NULL,
+  logo       VARCHAR(500) NOT NULL DEFAULT '',
+  url        VARCHAR(500) DEFAULT NULL,
+  case_slug  VARCHAR(200) DEFAULT NULL,
+  sort_order INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Home process steps (generic 4-step process on the homepage) — Slice B
+-- Managed from /admin → Intro (alongside the hero fields). The hero copy,
+-- the EN translations map (JSON under key 'i18n_en') and the whole About
+-- block (keys 'about_*', values list as JSON) live in site_settings.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS home_process_steps (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  title      VARCHAR(200) NOT NULL,
+  text       TEXT NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ===========================================================================
+-- MIGRATION for EXISTING databases (rework Slice B, additive only)
+-- Run once on a database created from an older version of this file.
+-- The CREATE TABLE statements above already include these columns for
+-- fresh installs; on an existing database each ALTER adds what is
+-- missing. If an ALTER reports "Duplicate column name", that column was
+-- already added — skip it and continue with the next statement.
+-- ===========================================================================
+ALTER TABLE blogs ADD COLUMN lang VARCHAR(5) NOT NULL DEFAULT 'en';
+ALTER TABLE testimonials ADD COLUMN company VARCHAR(200) NOT NULL DEFAULT '';
+ALTER TABLE services ADD COLUMN slug VARCHAR(200) NOT NULL DEFAULT '';
+ALTER TABLE services ADD COLUMN page_title VARCHAR(300) NOT NULL DEFAULT '';
+ALTER TABLE services ADD COLUMN summary TEXT;
+ALTER TABLE services ADD COLUMN includes TEXT;
+ALTER TABLE services ADD COLUMN process_steps TEXT;
+ALTER TABLE works ADD COLUMN slug VARCHAR(200) NOT NULL DEFAULT '';
+ALTER TABLE works ADD COLUMN case_problem TEXT;
+ALTER TABLE works ADD COLUMN case_solution TEXT;
+ALTER TABLE works ADD COLUMN case_results TEXT;
+ALTER TABLE works ADD COLUMN gallery TEXT;
+ALTER TABLE works ADD COLUMN service_slugs VARCHAR(500) NOT NULL DEFAULT '';
 
 -- Useful queries -------------------------------------------------------------
 -- Show all blogs:

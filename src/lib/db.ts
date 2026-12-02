@@ -21,7 +21,13 @@ import {
   DEFAULT_PRICING_NOTE_CONTACT,
   DEFAULT_PRICING_NOTE_HEADING,
   DEFAULT_PRICING_NOTE_TEXT,
+  normalizeAbout,
+  normalizeClients,
+  normalizeServiceItem,
+  normalizeTranslations,
+  normalizeWorkItem,
 } from "./content";
+import { normalizeProcessSteps } from "./sections";
 import {
   DEFAULT_SERVICES_HEADING,
   DEFAULT_SERVICES_KICKER,
@@ -118,6 +124,7 @@ function rowToBlog(row: any): BlogPost {
         : "",
     image: row.image ?? undefined,
     content: row.content ?? "",
+    lang: row.lang === "pt" ? "pt" : "en",
   };
 }
 
@@ -146,8 +153,29 @@ function rowToTestimonial(row: any): Testimonial {
     quote: row.quote ?? "",
     name: row.name ?? "",
     role: row.role ?? "",
+    company: row.company ?? "",
     image: row.image ?? undefined,
   };
+}
+
+/** Parses a JSON-array column (services.includes, works.gallery, …). */
+function parseJsonArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== "string" || value.trim() === "") return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Splits a comma-separated column (tags, service_slugs) into a list. */
+function splitCsv(value: unknown): string[] {
+  return String(value ?? "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
 }
 
 function rowToFaq(row: any): Faq {
@@ -188,7 +216,7 @@ export async function getContentStore(): Promise<SiteContent> {
     );
 
     const [settingRows] = await pool.query(
-      "SELECT `key`, `value` FROM site_settings WHERE `key` IN ('hero_logo', 'hero_image', 'intro_kicker', 'intro_heading', 'services_kicker', 'services_heading', 'services_more', 'work_heading', 'work_subtext', 'pricing_hero', 'pricing_note_heading', 'pricing_note_text', 'pricing_note_contact', 'contact_address', 'contact_phone', 'contact_email', 'social_facebook', 'social_instagram', 'social_tiktok', 'visible_intro', 'visible_services', 'visible_work', 'visible_process', 'visible_testimonials', 'visible_faqs', 'visible_facebook', 'visible_instagram', 'visible_tiktok')"
+      "SELECT `key`, `value` FROM site_settings WHERE `key` IN ('hero_logo', 'hero_image', 'hero_kicker', 'hero_heading', 'hero_outcome', 'i18n_en', 'about_founder_photo', 'about_founder_greeting', 'about_founder_role', 'about_founder_help', 'about_founder_bridge', 'about_founder_story', 'about_name_title', 'about_name_text', 'about_values', 'intro_kicker', 'intro_heading', 'services_kicker', 'services_heading', 'services_more', 'work_heading', 'work_subtext', 'pricing_hero', 'pricing_note_heading', 'pricing_note_text', 'pricing_note_contact', 'contact_address', 'contact_phone', 'contact_email', 'social_facebook', 'social_instagram', 'social_tiktok', 'visible_intro', 'visible_services', 'visible_work', 'visible_process', 'visible_testimonials', 'visible_faqs', 'visible_facebook', 'visible_instagram', 'visible_tiktok')"
     );
 
     const [introStatRows] = await pool.query(
@@ -211,6 +239,29 @@ export async function getContentStore(): Promise<SiteContent> {
       "SELECT * FROM pricing_plans ORDER BY sort_order ASC, id ASC"
     );
 
+    // Rework tables (Slice B). They may not exist yet on a database that
+    // has not run the additive migration in src/data/schema.sql — treat a
+    // missing table as empty rather than failing the whole read.
+    let clientRows: any[] = [];
+    try {
+      const [rows] = await pool.query(
+        "SELECT * FROM clients ORDER BY sort_order ASC, id ASC"
+      );
+      clientRows = rows as any[];
+    } catch {
+      clientRows = [];
+    }
+
+    let homeProcessRows: any[] = [];
+    try {
+      const [rows] = await pool.query(
+        "SELECT * FROM home_process_steps ORDER BY sort_order ASC, id ASC"
+      );
+      homeProcessRows = rows as any[];
+    } catch {
+      homeProcessRows = [];
+    }
+
     const settingMap = new Map<string, string>();
     for (const row of settingRows as any[]) {
       settingMap.set(row.key, row.value ?? "");
@@ -228,22 +279,83 @@ export async function getContentStore(): Promise<SiteContent> {
       label: String(row.label ?? ""),
     }));
 
-    const services: ServiceItem[] = (serviceRows as any[]).map((row) => ({
-      id: String(row.id),
-      label: String(row.label ?? ""),
-      icon: String(row.icon ?? "Code2"),
-    }));
+    const services: ServiceItem[] = (serviceRows as any[]).map((row, i) =>
+      normalizeServiceItem(
+        {
+          id: String(row.id),
+          label: String(row.label ?? ""),
+          icon: String(row.icon ?? "Code2"),
+          slug: String(row.slug ?? ""),
+          pageTitle: String(row.page_title ?? ""),
+          summary: String(row.summary ?? ""),
+          includes: parseJsonArray(row.includes),
+          processSteps: parseJsonArray(row.process_steps),
+        },
+        i
+      )
+    );
 
-    const works: WorkItem[] = (workRows as any[]).map((row) => ({
-      id: String(row.id),
-      title: String(row.title ?? ""),
-      text: String(row.text ?? ""),
-      image: String(row.image ?? ""),
-      tags: String(row.tags ?? "")
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
-    }));
+    const works: WorkItem[] = (workRows as any[]).map((row, i) =>
+      normalizeWorkItem(
+        {
+          id: String(row.id),
+          title: String(row.title ?? ""),
+          text: String(row.text ?? ""),
+          image: String(row.image ?? ""),
+          tags: splitCsv(row.tags),
+          slug: String(row.slug ?? ""),
+          caseProblem: String(row.case_problem ?? ""),
+          caseSolution: String(row.case_solution ?? ""),
+          caseResults: String(row.case_results ?? ""),
+          gallery: parseJsonArray(row.gallery),
+          serviceSlugs: splitCsv(row.service_slugs),
+        },
+        i
+      )
+    );
+
+    const heroKicker = settingMap.get("hero_kicker") ?? "";
+    const heroHeading = settingMap.get("hero_heading") ?? "";
+    const heroOutcome = settingMap.get("hero_outcome") ?? "";
+
+    let translations = normalizeTranslations(undefined);
+    const i18nRaw = settingMap.get("i18n_en");
+    if (i18nRaw) {
+      try {
+        translations = normalizeTranslations({ en: JSON.parse(i18nRaw) });
+      } catch {
+        translations = normalizeTranslations(undefined);
+      }
+    }
+
+    const clients = normalizeClients(
+      clientRows.map((row) => ({
+        id: String(row.id),
+        name: String(row.name ?? ""),
+        logo: String(row.logo ?? ""),
+        url: String(row.url ?? ""),
+        caseSlug: String(row.case_slug ?? ""),
+      }))
+    );
+
+    const about = normalizeAbout({
+      founderPhoto: settingMap.get("about_founder_photo") ?? "",
+      founderGreeting: settingMap.get("about_founder_greeting") ?? "",
+      founderRole: settingMap.get("about_founder_role") ?? "",
+      founderHelp: settingMap.get("about_founder_help") ?? "",
+      founderBridge: settingMap.get("about_founder_bridge") ?? "",
+      founderStory: settingMap.get("about_founder_story") ?? "",
+      nameTitle: settingMap.get("about_name_title") ?? "",
+      nameText: settingMap.get("about_name_text") ?? "",
+      values: parseJsonArray(settingMap.get("about_values")),
+    });
+
+    const homeProcess = normalizeProcessSteps(
+      homeProcessRows.map((row) => ({
+        title: String(row.title ?? ""),
+        text: String(row.text ?? ""),
+      }))
+    );
 
     const servicesKicker =
       settingMap.get("services_kicker")?.trim() || DEFAULT_SERVICES_KICKER;
@@ -342,6 +454,14 @@ export async function getContentStore(): Promise<SiteContent> {
 
       heroLogo,
       heroImage,
+
+      heroKicker,
+      heroHeading,
+      heroOutcome,
+      translations,
+      clients,
+      about,
+      homeProcess,
 
       introKicker,
       introHeading,
@@ -458,7 +578,8 @@ export async function saveContentStore(
             excerpt = ?,
             date = ?,
             image = ?,
-            content = ?
+            content = ?,
+            lang = ?
           WHERE slug = ?
           `,
           [
@@ -467,6 +588,7 @@ export async function saveContentStore(
             blog.date || null,
             blog.image || null,
             blog.content,
+            blog.lang === "pt" ? "pt" : "en",
             blog.slug,
           ]
         );
@@ -474,8 +596,8 @@ export async function saveContentStore(
         await conn.query(
           `
           INSERT INTO blogs
-          (slug, title, excerpt, date, image, content)
-          VALUES (?, ?, ?, ?, ?, ?)
+          (slug, title, excerpt, date, image, content, lang)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
           `,
           [
             blog.slug,
@@ -484,6 +606,7 @@ export async function saveContentStore(
             blog.date || null,
             blog.image || null,
             blog.content,
+            blog.lang === "pt" ? "pt" : "en",
           ]
         );
       }
@@ -570,10 +693,10 @@ export async function saveContentStore(
       await conn.query(
         `
         INSERT INTO testimonials
-        (quote, name, role, image)
-        VALUES (?, ?, ?, ?)
+        (quote, name, role, company, image)
+        VALUES (?, ?, ?, ?, ?)
         `,
-        [t.quote, t.name, t.role, t.image || null]
+        [t.quote, t.name, t.role, t.company || "", t.image || null]
       );
     }
 
@@ -601,6 +724,19 @@ export async function saveContentStore(
     const settings: Array<[string, string]> = [
       ["hero_logo", content.heroLogo || ""],
       ["hero_image", content.heroImage || ""],
+      ["hero_kicker", content.heroKicker || ""],
+      ["hero_heading", content.heroHeading || ""],
+      ["hero_outcome", content.heroOutcome || ""],
+      ["i18n_en", JSON.stringify(content.translations?.en ?? {})],
+      ["about_founder_photo", content.about?.founderPhoto || ""],
+      ["about_founder_greeting", content.about?.founderGreeting || ""],
+      ["about_founder_role", content.about?.founderRole || ""],
+      ["about_founder_help", content.about?.founderHelp || ""],
+      ["about_founder_bridge", content.about?.founderBridge || ""],
+      ["about_founder_story", content.about?.founderStory || ""],
+      ["about_name_title", content.about?.nameTitle || ""],
+      ["about_name_text", content.about?.nameText || ""],
+      ["about_values", JSON.stringify(content.about?.values ?? [])],
       ["intro_kicker", content.introKicker || ""],
       ["intro_heading", content.introHeading || ""],
       ["services_kicker", content.servicesKicker || ""],
@@ -661,8 +797,17 @@ export async function saveContentStore(
     for (let i = 0; i < content.services.length; i++) {
       const srv = content.services[i];
       await conn.query(
-        "INSERT INTO services (label, icon, sort_order) VALUES (?, ?, ?)",
-        [String(srv.label ?? ""), String(srv.icon ?? "Code2"), i]
+        "INSERT INTO services (label, icon, slug, page_title, summary, includes, process_steps, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+          String(srv.label ?? ""),
+          String(srv.icon ?? "Code2"),
+          String(srv.slug ?? ""),
+          String(srv.pageTitle ?? ""),
+          String(srv.summary ?? ""),
+          JSON.stringify(srv.includes ?? []),
+          JSON.stringify(srv.processSteps ?? []),
+          i,
+        ]
       );
     }
 
@@ -674,15 +819,61 @@ export async function saveContentStore(
     for (let i = 0; i < content.works.length; i++) {
       const work = content.works[i];
       await conn.query(
-        "INSERT INTO works (title, `text`, image, tags, sort_order) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO works (title, `text`, image, tags, slug, case_problem, case_solution, case_results, gallery, service_slugs, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           String(work.title ?? ""),
           String(work.text ?? ""),
           String(work.image ?? ""),
           (work.tags ?? []).map((t) => String(t).trim()).filter(Boolean).join(","),
+          String(work.slug ?? ""),
+          String(work.caseProblem ?? ""),
+          String(work.caseSolution ?? ""),
+          String(work.caseResults ?? ""),
+          JSON.stringify(work.gallery ?? []),
+          (work.serviceSlugs ?? []).map((t) => String(t).trim()).filter(Boolean).join(","),
           i,
         ]
       );
+    }
+
+    /* -------------------------------------------------------------- */
+    /* Clients (logo strip) + home process steps — rework tables.     */
+    /* Guarded: on a database that has not run the additive schema    */
+    /* migration yet these tables may not exist; skipping the writes  */
+    /* keeps the rest of the save working.                            */
+    /* -------------------------------------------------------------- */
+
+    try {
+      await conn.query("DELETE FROM clients");
+      const clients = content.clients ?? [];
+      for (let i = 0; i < clients.length; i++) {
+        const client = clients[i];
+        await conn.query(
+          "INSERT INTO clients (name, logo, url, case_slug, sort_order) VALUES (?, ?, ?, ?, ?)",
+          [
+            String(client.name ?? ""),
+            String(client.logo ?? ""),
+            client.url ? String(client.url) : null,
+            client.caseSlug ? String(client.caseSlug) : null,
+            i,
+          ]
+        );
+      }
+    } catch (error) {
+      console.warn("[db] clients table unavailable, skipping client save:", error);
+    }
+
+    try {
+      await conn.query("DELETE FROM home_process_steps");
+      const steps = content.homeProcess ?? [];
+      for (let i = 0; i < steps.length; i++) {
+        await conn.query(
+          "INSERT INTO home_process_steps (title, `text`, sort_order) VALUES (?, ?, ?)",
+          [String(steps[i].title ?? ""), String(steps[i].text ?? ""), i]
+        );
+      }
+    } catch (error) {
+      console.warn("[db] home_process_steps table unavailable, skipping save:", error);
     }
 
     /* -------------------------------------------------------------- */
