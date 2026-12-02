@@ -34,6 +34,12 @@ export default function NameMeaning({
   return (
     <section className="ow-name">
       <div className="ow-wrap ow-name-inner">
+        <div className="ow-azimuth" aria-hidden="true">
+          <svg width="14" height="18" viewBox="0 0 14 18" focusable="false">
+            <path d="M7 0 L11 13.5 L7 10.8 L3 13.5 Z" fill="#007967" />
+            <rect x="6.4" y="13" width="1.2" height="5" fill="#007967" />
+          </svg>
+        </div>
         {title.trim() && <h2 className="ow-name-title">{title}</h2>}
         {entryLine && <p className="ow-name-entry">{entryLine}</p>}
         <p className="ow-name-body">{renderAccents(body)}</p>

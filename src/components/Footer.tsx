@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getContentStore } from "@/lib/db";
+import CompassRose from "@/components/visual/CompassRose";
 import { serviceEn, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import { deriveServiceSlug } from "@/lib/sections";
@@ -18,7 +19,8 @@ import {
  * Branding fields with the same built-in defaults the homepage footer
  * used; "" in the CMS means "unset". Social icons honour the admin
  * social-visibility switches. WhatsApp and email are PLAIN links here —
- * the filled gold CTA lives only in the header, hero and final band.
+ * the filled CTA lives only in the header, hero and final band. The
+ * footer is a dark abyssal field with a cropped compass watermark.
  * The locale follows the x-locale header the proxy stamps from the
  * URL (PT when absent), so /en pages get the English footer.
  */
@@ -84,6 +86,7 @@ export default async function Footer() {
 
   return (
     <footer className="site-footer">
+      <CompassRose size={460} className="site-footer-rose" />
       <div className="site-footer-grid">
         <div className="site-footer-brand">
           <Link href={pathFor("home", locale) ?? "/"} className="site-footer-logo">

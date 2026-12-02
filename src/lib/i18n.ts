@@ -91,7 +91,19 @@ export type UiKey =
   | "precos.kicker"
   | "precos.heading"
   | "precos.intro"
-  | "precos.different";
+  | "precos.different"
+  | "instagram.kicker"
+  | "instagram.heading"
+  | "instagram.text"
+  | "instagram.follow"
+  | "instagram.viewOn"
+  | "instagram.frameTitle"
+  | "chat.botName"
+  | "chat.visitor"
+  | "chat.bot"
+  | "chat.pill"
+  | "chat.telemetry"
+  | "faq.prompt";
 
 const UI: Record<UiKey, Record<Locale, string>> = {
   "nav.home": { pt: "Início", en: "Home" },
@@ -197,6 +209,45 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "precos.different": {
     pt: "Tem algo diferente em mente?",
     en: "Have something different in mind?",
+  },
+  "instagram.kicker": { pt: "Instagram", en: "Instagram" },
+  "instagram.heading": {
+    pt: "Acompanhe a One Way no Instagram",
+    en: "Follow One Way on Instagram",
+  },
+  "instagram.text": {
+    pt: "Bastidores, projetos e dicas de presença digital — acompanhe o caminho da One Way, um passo de cada vez.",
+    en: "Behind the scenes, projects and digital presence tips — follow One Way's journey, one step at a time.",
+  },
+  "instagram.follow": {
+    pt: "Seguir @onewaynepal",
+    en: "Follow @onewaynepal",
+  },
+  "instagram.viewOn": {
+    pt: "Ver no Instagram →",
+    en: "View on Instagram →",
+  },
+  "instagram.frameTitle": {
+    pt: "Publicação da One Way no Instagram",
+    en: "One Way post on Instagram",
+  },
+  "chat.botName": { pt: "One Way Bot • Online", en: "One Way Bot • Online" },
+  "chat.visitor": {
+    pt: "Olá! Preciso de um site + atendimento automático.",
+    en: "Hi! I need a website + automatic support.",
+  },
+  "chat.bot": {
+    pt: "Perfeito. Qual o segmento da sua empresa?",
+    en: "Perfect. What does your business do?",
+  },
+  "chat.pill": { pt: "Agendar diagnóstico →", en: "Book a diagnosis →" },
+  "chat.telemetry": {
+    pt: "27.7172° N · 85.3240° E — Kathmandu // PT • EN",
+    en: "27.7172° N · 85.3240° E — Kathmandu // PT • EN",
+  },
+  "faq.prompt": {
+    pt: "Prefere perguntar diretamente?",
+    en: "Prefer to ask directly?",
   },
 };
 

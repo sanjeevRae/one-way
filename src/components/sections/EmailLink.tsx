@@ -5,7 +5,7 @@ import ContactSlideOver from "@/components/ContactSlideOver";
 
 /**
  * The quiet secondary contact path: a plain underlined link that opens
- * the existing EmailJS slide-over. Used beside the filled gold WhatsApp
+ * the existing EmailJS slide-over. Used beside the filled WhatsApp
  * CTA (hero/final band) for visitors without WhatsApp.
  */
 export default function EmailLink({

@@ -8,7 +8,9 @@ import { pathFor } from "@/lib/routes";
 /**
  * Founder teaser. Renders ONLY when the founder photo AND greeting both
  * exist in the CMS — until Matheus supplies them, the section simply
- * isn't there (DB-only rule). Photo sits left (~1/3) in black & white.
+ * isn't there (DB-only rule). Layout follows the client's own split
+ * reference: photo left (~40%, black & white), deep-teal panel right
+ * with white text and a white-pill link to /sobre.
  */
 export default function FounderTeaser({
   content,
@@ -25,28 +27,32 @@ export default function FounderTeaser({
 
   return (
     <section className="ow-founder">
-      <div className="ow-wrap ow-founder-grid">
-        <div className="ow-founder-photo">
-          <Image
-            src={about.founderPhoto}
-            alt={about.founderGreeting}
-            width={480}
-            height={560}
-            unoptimized
-          />
-        </div>
-        <div className="ow-founder-copy">
-          <h2>{renderAccents(about.founderGreeting)}</h2>
-          {about.founderRole.trim() && (
-            <p className="ow-founder-role">{about.founderRole}</p>
-          )}
-          {about.founderHelp.trim() && <p>{about.founderHelp}</p>}
-          {about.founderBridge.trim() && <p>{about.founderBridge}</p>}
-          {sobreHref && (
-            <Link href={sobreHref} className="ow-quiet-link">
-              {t(locale, "founder.more")}
-            </Link>
-          )}
+      <div className="ow-wrap">
+        <div className="ow-founder-grid">
+          <div className="ow-founder-photo">
+            <Image
+              src={about.founderPhoto}
+              alt={about.founderGreeting}
+              width={480}
+              height={560}
+              unoptimized
+            />
+          </div>
+          <div className="ow-founder-copy">
+            <h2>{renderAccents(about.founderGreeting)}</h2>
+            {about.founderRole.trim() && (
+              <p className="ow-founder-role">{about.founderRole}</p>
+            )}
+            {about.founderHelp.trim() && <p>{about.founderHelp}</p>}
+            {about.founderBridge.trim() && <p>{about.founderBridge}</p>}
+            {sobreHref && (
+              <p className="ow-founder-action">
+                <Link href={sobreHref} className="ow-pill-link">
+                  {t(locale, "founder.more")}
+                </Link>
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </section>

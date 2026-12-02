@@ -16,8 +16,12 @@ interface WhatsAppButtonProps {
   message: string;
   /** Where the click happened ("header", "hero", "final-band", …). */
   placement: string;
-  /** "gold" = the filled gold CTA; "quiet" = plain text link. */
-  variant?: "gold" | "quiet";
+  /**
+   * "primary" = teal pill for light surfaces; "dark" = white pill for
+   * dark surfaces; "quiet" = underlined text link (teal on light);
+   * "quietDark" = underlined text link (mint on dark).
+   */
+  variant?: "primary" | "dark" | "quiet" | "quietDark";
   className?: string;
   children: ReactNode;
 }
@@ -31,7 +35,7 @@ export default function WhatsAppButton({
   phone,
   message,
   placement,
-  variant = "gold",
+  variant = "primary",
   className = "",
   children,
 }: WhatsAppButtonProps) {

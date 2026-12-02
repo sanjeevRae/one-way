@@ -12,13 +12,13 @@ export function workHasCase(work: WorkItem | undefined): work is WorkItem {
 }
 
 /**
- * Client proof. Sparse-state rules from the plan:
- * - 3+ clients → a logo strip.
- * - 1–2 clients → featured-case block(s): name + linked case.
- * A client with no logo image renders its NAME as styled text (never a
- * broken image). A client links to its case only when caseSlug matches
- * a work that actually has case content; otherwise it is shown plain,
- * with no hover affordance.
+ * Client proof on a near-black strip. Each client appears ONCE — its
+ * name large in white (or its logo image when the CMS carries one) —
+ * with the linked case's own short text beside it and a mint
+ * "read the case" link. With 3+ clients the names become a divided
+ * row, each with its case link underneath where one exists. A client
+ * whose caseSlug matches no published case is shown plain, with no
+ * hover affordance.
  */
 export default function LogoStrip({
   content,
@@ -62,15 +62,15 @@ export default function LogoStrip({
             {clients.map((client) => {
               const work = caseFor(client.caseSlug);
               const href = work ? caseHref(work) : null;
-              const mark = logoMark(client.name, client.logo);
-              return href ? (
-                <Link key={client.id} href={href} className="ow-logo-cell is-linked">
-                  {mark}
-                </Link>
-              ) : (
-                <span key={client.id} className="ow-logo-cell">
-                  {mark}
-                </span>
+              return (
+                <div className="ow-logo-cell" key={client.id}>
+                  {logoMark(client.name, client.logo)}
+                  {href && (
+                    <Link href={href} className="ow-quiet-link-dark ow-logo-case-link">
+                      {t(locale, "work.readCase")}
+                    </Link>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -94,10 +94,9 @@ export default function LogoStrip({
                 </div>
                 {work && (
                   <div className="ow-featured-body">
-                    <h3>{work.title}</h3>
                     {work.text.trim() && <p>{work.text}</p>}
                     {href && (
-                      <Link href={href} className="ow-quiet-link">
+                      <Link href={href} className="ow-quiet-link-dark">
                         {t(locale, "work.readCase")}
                       </Link>
                     )}
