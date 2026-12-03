@@ -8412,7 +8412,9 @@ html {
 
 .ow-hero-img {
   object-fit: cover;
-  object-position: center 30%;
+  /* V5: crop shifted right so the people sit right of the compact
+     bottom-left type block. */
+  object-position: 65% 35%;
   /* Natural colour (V4.1): no teal grade on the hero photograph. */
   filter: saturate(1.02) contrast(1.03);
   animation: ow-hero-push 20s ease-out forwards;
@@ -8433,24 +8435,23 @@ html {
   }
 }
 
-/* Legibility scrim (V4.1): NEUTRAL near-black only — a directional
-   gradient darkening the type side plus a soft bottom floor. No teal,
-   no multiply tint: the photograph keeps its own colours. The first
-   layer is a short top scrim that keeps the transparent header
-   readable over bright photo tops (review refinement). */
+/* Legibility scrim (V5): NEUTRAL black only, retuned for the compact
+   bottom-left block — a bottom floor, a left wedge for the type, a
+   short top scrim for the transparent header, and a faint base. No
+   teal, no multiply tint: the photograph keeps its own colours. */
 .ow-hero-wash {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to bottom, rgba(10, 10, 10, 0.32) 0, rgba(10, 10, 10, 0) 150px),
+    linear-gradient(to top, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 48%),
     linear-gradient(
-      100deg,
-      rgba(9, 13, 12, 0.78) 0%,
-      rgba(9, 13, 12, 0.45) 38%,
-      rgba(9, 13, 12, 0.08) 70%,
-      rgba(9, 13, 12, 0) 100%
+      to right,
+      rgba(0, 0, 0, 0.46) 0%,
+      rgba(0, 0, 0, 0.3) 38%,
+      rgba(0, 0, 0, 0) 72%
     ),
-    linear-gradient(0deg, rgba(9, 13, 12, 0.55) 0%, rgba(9, 13, 12, 0) 42%);
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0) 150px),
+    rgba(0, 0, 0, 0.08);
 }
 
 .ow-hero-inner {
@@ -8459,32 +8460,34 @@ html {
   display: flex;
   align-items: flex-end;
   width: 100%;
-  padding-block: calc(var(--ow-header-h) + 56px) clamp(48px, 7vh, 84px);
+  padding-block: calc(var(--ow-header-h) + 56px) clamp(40px, 8svh, 72px);
 }
 
 .ow-hero-copy {
-  max-width: 840px;
+  max-width: 464px;
 }
 
 .ow-hero .ow-hero-eyebrow {
   color: var(--color-gold-hi);
   font-size: 12px;
   letter-spacing: 0.16em;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
   /* Soft insurance over busy photo areas; the scrim does the real work. */
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
 .ow-hero-title {
   font-weight: 300;
-  /* The plan's 106px assumed a 3-line headline; the real CMS headline
-     is longer, so the cap is 88px to keep the pill above the fold. */
-  font-size: clamp(44px, 1.4rem + 4.6vw, 88px);
-  line-height: 1.04;
+  /* V5 compact headline: 48px max, with an 8.5svh cap so short or
+     zoomed viewports shrink it further and the pill stays in view.
+     The 25rem measure makes the desktop wrap land on the owner's
+     three lines. */
+  font-size: min(clamp(2rem, 1.2rem + 2.4vw, 3rem), 8.5svh);
+  line-height: 1.12;
   letter-spacing: -0.02em;
   color: #f7f4ec;
-  max-width: 12em;
-  margin: 0 0 26px;
+  max-width: 25rem;
+  margin: 0 0 20px;
   /* Soft insurance over busy photo areas; the scrim does the real work. */
   text-shadow: 0 2px 28px rgba(0, 0, 0, 0.3);
 }
@@ -8495,11 +8498,11 @@ html {
 }
 
 .ow-hero-outcome {
-  font-size: 19px;
-  line-height: 1.58;
+  font-size: clamp(15px, 0.875rem + 0.3vw, 17px);
+  line-height: 1.6;
   color: rgba(247, 244, 236, 0.88);
-  max-width: 520px;
-  margin: 0 0 34px;
+  max-width: 440px;
+  margin: 0 0 28px;
 }
 
 .ow-hero-micro {
@@ -8519,7 +8522,7 @@ html {
 .ow-hero-cue {
   position: absolute;
   right: clamp(16px, 3vw, 32px);
-  bottom: clamp(48px, 7vh, 84px);
+  bottom: clamp(40px, 8svh, 72px);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -8535,7 +8538,7 @@ html {
   color: rgba(247, 244, 236, 0.6);
 }
 
-@media (max-width: 900px) {
+@media (min-width: 701px) and (max-width: 900px) {
   .ow-hero-cue {
     display: none;
   }
@@ -8556,6 +8559,22 @@ html {
 
   .ow-hero .ow-wrap {
     padding-inline: 24px;
+  }
+
+  /* V5 mobile: the caption leaves the bottom-right corner and joins
+     the stack under the pill, compass cue beside it. */
+  .ow-hero-inner {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .ow-hero-cue {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin-top: 26px;
   }
 
   .ow-hero-cta {
@@ -9252,5 +9271,391 @@ mark.hl {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+}
+
+/* ==========================================================================
+   ONE WAY DESIGN V5 — compact hero companions (2026-12)
+   FAQ numbered rows with a mist open panel + the contact block in the
+   sticky column, the home process as tint capsules, and the mid-page
+   CTA centred. The hero changes themselves live in the V4 block above
+   (edited in place). Appended last so it wins over every earlier
+   generation of .faq-* / .ow-process rules.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ */
+/* FAQ — numbered rows, mist open panel, gold dot                      */
+/* ------------------------------------------------------------------ */
+
+.ow-faq .faq-list {
+  max-width: none;
+  margin: 0;
+  border-top: 0;
+  counter-reset: faq-counter;
+}
+
+.ow-faq .faq-item {
+  position: relative;
+  counter-increment: faq-counter;
+  border-bottom: 0;
+  border-top: 1px solid var(--color-hairline);
+  border-radius: 20px;
+  transition: background 0.25s ease;
+}
+
+.ow-faq .faq-item:last-child {
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.ow-faq .faq-item.open {
+  background: #e2eeea;
+  border-top-color: transparent;
+}
+
+.ow-faq .faq-item.open + .faq-item {
+  border-top-color: transparent;
+}
+
+.ow-faq .faq-item.open:last-child {
+  border-bottom-color: transparent;
+}
+
+/* The section's one gold element: a 6px dot at the open row's left
+   edge, aligned to the first line of the question. */
+.ow-faq .faq-item.open::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 39px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-gold);
+}
+
+.ow-faq .faq-list button {
+  display: grid;
+  grid-template-columns: 56px 1fr 36px;
+  align-items: start;
+  gap: 0;
+  width: 100%;
+  padding: 28px 24px;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ow-faq .faq-list button:hover {
+  color: var(--foreground);
+}
+
+.ow-faq .faq-num {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  line-height: 27px;
+  color: #5f6965;
+}
+
+.ow-faq .faq-num::before {
+  content: counter(faq-counter, decimal-leading-zero);
+}
+
+.ow-faq .faq-item.open .faq-num {
+  color: var(--teal);
+}
+
+/* The open question stays ink (the number carries the teal). */
+.ow-faq .faq-item.open button {
+  color: var(--foreground);
+}
+
+/* Circular toggle: deep-teal plus on a hairline ring; open it fills
+   deep teal, the icon turns stone and the vertical bar scales out,
+   leaving a minus. */
+.ow-faq .faq-toggle {
+  position: relative;
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 1px solid rgba(7, 91, 82, 0.3);
+  background: transparent;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease;
+}
+
+.ow-faq .faq-toggle::before,
+.ow-faq .faq-toggle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: var(--teal-dark);
+  transition:
+    transform 0.24s ease,
+    background-color 0.24s ease;
+}
+
+.ow-faq .faq-toggle::before {
+  width: 12px;
+  height: 1.5px;
+  transform: translate(-50%, -50%);
+}
+
+.ow-faq .faq-toggle::after {
+  width: 1.5px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+}
+
+.ow-faq .faq-item.open .faq-toggle {
+  transform: none;
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+}
+
+.ow-faq .faq-item.open .faq-toggle::before,
+.ow-faq .faq-item.open .faq-toggle::after {
+  background: var(--color-stone);
+}
+
+.ow-faq .faq-item.open .faq-toggle::after {
+  transform: translate(-50%, -50%) scaleY(0);
+}
+
+/* Answer: grid-rows animation, text aligned to the question's edge. */
+.ow-faq .faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  max-height: none;
+  opacity: 1;
+  overflow: hidden;
+  transition: grid-template-rows 0.32s ease;
+}
+
+.ow-faq .faq-item.open .faq-answer {
+  grid-template-rows: 1fr;
+  max-height: none;
+}
+
+.ow-faq .faq-answer-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.ow-faq .faq-answer p {
+  margin: 0;
+  padding: 2px 24px 30px 80px;
+  max-width: 520px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: rgba(20, 32, 29, 0.78);
+  text-align: left;
+}
+
+/* Contact block in the sticky column, under a hairline. */
+.ow-faq-help {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.ow-faq-help h3 {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 300;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--color-ink);
+  margin: 0 0 8px;
+}
+
+.ow-faq-help p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-muted-ink);
+  margin: 0 0 20px;
+}
+
+@media (max-width: 979px) {
+  /* Single column: heading, then the list, then the contact block —
+     display:contents lets the help block order after the accordion. */
+  .ow-faq-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ow-faq-intro {
+    display: contents;
+  }
+
+  .ow-faq .faq-list {
+    order: 1;
+  }
+
+  .ow-faq-help {
+    order: 2;
+  }
+
+  .ow-faq-help .whatsapp-btn-primary {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ow-faq .faq-list button {
+    grid-template-columns: 40px 1fr 32px;
+    padding: 22px 16px;
+    font-size: 17px;
+  }
+
+  .ow-faq .faq-num {
+    line-height: 23px;
+  }
+
+  .ow-faq .faq-toggle {
+    width: 32px;
+    height: 32px;
+    margin-top: -4px;
+  }
+
+  .ow-faq .faq-item {
+    border-radius: 16px;
+  }
+
+  .ow-faq .faq-item.open::before {
+    top: 30px;
+    left: 5px;
+  }
+
+  .ow-faq .faq-answer p {
+    padding: 2px 16px 24px 56px;
+    font-size: 15px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Process (home) — tint capsules with real photography                */
+/* ------------------------------------------------------------------ */
+
+.ow-process-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ow-process-row {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+  padding-block: 40px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.ow-process-row:last-child {
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.ow-process-label {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  margin: 0 0 14px;
+}
+
+.ow-process-capsules .ow-process-row h3 {
+  font-weight: 300;
+  font-size: clamp(26px, 1.2rem + 1vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  margin: 0 0 12px;
+}
+
+.ow-process-arrow {
+  display: inline-block;
+  font-size: 0.5em;
+  color: var(--teal);
+  margin-left: 0.22em;
+  /* Negative right margin: the arrow hangs into the grid gap instead
+     of forcing a wrap when a title nearly fills its line. */
+  margin-right: -0.7em;
+  position: relative;
+  top: -0.55em;
+}
+
+.ow-process-desc {
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(20, 32, 29, 0.72);
+  max-width: 40ch;
+  margin: 0;
+}
+
+.ow-process-capsule {
+  border-radius: 999px;
+  padding: 12px;
+  aspect-ratio: 18 / 5;
+  min-height: 190px;
+}
+
+.ow-process-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ow-process-photo img {
+  object-fit: cover;
+  filter: saturate(0.92);
+  transition: transform 0.5s ease;
+}
+
+.ow-process-row:hover .ow-process-photo img {
+  transform: scale(1.03);
+}
+
+@media (max-width: 900px) {
+  .ow-process-row {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-block: 32px;
+  }
+
+  .ow-process-capsule {
+    aspect-ratio: 16 / 8;
+    min-height: 0;
+    padding: 8px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mid-page CTA — sentence + pill as one centred unit                  */
+/* ------------------------------------------------------------------ */
+
+.ow-services-closing {
+  justify-content: center;
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .ow-services-closing::before {
+    left: 50%;
+    transform: translateX(-50%);
   }
 }

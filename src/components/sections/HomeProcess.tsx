@@ -1,13 +1,26 @@
+import Image from "next/image";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
 
 /**
- * The generic 4-step process on the homepage, drawn as hairline
- * ledger rows (V3): a small grey number column, the step title and
- * its text. Steps come from the CMS (homeProcess); EN reads
+ * The generic 4-step process on the homepage, V5: the owner's
+ * reference layout — a small PASSO label, the step title with an
+ * inline ↗ and its text on the left; on the right a giant capsule
+ * (radius 999) in a soft stone/mist tint holding a real photograph.
+ * Tint and photo are assigned by step order (steps carry no image
+ * field in the CMS). Steps come from the CMS (homeProcess); EN reads
  * homeProcess.{i}.title / .text from the translations map. Hides when
- * there are no steps.
+ * there are no steps. Service pages keep their own ledger process.
  */
+const STEP_PHOTOS = [
+  "/images/site/process-conversa.jpg",
+  "/images/site/process-direcao.jpg",
+  "/images/site/page-websites.jpg",
+  "/images/site/process-lancamento.jpg",
+];
+
+const STEP_TINTS = ["#EAE5DA", "#E2ECE9", "#D5E4E0", "#E6E1D4"];
+
 export default function HomeProcess({
   content,
   locale,
@@ -21,24 +34,42 @@ export default function HomeProcess({
   if (steps.length === 0) return null;
 
   return (
-    <section className="ow-process">
+    <section className="ow-process ow-process-capsules">
       <div className="ow-wrap">
         <div className="ow-section-head" data-reveal>
           <p className="ow-kicker">{t(locale, "process.kicker")}</p>
           <h2>{t(locale, "process.heading")}</h2>
         </div>
-        <ol className="ow-process-list">
+        <ol className="ow-process-rows">
           {steps.map((step, i) => (
-            <li className="ow-process-step" key={`${step.title}-${i}`} data-reveal>
-              <span className="ow-process-num" aria-hidden="true">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3>
-                {tr(locale, step.title, content.translations, `homeProcess.${i}.title`)}
-              </h3>
-              <p>
-                {tr(locale, step.text, content.translations, `homeProcess.${i}.text`)}
-              </p>
+            <li className="ow-process-row" key={`${step.title}-${i}`} data-reveal>
+              <div className="ow-process-text">
+                <p className="ow-process-label">
+                  {t(locale, "process.step")} {i + 1}
+                </p>
+                <h3>
+                  {tr(locale, step.title, content.translations, `homeProcess.${i}.title`)}
+                  <span className="ow-process-arrow" aria-hidden="true">
+                    ↗
+                  </span>
+                </h3>
+                <p className="ow-process-desc">
+                  {tr(locale, step.text, content.translations, `homeProcess.${i}.text`)}
+                </p>
+              </div>
+              <div
+                className="ow-process-capsule"
+                style={{ background: STEP_TINTS[i % STEP_TINTS.length] }}
+              >
+                <span className="ow-process-photo">
+                  <Image
+                    src={STEP_PHOTOS[i % STEP_PHOTOS.length]}
+                    alt=""
+                    fill
+                    sizes="(max-width: 900px) 100vw, 58vw"
+                  />
+                </span>
+              </div>
             </li>
           ))}
         </ol>

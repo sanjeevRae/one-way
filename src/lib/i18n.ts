@@ -66,8 +66,11 @@ export type UiKey =
   | "testimonials.heading"
   | "process.kicker"
   | "process.heading"
+  | "process.step"
   | "faq.kicker"
   | "faq.heading"
+  | "faq.helpHeading"
+  | "faq.helpLine"
   | "cta.bandHeading"
   | "servicos.kicker"
   | "servicos.heading"
@@ -167,10 +170,16 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   },
   "process.kicker": { pt: "Processo", en: "Process" },
   "process.heading": { pt: "Como funciona", en: "How it works" },
+  "process.step": { pt: "Passo", en: "Step" },
   "faq.kicker": { pt: "Perguntas frequentes", en: "FAQ" },
   "faq.heading": {
     pt: "Perguntas frequentes",
     en: "Frequently asked questions",
+  },
+  "faq.helpHeading": { pt: "Ainda tem dúvidas?", en: "Still have questions?" },
+  "faq.helpLine": {
+    pt: "Fale direto com a equipe, em português.",
+    en: "Talk straight to the team.",
   },
   "cta.bandHeading": {
     pt: "Pronto para dar o próximo passo?",
