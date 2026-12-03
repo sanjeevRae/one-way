@@ -294,6 +294,15 @@ export function normalizeWorkItem(w: any, i: number): WorkItem {
     tags: Array.isArray(w?.tags) ? w.tags.map(String) : [],
     caseProblem: str(w?.caseProblem),
     caseSolution: str(w?.caseSolution),
+    caseClient: normalizeStringList(w?.caseClient),
+    caseBreakImage: str(w?.caseBreakImage),
+    caseStats: Array.isArray(w?.caseStats)
+      ? w.caseStats
+          .map((s: any) => ({ value: str(s?.value), label: str(s?.label) }))
+          .filter((s: { value: string; label: string }) => s.value || s.label)
+      : [],
+    caseStatsCaption: str(w?.caseStatsCaption),
+    caseDeliverables: normalizeStringList(w?.caseDeliverables),
     caseResults: str(w?.caseResults),
     gallery: normalizeStringList(w?.gallery),
     serviceSlugs: normalizeStringList(w?.serviceSlugs),

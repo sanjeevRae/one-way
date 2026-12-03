@@ -72,6 +72,22 @@
       "nameText": "one way · a single path, one direction. A compass never promises an easy road. It promises a direction, and it holds steady. We work the same way: we listen first, learn how your business really runs, agree where you want to go, and stay beside you until you arrive. Move Forward.",
       "homeProcess.0.title": "First conversation",
       "homeProcess.0.text": "We get to know your business, goals and audience.",
+      "works.0.caseClient.0": "Organoeste is a Brazilian biotechnology and organic fertilizer company. It collects, transports and treats organic waste from large generators and turns that material into a high performance organic fertilizer, OrganoSuper, sold as Fertipower, in 40 kg bags and in bulk for rural producers and cooperatives.",
+      "works.0.caseClient.1": "The company serves industries, supermarkets, meatpacking plants and restaurants, with collection management, licensed transport by its OLAM logistics division, sorting and industrial composting. It also serves municipalities through public tenders, with its own fleet, traceability and reporting for environmental management, and runs a research and development front in Campo Grande, Mato Grosso do Sul, dedicated to the circular economy.",
+      "works.0.caseStats.0.label": "of organic agro-industrial waste received",
+      "works.0.caseStats.1.label": "of plant biomass processed",
+      "works.0.caseStats.2.label": "of organic fertilizer available",
+      "works.0.caseStats.3.label": "for bioconversion by the larvae, 4× faster than composting",
+      "works.0.caseStatsCaption": "Operation figures published by Organoeste itself on its website.",
+      "works.0.caseDeliverables.0": "Full website rebuild, with a new structure, clear texts and simple navigation",
+      "works.0.caseDeliverables.1": "Product pages for the OrganoSuper line: Fertipower, OrganoSuper 40 kg and OrganoSuper in bulk",
+      "works.0.caseDeliverables.2": "WhatsApp quotes on every product and WhatsApp contact throughout the site",
+      "works.0.caseDeliverables.3": "Solutions page covering the full operation: collection management, OLAM transport, sorting, composting and fertilizer",
+      "works.0.caseDeliverables.4": "R&D page with the circular economy projects UVRO-SECA and BioFrass, approved by FINEP",
+      "works.0.caseDeliverables.5": "Section for municipalities, with service through public tenders and the proposal to bring Organoeste to new cities",
+      "works.0.caseDeliverables.6": "Blog with articles on industrial composting, licensed collection and organic fertilizer",
+      "works.0.caseDeliverables.7": "Portuguese and Spanish versions, with a language switch at the top of the site",
+      "works.0.caseResults": "The new website presents Organoeste at the real scale of its operation. The sectors it serves, the ecosystem that runs from collection to fertilizer and the OrganoSuper line are clear from the first page, and every contact path leads straight to a WhatsApp conversation. This is the presence the company uses today to talk to large generators, producers and municipalities.",
       "faq.0.question": "What do you build?",
       "faq.0.answer": "We build websites, chatbots for your website and WhatsApp, and digital presence (Google and social media) for small and medium businesses.",
       "faq.1.question": "How long does it take to build a website?",
@@ -267,7 +283,41 @@
       ],
       "caseProblem": "A presença online anterior da Organoeste não acompanhava o crescimento da empresa nem apresentava os seus produtos com clareza para os clientes.",
       "caseSolution": "Reconstruímos o site em Next.js, com páginas para cada produto, textos claros e caminhos de contato pelo WhatsApp em todo o site.",
-      "caseResults": "",
+      "caseClient": [
+        "A Organoeste é uma empresa brasileira de biotecnologia e adubo orgânico. Ela coleta, transporta e trata resíduos orgânicos de grandes geradores e transforma esse material em fertilizante orgânico de alta performance, o OrganoSuper, vendido como Fertipower, em sacos de 40 kg e a granel para produtores rurais e cooperativas.",
+        "A empresa atende indústrias, supermercados, frigoríficos e restaurantes, com gestão de coleta, transporte licenciado pela sua divisão de logística OLAM, triagem e compostagem industrial. Também atende municípios via licitação, com frota própria, rastreabilidade e relatórios para a gestão ambiental, e mantém em Campo Grande, no Mato Grosso do Sul, uma frente de pesquisa e desenvolvimento dedicada à economia circular."
+      ],
+      "caseBreakImage": "/images/site/case-organoeste-truck.jpg",
+      "caseStats": [
+        {
+          "value": "5.000 t/mês",
+          "label": "de resíduos agroindustriais orgânicos recebidos"
+        },
+        {
+          "value": "500 t/mês",
+          "label": "de biomassa vegetal processada"
+        },
+        {
+          "value": "100.000 t",
+          "label": "de adubo orgânico disponível"
+        },
+        {
+          "value": "até 10 dias",
+          "label": "para a bioconversão pelas larvas, 4× mais rápida que a compostagem"
+        }
+      ],
+      "caseStatsCaption": "Números da operação publicados pela própria Organoeste no seu site.",
+      "caseDeliverables": [
+        "Reconstrução completa do site, com nova estrutura, textos claros e navegação simples",
+        "Páginas de produtos da linha OrganoSuper: Fertipower, OrganoSuper 40 kg e OrganoSuper a granel",
+        "Orçamento pelo WhatsApp em cada produto e contato via WhatsApp em todo o site",
+        "Página de Soluções com a operação completa: gestão de coleta, transporte OLAM, triagem, compostagem e fertilizante",
+        "Página de P&D com os projetos de economia circular UVRO-SECA e BioFrass, aprovados pela FINEP",
+        "Seção para municípios, com atendimento via licitação e a proposta de levar a Organoeste para novas cidades",
+        "Blog com artigos sobre compostagem industrial, coleta licenciada e adubo orgânico",
+        "Versões em português e espanhol, com alternância de idioma no topo do site"
+      ],
+      "caseResults": "O novo site apresenta a Organoeste na escala real da sua operação. Os setores atendidos, o ecossistema que vai da coleta ao adubo e a linha OrganoSuper aparecem com clareza desde a primeira página, e cada caminho de contato leva direto a uma conversa no WhatsApp. É essa presença que a empresa usa hoje para falar com grandes geradores, produtores e municípios.",
       "gallery": [],
       "serviceSlugs": [
         "websites"

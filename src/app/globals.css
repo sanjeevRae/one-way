@@ -8113,6 +8113,97 @@ html {
   border-radius: 6px;
 }
 
+/* Expanded case: multi-paragraph blocks, photo break, client figures,
+   deliverables. All optional; rendered only when the fields exist. */
+.ow-case-block p + p {
+  margin-top: 12px;
+}
+
+.ow-case-break {
+  margin: clamp(6px, 1.5vw, 14px) 0 0;
+}
+
+.ow-case-break img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 21 / 9;
+  object-fit: cover;
+}
+
+.ow-case-stats {
+  padding-block: clamp(22px, 3vw, 34px);
+  border-top: 1px solid var(--color-hairline);
+  margin-top: clamp(22px, 3vw, 34px);
+}
+
+.ow-case-stats h2 {
+  font-size: clamp(21px, 2.6vw, 27px);
+  font-weight: 500;
+  margin: 0 0 20px;
+}
+
+.ow-case-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 26px 24px;
+}
+
+@media (min-width: 860px) {
+  .ow-case-stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.ow-case-stat {
+  border-top: 2px solid var(--color-gold);
+  padding-top: 12px;
+}
+
+.ow-case-stat-value {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: clamp(28px, 3.2vw, 40px);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--teal-dark);
+  margin: 0;
+}
+
+.ow-case-stat-label {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #43504c;
+}
+
+.ow-case-stats-caption {
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ow-case-deliverables {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ow-case-deliverables li {
+  padding: 11px 0;
+  border-top: 1px solid var(--color-hairline);
+  line-height: 1.6;
+  color: #43504c;
+}
+
+.ow-case-deliverables li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ow-case-visit {
+  margin-top: 14px;
+}
+
 /* ------------------------------------------------------------------ */
 /* Work index — borderless items, plain muted tags                     */
 /* ------------------------------------------------------------------ */

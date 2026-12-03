@@ -41,9 +41,12 @@ export async function generateMetadata({
  * light PageHead carries the breadcrumb, title and summary; the facts
  * run as ONE plain meta line between hairlines (client, sector — the
  * work's tags, services used, the client's live site); then the lead
- * photograph at 3:2 and the narrative (challenge, solution, results
- * only when real text exists, gallery) in a single ≤68ch column. No
- * invented figures anywhere.
+ * photograph at 3:2 and the narrative in a single ≤68ch column.
+ * Expanded cases may add, after the challenge and solution: a client
+ * profile, a full-width photo break, a band with the client's OWN
+ * published operation figures (captioned as such, never presented as
+ * results of our work), a deliverables list and a qualitative result.
+ * Every extra section renders only when its fields are filled.
  */
 export default async function CasePage({
   params,
@@ -64,6 +67,14 @@ export default async function CasePage({
   const siteUrl = client?.url?.trim() ?? "";
   const siteLabel = siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
   const leadPhoto = caseImage(slug, work.image);
+  const clientParas = (work.caseClient ?? []).filter((p) => p.trim() !== "");
+  const stats = (work.caseStats ?? []).filter(
+    (s) => s.value.trim() !== "" && s.label.trim() !== ""
+  );
+  const deliverables = (work.caseDeliverables ?? []).filter(
+    (d) => d.trim() !== ""
+  );
+  const breakImage = work.caseBreakImage?.trim() ?? "";
 
   return (
     <main className="ow-page ow-page--banner">
@@ -187,10 +198,75 @@ export default async function CasePage({
             </section>
           )}
 
+          {clientParas.length > 0 && (
+            <section className="ow-case-block" data-reveal>
+              <h2>{t(locale, "case.clientSection")}</h2>
+              {clientParas.map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </section>
+          )}
+        </div>
+
+        {breakImage && (
+          <figure className="ow-case-break" data-reveal>
+            <Image
+              src={breakImage}
+              alt={work.title}
+              width={1600}
+              height={686}
+              unoptimized
+              className="ph"
+            />
+          </figure>
+        )}
+
+        {stats.length > 0 && (
+          <section className="ow-case-stats" data-reveal>
+            <h2>{t(locale, "case.numbers")}</h2>
+            <div className="ow-case-stats-grid">
+              {stats.map((stat, i) => (
+                <div className="ow-case-stat" key={i}>
+                  <p className="ow-case-stat-value">{stat.value}</p>
+                  <p className="ow-case-stat-label">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+            {work.caseStatsCaption?.trim() && (
+              <p className="ow-case-stats-caption">{work.caseStatsCaption}</p>
+            )}
+          </section>
+        )}
+
+        <div className="ow-case-body">
+          {deliverables.length > 0 && (
+            <section className="ow-case-block" data-reveal>
+              <h2>{t(locale, "case.deliverables")}</h2>
+              <ul className="ow-case-deliverables">
+                {deliverables.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {work.caseResults?.trim() && (
-            <section className="ow-case-block">
+            <section className="ow-case-block" data-reveal>
               <h2>{t(locale, "case.results")}</h2>
               <p>{work.caseResults}</p>
+              {siteUrl && (
+                <p className="ow-case-visit">
+                  {t(locale, "case.visitSite")}:{" "}
+                  <a
+                    href={siteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ow-case-meta-link"
+                  >
+                    {siteLabel} ↗
+                  </a>
+                </p>
+              )}
             </section>
           )}
 

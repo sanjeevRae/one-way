@@ -20,6 +20,11 @@ export interface ServiceItem {
   processSteps?: ProcessStep[];
 }
 
+export interface CaseStat {
+  value: string;
+  label: string;
+}
+
 export interface WorkItem {
   id: string;
   title: string;
@@ -31,6 +36,15 @@ export interface WorkItem {
   /** Case study body sections (case page only). */
   caseProblem?: string;
   caseSolution?: string;
+  /** Optional "the client" paragraphs (expanded case layout). */
+  caseClient?: string[];
+  /** Optional full-width photo break shown after the client section. */
+  caseBreakImage?: string;
+  /** Optional client operation figures (the client's own published numbers). */
+  caseStats?: CaseStat[];
+  caseStatsCaption?: string;
+  /** Optional deliverables list ("what we did"). */
+  caseDeliverables?: string[];
   /** Optional results text — left empty when there are no real figures. */
   caseResults?: string;
   gallery?: string[];

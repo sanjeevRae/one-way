@@ -98,6 +98,10 @@ export type UiKey =
   | "case.challenge"
   | "case.solution"
   | "case.results"
+  | "case.clientSection"
+  | "case.numbers"
+  | "case.deliverables"
+  | "case.visitSite"
   | "case.servicesUsed"
   | "sobre.kicker"
   | "sobre.heading"
@@ -237,7 +241,11 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   },
   "case.challenge": { pt: "O desafio", en: "The challenge" },
   "case.solution": { pt: "A solução", en: "The solution" },
-  "case.results": { pt: "Resultados", en: "Results" },
+  "case.results": { pt: "O resultado", en: "The result" },
+  "case.clientSection": { pt: "O cliente", en: "The client" },
+  "case.numbers": { pt: "O cliente em números", en: "The client in numbers" },
+  "case.deliverables": { pt: "O que fizemos", en: "What we did" },
+  "case.visitSite": { pt: "Visite o site", en: "Visit the website" },
   "case.servicesUsed": { pt: "Serviços usados", en: "Services used" },
   "sobre.kicker": { pt: "Sobre", en: "About" },
   "sobre.heading": { pt: "Sobre a One Way", en: "About One Way" },
