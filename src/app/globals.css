@@ -8387,6 +8387,138 @@ html {
 }
 
 /* ------------------------------------------------------------------ */
+/* Header — brand mark + services mega menu (V5.1).                   */
+/* The mark is the inline CompassRose painted currentColor: deep teal */
+/* on the solid bar, white over the hero — it can never vanish the    */
+/* way the white logo artwork did on the scrolled stone bar. The      */
+/* services panel is a wide mega menu centred on the header bar (its  */
+/* containing block), not on the nav item.                            */
+/* ------------------------------------------------------------------ */
+
+.site-header-bar {
+  position: relative;
+}
+
+.site-nav-services {
+  position: static;
+}
+
+.site-brand-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--teal-dark);
+  transition: color 0.2s ease;
+}
+
+.site-header.is-over-hero .site-brand-mark {
+  color: #fff;
+}
+
+.site-services-panel {
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(800px, calc(100vw - 48px));
+  max-width: none;
+  background: #fff;
+  border: 1px solid rgba(7, 91, 82, 0.1);
+  border-radius: 18px;
+  box-shadow: 0 24px 48px -12px rgba(7, 40, 36, 0.18);
+  padding: 0;
+  display: block;
+}
+
+/* Hover bridge: an invisible strip above the panel so the pointer can
+   travel from the nav item down into the panel without the leave
+   timer closing it first. */
+.site-services-panel::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12px;
+  height: 12px;
+}
+
+.site-services-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 24px 24px 16px;
+}
+
+.site-services-item {
+  gap: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  min-height: 104px;
+  transition: background 0.16s ease;
+}
+
+.site-services-item:hover {
+  background: #f7f5f0;
+}
+
+.site-services-glyph {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ebf4f3;
+  color: var(--teal);
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+.site-services-item:hover .site-services-glyph {
+  background: var(--teal);
+  color: #fff;
+}
+
+.site-services-name {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink);
+  transition: color 0.16s ease;
+}
+
+.site-services-item:hover .site-services-name {
+  color: var(--teal-dark);
+}
+
+.site-services-line {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(20, 32, 29, 0.7);
+  margin-top: 4px;
+}
+
+.site-services-work {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  margin-top: 8px;
+  background: var(--color-stone);
+  border-top: 1px solid rgba(7, 91, 82, 0.08);
+  border-radius: 0 0 18px 18px;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal);
+  text-decoration: none;
+}
+
+.site-services-work:hover {
+  color: var(--teal-dark);
+}
+
+/* ------------------------------------------------------------------ */
 /* Hero — full-bleed photograph in NATURAL colour, neutral scrim       */
 /* ------------------------------------------------------------------ */
 
@@ -8448,7 +8580,7 @@ html {
       to right,
       rgba(0, 0, 0, 0.46) 0%,
       rgba(0, 0, 0, 0.3) 38%,
-      rgba(0, 0, 0, 0) 72%
+      rgba(0, 0, 0, 0) 86%
     ),
     linear-gradient(to bottom, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0) 150px),
     rgba(0, 0, 0, 0.08);
@@ -8464,7 +8596,7 @@ html {
 }
 
 .ow-hero-copy {
-  max-width: 464px;
+  max-width: 660px;
 }
 
 .ow-hero .ow-hero-eyebrow {
@@ -8479,14 +8611,15 @@ html {
 .ow-hero-title {
   font-weight: 300;
   /* V5 compact headline: 48px max, with an 8.5svh cap so short or
-     zoomed viewports shrink it further and the pill stays in view.
-     The 25rem measure makes the desktop wrap land on the owner's
-     three lines. */
+     zoomed viewports shrink it further and the pill stays in view. */
   font-size: min(clamp(2rem, 1.2rem + 2.4vw, 3rem), 8.5svh);
   line-height: 1.12;
   letter-spacing: -0.02em;
   color: #f7f4ec;
-  max-width: 25rem;
+  /* The wider 660px block measure: the headline now wraps to two or
+     three longer lines instead of the old narrow three-line stack. */
+  max-width: 660px;
+  text-wrap: balance;
   margin: 0 0 20px;
   /* Soft insurance over busy photo areas; the scrim does the real work. */
   text-shadow: 0 2px 28px rgba(0, 0, 0, 0.3);
@@ -8501,7 +8634,7 @@ html {
   font-size: clamp(15px, 0.875rem + 0.3vw, 17px);
   line-height: 1.6;
   color: rgba(247, 244, 236, 0.88);
-  max-width: 440px;
+  max-width: 560px;
   margin: 0 0 28px;
 }
 
@@ -8559,6 +8692,14 @@ html {
 
   .ow-hero .ow-wrap {
     padding-inline: 24px;
+  }
+
+  /* The longer V5.1 eyebrow ("technology for your business · …")
+     would wrap at phone widths at the desktop tracking; tighten it
+     on mobile only so it stays on one line. */
+  .ow-hero .ow-hero-eyebrow {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
   }
 
   /* V5 mobile: the caption leaves the bottom-right corner and joins
@@ -8794,16 +8935,26 @@ html {
 }
 
 /* ------------------------------------------------------------------ */
-/* Founder — Selah-modelled intro, portrait bleeding off the left edge */
+/* Founder — Selah-modelled intro, framed portrait on the margin      */
 /* ------------------------------------------------------------------ */
 
 .ow-founder {
   background: var(--color-stone);
   display: grid;
-  grid-template-columns: 40vw 1fr;
+  grid-template-columns: 2fr 3fr;
   align-items: center;
   overflow: hidden;
-  padding-block: clamp(72px, 9vw, 128px);
+  /* V5.1: the portrait is a FRAMED object on the stone — it no longer
+     bleeds to the section's top/bottom either; ~96px of stone shows
+     above and below it. */
+  padding-block: clamp(72px, 8vw, 96px);
+  /* Inset to the site's container edge — the same left edge as the
+     header logo and .ow-wrap content — instead of the portrait
+     bleeding flush to the viewport edge (Selah reference). */
+  padding-inline: max(
+    clamp(16px, 3vw, 32px),
+    calc((100% - 1200px) / 2 + clamp(16px, 3vw, 32px))
+  );
 }
 
 .ow-founder-photo {
@@ -8815,6 +8966,7 @@ html {
   inset: 0;
   transform: translate(12px, 12px);
   border: 1px solid var(--color-gold);
+  border-radius: 16px;
   pointer-events: none;
 }
 
@@ -8826,7 +8978,12 @@ html {
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: 0;
+  /* Framed portrait: face in the upper third of the 4:5 crop. */
+  object-position: 50% 20%;
+  border-radius: 16px;
+  /* The portrait's concrete backdrop nearly matches the stone, so a
+     hairline deep-teal edge keeps the frame readable. */
+  border: 1px solid rgba(7, 91, 82, 0.12);
   /* B&W grade: rich blacks toward ink, whites capped warm. */
   filter: grayscale(1) contrast(1.08) brightness(1.02) sepia(0.12);
 }
@@ -8857,7 +9014,9 @@ html {
 }
 
 .ow-founder-copy {
-  padding: 0 clamp(24px, 3vw, 32px) 0 96px;
+  /* The section's new container inset provides the right margin;
+     the left gap from the portrait gets a little more air. */
+  padding: 0 0 0 clamp(88px, 7vw, 112px);
   max-width: 780px;
   color: var(--color-ink);
 }
@@ -8946,11 +9105,15 @@ mark.hl {
 @media (max-width: 860px) {
   .ow-founder {
     grid-template-columns: 1fr;
-    padding-block: 0 clamp(56px, 14vw, 72px);
+    padding-block: 56px clamp(56px, 14vw, 72px);
   }
 
   .ow-founder-photo {
-    margin-bottom: 44px;
+    margin-bottom: 28px;
+  }
+
+  .ow-founder-photo .ow-founder-img {
+    border-radius: 12px;
   }
 
   .ow-founder-frame {
@@ -8958,7 +9121,9 @@ mark.hl {
   }
 
   .ow-founder-copy {
-    padding: 0 24px;
+    /* The section inset (standard mobile side padding) already sets
+       the edge — no second inset, so text aligns with the photo. */
+    padding: 0;
   }
 
   .ow-founder-greeting {
@@ -8990,11 +9155,30 @@ mark.hl {
   padding-block: clamp(80px, 9vw, 128px);
 }
 
+/* A subtle teal glow pooled behind the compass (right side) so the
+   enlarged rose sits in light rather than flat field. */
+.ow-name::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    60% 90% at 78% 50%,
+    rgba(0, 121, 103, 0.55),
+    rgba(0, 121, 103, 0) 70%
+  );
+  pointer-events: none;
+}
+
 .ow-name-inner {
   position: relative;
   z-index: 1;
   border-top: 0;
   padding-top: 0;
+  /* The legacy 760px cap combined with .ow-wrap's auto margins
+     centred this column, leaving a teal void on the band's left.
+     Restore the full container width so the text starts at the
+     standard left edge, text-left / compass-right. */
+  max-width: 1200px;
 }
 
 .ow-name-rule {
@@ -9011,7 +9195,8 @@ mark.hl {
   font-size: clamp(44px, 5.6vw, 72px);
   line-height: 1.04;
   letter-spacing: -0.02em;
-  max-width: 12em;
+  /* Keep the band's text block at a ~600px measure from the left edge. */
+  max-width: 600px;
 }
 
 .ow-name-entry {
@@ -9026,7 +9211,7 @@ mark.hl {
   font-size: 18px;
   line-height: 1.67;
   color: rgba(247, 244, 236, 0.82);
-  max-width: 520px;
+  max-width: 500px;
   margin-top: 20px;
 }
 
@@ -9046,17 +9231,19 @@ mark.hl {
 .ow-name-compass {
   position: absolute;
   top: 50%;
-  right: -168px;
+  /* 600px rose (component size), cropped ~20% at the right edge and
+     toned down so it backs the headline instead of competing. */
+  right: -120px;
   transform: translateY(-50%);
   color: var(--color-gold);
-  opacity: 0.6;
+  opacity: 0.35;
   pointer-events: none;
 }
 
 @media (max-width: 800px) {
   .ow-name-compass {
     opacity: 0.35;
-    right: -220px;
+    right: -300px;
   }
 }
 
@@ -9221,13 +9408,59 @@ mark.hl {
   flex: none;
 }
 
-/* The real logo lockup (white artwork incl. wordmark) — no big text
-   beside it (V4.1). The lockup is a stacked square, so it needs 68px
-   of height to stay legible; at 40px it rendered as a smudge. */
-.site-footer-logo-img {
+/* The horizontal lockup (V5.1): compass band + script band cropped
+   from the real artwork, company line and strapline as live text.
+   Replaces the stacked square lockup, which read as a smudge at any
+   footer-friendly height. */
+.site-footer-logo {
+  gap: 18px;
+  margin-bottom: 0;
+}
+
+.site-footer-logo-compass {
   display: block;
-  height: 68px;
+  height: 60px;
   width: auto;
+}
+
+.site-footer-logo-side {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.site-footer-logo-script {
+  display: block;
+  height: 36px;
+  width: auto;
+}
+
+.site-footer-logo-sub {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(244, 241, 234, 0.8);
+}
+
+.site-footer-tagline {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 300;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--color-gold-hi);
+  margin: 14px 0 30px;
+}
+
+@media (max-width: 700px) {
+  .site-footer-logo-compass {
+    height: 52px;
+  }
+
+  .site-footer-logo-script {
+    height: 30px;
+  }
 }
 
 .site-footer-col a,
