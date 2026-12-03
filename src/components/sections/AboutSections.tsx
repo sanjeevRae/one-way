@@ -87,7 +87,7 @@ export default function AboutSections({
 
       <section className="ow-about-photo">
         <div className="ow-wrap">
-          <figure className="ow-about-figure" data-reveal>
+          <figure className="ow-about-figure" data-reveal="fade">
             <Image
               src="/images/site/about-kathmandu.jpg"
               alt={t(locale, "sobre.photoAlt")}
@@ -165,7 +165,7 @@ export default function AboutSections({
             </div>
             <ol className="ow-process-rows" data-reveal-group>
               {steps.map((step, i) => (
-                <li className="ow-process-row" key={`${step.title}-${i}`} data-reveal>
+                <li className="ow-process-row" key={`${step.title}-${i}`} data-reveal="small">
                   <div className="ow-process-text">
                     <p className="ow-process-label">
                       {t(locale, "process.step")} {i + 1}
@@ -208,7 +208,7 @@ export default function AboutSections({
             </div>
             <div className="ow-values-rows" data-reveal-group>
               {values.map((value, i) => (
-                <article className="ow-value-row" key={value.title} data-reveal>
+                <article className="ow-value-row" key={value.title} data-reveal="small">
                   <span className="ow-value-index" aria-hidden="true">
                     {String(i + 1).padStart(2, "0")}
                   </span>

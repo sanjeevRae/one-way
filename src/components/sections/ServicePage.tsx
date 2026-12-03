@@ -178,7 +178,7 @@ export default function ServicePage({
             <h2 data-reveal>{t(locale, "service.process")}</h2>
             <ol className="ow-process-list" data-reveal-group>
               {steps.map((step, i) => (
-                <li className="ow-process-step" key={`${step.title}-${i}`} data-reveal>
+                <li className="ow-process-step" key={`${step.title}-${i}`} data-reveal="small">
                   <span className="ow-process-num" aria-hidden="true">
                     {String(i + 1).padStart(2, "0")}
                   </span>

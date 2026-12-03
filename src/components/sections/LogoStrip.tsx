@@ -72,14 +72,14 @@ export default function LogoStrip({
   if (clients.length >= 3) {
     return (
       <section className="ow-clients">
-        <div className="ow-wrap">
-          <p className="ow-kicker ow-clients-label" data-reveal>{t(locale, "clients.label")}</p>
-          <div className="ow-logo-strip" data-reveal-group>
+        <div className="ow-wrap" data-reveal>
+          <p className="ow-kicker ow-clients-label">{t(locale, "clients.label")}</p>
+          <div className="ow-logo-strip">
             {clients.map((client) => {
               const work = caseFor(client.caseSlug);
               const href = work ? caseHref(work) : null;
               return (
-                <div className="ow-logo-cell" key={client.id} data-reveal>
+                <div className="ow-logo-cell" key={client.id}>
                   {linkedMark(client)}
                   {href && (
                     <Link href={href} className="ow-quiet-link ow-logo-case-link">
@@ -97,14 +97,14 @@ export default function LogoStrip({
 
   return (
     <section className="ow-clients">
-      <div className="ow-wrap">
-        <p className="ow-kicker ow-clients-label" data-reveal>{t(locale, "clients.label")}</p>
-        <div className="ow-featured-cases" data-reveal-group>
+      <div className="ow-wrap" data-reveal>
+        <p className="ow-kicker ow-clients-label">{t(locale, "clients.label")}</p>
+        <div className="ow-featured-cases">
           {clients.map((client) => {
             const work = caseFor(client.caseSlug);
             const href = work ? caseHref(work) : null;
             return (
-              <article className="ow-featured-case" key={client.id} data-reveal>
+              <article className="ow-featured-case" key={client.id}>
                 <div className="ow-featured-mark">
                   {linkedMark(client)}
                 </div>

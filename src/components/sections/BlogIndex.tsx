@@ -29,9 +29,13 @@ export default function BlogIndex({
         {content.blogs.length === 0 ? (
           <p className="empty-state">No blog posts yet. Check back soon.</p>
         ) : (
-          <div className="blog-grid" data-reveal-group>
-            {content.blogs.map((blog) => (
-              <article className="blog-card" key={blog.id} data-reveal>
+          <div className="blog-grid">
+            {content.blogs.map((blog, i) => (
+              <article
+                className="blog-card"
+                key={blog.id}
+                {...(i >= 3 ? { "data-reveal": "small" } : {})}
+              >
                 <time dateTime={blog.date}>{formatDate(blog.date)}</time>
                 <h2>
                   <Link href={`/blogs/${blog.slug}`}>{blog.title}</Link>

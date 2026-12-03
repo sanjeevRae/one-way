@@ -25,7 +25,7 @@ export default function Testimonials({
     <figure
       className="ow-testimonial"
       key={item.id}
-      {...(reveal ? { "data-reveal": true } : {})}
+      {...(reveal ? { "data-reveal": "small" } : {})}
     >
       <span className="ow-testimonial-mark" aria-hidden="true">
         &ldquo;

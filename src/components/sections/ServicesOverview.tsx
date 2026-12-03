@@ -108,7 +108,7 @@ export default function ServicesOverview({
             </>
           );
           const revealProps = {
-            "data-reveal": true,
+            "data-reveal": "fade",
           } as const;
           return href ? (
             <Link className="ow-service-panel" key={service.id} href={href} {...revealProps}>

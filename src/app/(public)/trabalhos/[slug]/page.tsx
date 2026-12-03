@@ -185,14 +185,14 @@ export default async function CasePage({
 
         <div className="ow-case-body">
           {work.caseProblem?.trim() && (
-            <section className="ow-case-block">
+            <section className="ow-case-block" data-reveal>
               <h2>{t(locale, "case.challenge")}</h2>
               <p>{work.caseProblem}</p>
             </section>
           )}
 
           {work.caseSolution?.trim() && (
-            <section className="ow-case-block">
+            <section className="ow-case-block" data-reveal>
               <h2>{t(locale, "case.solution")}</h2>
               <p>{work.caseSolution}</p>
             </section>
@@ -209,7 +209,7 @@ export default async function CasePage({
         </div>
 
         {breakImage && (
-          <figure className="ow-case-break" data-reveal>
+          <figure className="ow-case-break" data-reveal="fade">
             <Image
               src={breakImage}
               alt={work.title}
@@ -222,7 +222,7 @@ export default async function CasePage({
         )}
 
         {stats.length > 0 && (
-          <section className="ow-case-stats" data-reveal>
+          <section className="ow-case-stats" data-reveal="fade">
             <h2>{t(locale, "case.numbers")}</h2>
             <div className="ow-case-stats-grid">
               {stats.map((stat, i) => (
