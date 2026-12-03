@@ -1,7 +1,7 @@
 import FaqList from "./FaqList";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import type { SiteContent } from "@/lib/content";
-import { t, whatsAppMessage, type Locale } from "@/lib/i18n";
+import { t, tr, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
@@ -19,7 +19,15 @@ export default function FaqTeaser({
   locale: Locale;
   limit?: number;
 }) {
-  const faqs = (content.faqs ?? []).filter((f) => f.question.trim() !== "");
+  // FAQ entries are PT in the CMS; EN reads faq.{i}.question / .answer
+  // from the site translations map, the same pattern as homeProcess.
+  const faqs = (content.faqs ?? [])
+    .filter((f) => f.question.trim() !== "")
+    .map((f, i) => ({
+      ...f,
+      question: tr(locale, f.question, content.translations, `faq.${i}.question`),
+      answer: tr(locale, f.answer, content.translations, `faq.${i}.answer`),
+    }));
   if (faqs.length === 0) return null;
 
   const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;

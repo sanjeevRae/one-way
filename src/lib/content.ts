@@ -133,8 +133,9 @@ export interface SiteContent {
   /**
    * Site-level EN string map, keyed by field name: heroKicker,
    * heroHeading, heroOutcome, nameTitle, nameText (the last two belong
-   * to `about`), and homeProcess steps as homeProcess.{i}.title /
-   * homeProcess.{i}.text. Read through tr() in src/lib/i18n.ts.
+   * to `about`), homeProcess steps as homeProcess.{i}.title /
+   * homeProcess.{i}.text, and FAQ entries as faq.{i}.question /
+   * faq.{i}.answer. Read through tr() in src/lib/i18n.ts.
    */
   translations: Translations;
   /** Clients for the homepage logo strip. */

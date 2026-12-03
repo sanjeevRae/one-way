@@ -69,9 +69,17 @@
       "heroHeading": "Modern technology applied to your daily life",
       "heroOutcome": "Websites, chatbots and digital presence for small and medium businesses. We bridge the gap between technology and everyday work.",
       "nameTitle": "One Way",
-      "nameText": "one way · English — a single path, one direction. Our symbol is the compass: it doesn't show every path, it shows the right one. That's how we work: we listen to your business, choose a direction and follow it with you — a website, a chatbot and a digital presence all pointing to the same place. Move Forward.",
+      "nameText": "one way · English: a single path, one direction. Our symbol is the compass. It does not show every path, only the right one. That is how we work too: we listen to your business, pick a direction and follow it with you. Website, chatbot and digital presence, all pointing to the same place. Move Forward.",
       "homeProcess.0.title": "First conversation",
-      "homeProcess.0.text": "Say hello however suits you: WhatsApp, email, Instagram or in person.",
+      "homeProcess.0.text": "We start by understanding your business, your goals, your audience and what you need to achieve.",
+      "faq.0.question": "What do you build?",
+      "faq.0.answer": "We build websites, chatbots for your website and WhatsApp, and digital presence (Google and social media) for small and medium businesses.",
+      "faq.1.question": "How long does it take to build a website?",
+      "faq.1.answer": "It depends on the scope of the project. After our first conversation, you receive a proposal with a fixed deadline before we start.",
+      "faq.2.question": "How much does it cost?",
+      "faq.2.answer": "The price depends on what your business needs. After a quick conversation, we send you a proposal with a fixed price, with no obligation.",
+      "faq.3.question": "Do you work with businesses outside Nepal?",
+      "faq.3.answer": "Yes. We work with businesses in Nepal and Brazil, remotely, with support in Portuguese and English.",
       "homeProcess.1.title": "Proposal and timeline",
       "homeProcess.1.text": "We send a clear proposal, with a fixed price and deadline.",
       "homeProcess.2.title": "Build",
@@ -89,7 +97,7 @@
   "homeProcess": [
     {
       "title": "Primeira conversa",
-      "text": "Fale com a gente do jeito que preferir: WhatsApp, e-mail, Instagram ou pessoalmente."
+      "text": "Começamos por entender a sua empresa, os seus objetivos, o seu público e o que você precisa alcançar."
     },
     {
       "title": "Proposta e prazo",
@@ -275,7 +283,7 @@
     "founderBridge": "Sou brasileiro e fundei a One Way Nepal com uma equipa no Nepal. Da primeira conversa ao lançamento, você fala comigo. Sem intermediários.",
     "founderStory": "Eu ajudo pequenas e médias empresas a transformar visitantes em clientes com websites, chatbots e uma presença digital que passa confiança desde o primeiro clique.\n\nSou brasileiro e fundei a One Way Nepal com uma equipa no Nepal. Da primeira conversa ao lançamento, você fala comigo. Sem intermediários.",
     "nameTitle": "One Way",
-    "nameText": "one way · inglês — caminho único, uma só direção. O nosso símbolo é a bússola: ela não mostra todos os caminhos, mostra o caminho certo. Trabalhamos assim: ouvimos a sua empresa, escolhemos uma direção e seguimos nela com você — um site, um chatbot e uma presença digital apontando para o mesmo lugar. Move Forward.",
+    "nameText": "one way · inglês: caminho único, uma só direção. O nosso símbolo é a bússola. Ela não mostra todos os caminhos, só o caminho certo. É assim que trabalhamos: ouvimos a sua empresa, escolhemos uma direção e seguimos nela com você. Site, chatbot e presença digital, tudo a apontar para o mesmo lugar. Move Forward.",
     "values": [
       {
         "title": "Direção clara",
