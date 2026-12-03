@@ -13,7 +13,8 @@ import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
  * eyebrow, the H1 in Poppins Light with its *accent* word in italic
  * gold, an Inter subline, the stone pill with the teal WhatsApp chip,
  * and a quiet microline. Bottom-right carries the gold compass cue
- * over the Kathmandu coordinates (desktop only). Copy comes from the
+ * over the coordinates of both ends of the brand — Kathmandu and
+ * São Paulo (desktop only). Copy comes from the
  * CMS hero fields; EN reads the translations map.
  */
 export default function Hero({
@@ -63,7 +64,7 @@ export default function Hero({
         </div>
         <div className="ow-hero-cue" aria-hidden="true">
           <CompassRose size={44} needle="#D9A93B" className="ow-hero-compass" />
-          <span className="ow-hero-coords">27.7172° N · 85.3240° E · KATHMANDU</span>
+          <span className="ow-hero-coords">27.7172° N 85.3240° E · KATHMANDU — 23.5505° S 46.6333° W · SÃO PAULO</span>
         </div>
       </div>
     </section>

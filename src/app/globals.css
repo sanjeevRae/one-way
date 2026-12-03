@@ -5017,6 +5017,8 @@ html {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(216, 237, 233, 0.22);
+  /* The inline brand glyphs are fill="currentColor". */
+  color: #fff;
 }
 
 .site-footer-col {
@@ -8433,11 +8435,14 @@ html {
 
 /* Legibility scrim (V4.1): NEUTRAL near-black only — a directional
    gradient darkening the type side plus a soft bottom floor. No teal,
-   no multiply tint: the photograph keeps its own colours. */
+   no multiply tint: the photograph keeps its own colours. The first
+   layer is a short top scrim that keeps the transparent header
+   readable over bright photo tops (review refinement). */
 .ow-hero-wash {
   position: absolute;
   inset: 0;
   background:
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.32) 0, rgba(10, 10, 10, 0) 150px),
     linear-gradient(
       100deg,
       rgba(9, 13, 12, 0.78) 0%,
@@ -8466,6 +8471,8 @@ html {
   font-size: 12px;
   letter-spacing: 0.16em;
   margin-bottom: 22px;
+  /* Soft insurance over busy photo areas; the scrim does the real work. */
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
 .ow-hero-title {
@@ -8478,6 +8485,8 @@ html {
   color: #f7f4ec;
   max-width: 12em;
   margin: 0 0 26px;
+  /* Soft insurance over busy photo areas; the scrim does the real work. */
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.3);
 }
 
 .ow-hero-title em {
@@ -8497,6 +8506,14 @@ html {
   margin: 18px 0 0;
   font-size: 13px;
   color: rgba(247, 244, 236, 0.7);
+}
+
+/* On-photo pill (review refinement): a deeper neutral drop shadow and
+   no border, so the stone pill separates cleanly from the photograph.
+   Hero only — the shared pill shadow elsewhere is untouched. */
+.ow-hero .ow-hero-cta {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  border: none;
 }
 
 .ow-hero-cue {
@@ -8526,13 +8543,15 @@ html {
 
 @media (max-width: 700px) {
   .ow-hero-wash {
-    background: linear-gradient(
-      0deg,
-      rgba(9, 13, 12, 0.92) 0%,
-      rgba(9, 13, 12, 0.68) 42%,
-      rgba(9, 13, 12, 0.28) 68%,
-      rgba(9, 13, 12, 0.08) 100%
-    );
+    background:
+      linear-gradient(to bottom, rgba(10, 10, 10, 0.32) 0, rgba(10, 10, 10, 0) 150px),
+      linear-gradient(
+        0deg,
+        rgba(9, 13, 12, 0.92) 0%,
+        rgba(9, 13, 12, 0.68) 42%,
+        rgba(9, 13, 12, 0.28) 68%,
+        rgba(9, 13, 12, 0.08) 100%
+      );
   }
 
   .ow-hero .ow-wrap {
@@ -9183,11 +9202,12 @@ mark.hl {
   flex: none;
 }
 
-/* The real logo lockup (white artwork incl. wordmark) at a modest
-   height — no big text beside it (V4.1). */
+/* The real logo lockup (white artwork incl. wordmark) — no big text
+   beside it (V4.1). The lockup is a stacked square, so it needs 68px
+   of height to stay legible; at 40px it rendered as a smudge. */
 .site-footer-logo-img {
   display: block;
-  height: 40px;
+  height: 68px;
   width: auto;
 }
 

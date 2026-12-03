@@ -28,6 +28,47 @@ import {
  * The locale follows the x-locale header the proxy stamps from the
  * URL (PT when absent), so /en pages get the English footer.
  */
+/**
+ * Brand glyphs as inline SVG (filled, currentColor, sized by the
+ * circle CSS). They used to be remote SVGs from s.magecdn.com loaded
+ * through next/image — the image optimizer refuses SVG and answers
+ * 400 ("url" parameter is not allowed), so the footer rendered
+ * broken-image glyphs in every mode. Inline, they can never break,
+ * and the per-network visibility switches still gate them.
+ */
+function FacebookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+    </svg>
+  );
+}
+
+function InstagramIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={18}
+      height={18}
+      fill="currentColor"
+      fillRule="evenodd"
+      clipRule="evenodd"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm.7 2.3h8.6a3.4 3.4 0 0 1 3.4 3.4v8.6a3.4 3.4 0 0 1-3.4 3.4H7.7a3.4 3.4 0 0 1-3.4-3.4V7.7a3.4 3.4 0 0 1 3.4-3.4zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2zm0 1.3a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zm5.2-4.05a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z" />
+    </svg>
+  );
+}
+
+function TikTokIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+    </svg>
+  );
+}
+
 export default async function Footer() {
   const content = await getContentStore();
   const requestHeaders = await headers();
@@ -45,21 +86,21 @@ export default async function Footer() {
       key: "facebook",
       label: "Facebook",
       href: safeSocialUrl(content.socialFacebook),
-      icon: "https://s.magecdn.com/social/mw-facebook.svg",
+      icon: <FacebookIcon />,
       visible: socialVisibility.facebook,
     },
     {
       key: "instagram",
       label: "Instagram",
       href: safeSocialUrl(content.socialInstagram),
-      icon: "https://s.magecdn.com/social/mw-instagram.svg",
+      icon: <InstagramIcon />,
       visible: socialVisibility.instagram,
     },
     {
       key: "tiktok",
       label: "TikTok",
       href: safeSocialUrl(content.socialTiktok),
-      icon: "https://s.magecdn.com/social/mw-tiktok.svg",
+      icon: <TikTokIcon />,
       visible: socialVisibility.tiktok,
     },
   ];
@@ -144,7 +185,7 @@ export default async function Footer() {
                       ? { target: "_blank", rel: "noopener noreferrer" }
                       : {})}
                   >
-                    <Image src={s.icon} alt="" width={18} height={18} />
+                    {s.icon}
                   </a>
                 ))}
             </div>
