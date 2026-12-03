@@ -7146,3 +7146,532 @@ html {
   border-radius: 4px;
   box-shadow: none;
 }
+
+/* ==========================================================================
+   ONE WAY DESIGN V3 — Selah direction (2026-12)
+   Light editorial system: white canvas, stone only for the founder /
+   testimonial bands, ONE teal field per page (the final CTA band),
+   near-black reserved for ink + footer. Hairlines structure
+   everything; no shadows, gradients, grids, compass motifs or CSS
+   mockups. Photography leads (.ph). These rules override the R1/R2
+   blocks above for the header, footer and homepage; subpage internals
+   keep their R2 styles until V2.
+   ========================================================================== */
+
+:root {
+  --color-hairline: #e2e6e4;
+}
+
+/* Photography: one radius, one light grade, everywhere. */
+.ph {
+  border-radius: 6px;
+  filter: saturate(0.94) contrast(0.99);
+}
+
+/* Headline accent words: italic, SAME ink colour (Selah device). */
+.public-shell em {
+  color: inherit;
+}
+
+/* Section labels: small, uppercase, MUTED GREY — never teal, no spec
+   formatting. The dark-field mint overrides from R1 are undone for
+   the sections that are light now. */
+.ow-kicker {
+  color: var(--color-muted-ink);
+  font-weight: 500;
+}
+
+.ow-hero .ow-kicker,
+.ow-clients-label,
+.ow-process .ow-kicker {
+  color: var(--color-muted-ink);
+}
+
+.ow-hero,
+.ow-clients,
+.ow-process {
+  --focus-ring: #0a8a74;
+}
+
+.ow-section-head h2 {
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 500;
+  line-height: 1.12;
+}
+
+/* Teal pill link (founder teaser on the stone band). */
+.ow-pill-link-teal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--teal);
+  color: #fff;
+  border: 1px solid var(--teal);
+  border-radius: 999px;
+  padding: 11px 20px;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 600;
+  font-size: 14.5px;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.ow-pill-link-teal:hover {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
+  transform: translateY(-1px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Header — flatten the services panel (no shadow, no glyph tiles)     */
+/* ------------------------------------------------------------------ */
+
+.site-services-panel {
+  box-shadow: none;
+}
+
+.site-services-glyph {
+  background: transparent;
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer — plain near-black field, no compass watermark               */
+/* ------------------------------------------------------------------ */
+
+.site-footer {
+  background: var(--foreground);
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero — white canvas, ink type, full-width photograph                */
+/* ------------------------------------------------------------------ */
+
+.ow-hero {
+  background: #fff;
+  color: var(--foreground);
+  padding-block: clamp(48px, 6vw, 84px) clamp(48px, 6vw, 72px);
+}
+
+.ow-hero::before {
+  display: none;
+}
+
+.ow-hero-copy {
+  max-width: 880px;
+}
+
+.ow-hero-title {
+  font-size: clamp(44px, 6vw, 72px);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+  max-width: 14em;
+  margin: 0 0 24px;
+}
+
+.ow-hero-outcome {
+  font-size: clamp(17px, 1.8vw, 20px);
+  line-height: 1.6;
+  color: #43504c;
+  max-width: 36em;
+  margin: 0 0 34px;
+}
+
+.ow-hero .ow-quiet-link {
+  color: var(--foreground);
+  text-decoration-color: rgba(23, 28, 26, 0.35);
+}
+
+.ow-hero .ow-quiet-link:hover {
+  color: var(--teal);
+}
+
+.ow-hero-media {
+  margin: clamp(44px, 5vw, 68px) 0 0;
+}
+
+.ow-hero-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 8;
+  object-fit: cover;
+  object-position: center 25%;
+}
+
+.ow-hero-media figcaption {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Clients — quiet strip between hairlines                             */
+/* ------------------------------------------------------------------ */
+
+.ow-clients {
+  background: #fff;
+  color: var(--foreground);
+  border-top: 1px solid var(--color-hairline);
+  border-bottom: 1px solid var(--color-hairline);
+  padding-block: clamp(36px, 4.5vw, 54px);
+}
+
+.ow-client-name {
+  color: var(--foreground);
+}
+
+.ow-logo-cell {
+  border-left-color: var(--color-hairline);
+}
+
+.ow-clients .ow-featured-mark .ow-client-name {
+  font-size: clamp(26px, 3vw, 30px);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.ow-clients .ow-featured-body p {
+  color: var(--color-muted-ink);
+}
+
+/* ------------------------------------------------------------------ */
+/* Services — staggered 2×2 editorial gallery                          */
+/* ------------------------------------------------------------------ */
+
+.ow-services {
+  background: #fff;
+  padding-block: clamp(64px, 8vw, 104px);
+}
+
+.ow-services-head {
+  max-width: 720px;
+  margin-bottom: clamp(36px, 5vw, 56px);
+}
+
+.ow-services-head h2 {
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 500;
+  line-height: 1.12;
+  margin: 0;
+  color: var(--foreground);
+}
+
+.ow-services-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(44px, 6vw, 64px) clamp(28px, 4vw, 56px);
+}
+
+@media (min-width: 820px) {
+  .ow-services-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ow-services-grid > :nth-child(even) {
+    margin-top: 96px;
+  }
+}
+
+.ow-service-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ow-service-media {
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  aspect-ratio: 4 / 5;
+  margin-bottom: 22px;
+}
+
+.ow-service-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.ow-service-card:hover .ow-service-media img {
+  transform: scale(1.03);
+}
+
+.ow-service-card h3 {
+  font-size: clamp(24px, 2.4vw, 28px);
+  font-weight: 500;
+  line-height: 1.2;
+  margin: 0 0 8px;
+  transition: color 0.2s ease;
+}
+
+.ow-service-card:hover h3 {
+  color: var(--teal);
+}
+
+.ow-service-card p {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-muted-ink);
+  max-width: 34em;
+}
+
+.ow-service-more {
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.ow-service-more .ow-arrow {
+  display: inline-block;
+  margin-left: 6px;
+  transition: transform 0.25s ease;
+}
+
+.ow-service-card:hover .ow-arrow {
+  transform: translateX(4px);
+}
+
+.ow-services-closing {
+  margin-top: clamp(44px, 5vw, 64px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Founder — stone band, photo left / ink copy right                   */
+/* ------------------------------------------------------------------ */
+
+.ow-founder {
+  background: var(--color-stone);
+  padding-block: clamp(64px, 8vw, 104px);
+}
+
+.ow-founder-grid {
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+
+@media (min-width: 860px) {
+  .ow-founder-grid {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+
+.ow-founder-photo img {
+  aspect-ratio: 4 / 5;
+  filter: saturate(0.94) contrast(0.99);
+}
+
+.ow-founder-copy {
+  background: transparent;
+  color: var(--foreground);
+  padding: 0;
+}
+
+.ow-founder-copy h2 {
+  color: var(--foreground);
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 500;
+}
+
+.ow-founder-role {
+  color: var(--color-muted-ink);
+}
+
+.ow-founder-copy p {
+  color: #43504c;
+}
+
+/* ------------------------------------------------------------------ */
+/* Name meaning — type only, hairline above                            */
+/* ------------------------------------------------------------------ */
+
+.ow-name {
+  background: #fff;
+  padding-block: clamp(64px, 8vw, 104px);
+}
+
+.ow-name-inner {
+  border-top: 1px solid var(--color-hairline);
+  padding-top: clamp(40px, 5vw, 64px);
+}
+
+.ow-name-title {
+  font-size: clamp(40px, 5.4vw, 56px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin: 0 0 10px;
+}
+
+.ow-name-entry {
+  color: var(--color-muted-ink);
+}
+
+.ow-name-body {
+  font-size: 17px;
+  max-width: 62ch;
+}
+
+/* ------------------------------------------------------------------ */
+/* Testimonials — stone band, one large quiet quote                    */
+/* ------------------------------------------------------------------ */
+
+.ow-testimonials {
+  padding-block: clamp(64px, 8vw, 104px);
+}
+
+.ow-testimonial-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ow-testimonial {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-hairline);
+  padding: clamp(26px, 3.5vw, 40px) 0;
+  margin: 0;
+}
+
+.ow-testimonial:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ow-testimonial blockquote {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 400;
+  line-height: 1.4;
+  max-width: 26em;
+}
+
+.ow-testimonial:first-child blockquote {
+  font-size: clamp(26px, 3vw, 32px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Process — white, hairline ledger rows                               */
+/* ------------------------------------------------------------------ */
+
+.ow-process {
+  background: #fff;
+  color: var(--foreground);
+  padding-block: clamp(64px, 8vw, 104px);
+  --focus-ring: #0a8a74;
+}
+
+.ow-process .ow-section-head h2 {
+  color: var(--foreground);
+}
+
+.ow-process .ow-process-list {
+  gap: 0;
+}
+
+.ow-process .ow-process-list::before,
+.ow-process .ow-process-list::after {
+  display: none;
+}
+
+.ow-process .ow-process-step {
+  border-top: 1px solid var(--color-hairline);
+  padding: 22px 0;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  column-gap: 16px;
+  align-items: baseline;
+}
+
+.ow-process .ow-process-step:last-child {
+  padding-bottom: 22px;
+}
+
+.ow-process .ow-process-num {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  -webkit-text-stroke-width: 0;
+  margin: 0;
+}
+
+.ow-process .ow-process-step h3 {
+  color: var(--foreground);
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.ow-process .ow-process-step p {
+  grid-column: 2;
+  color: var(--color-muted-ink);
+  font-size: 15.5px;
+  margin-top: 6px;
+}
+
+@media (min-width: 900px) {
+  .ow-process .ow-process-list {
+    grid-template-columns: 1fr;
+  }
+
+  .ow-process .ow-process-step {
+    grid-template-columns: 72px minmax(180px, 1fr) 1.3fr;
+    padding: 24px 0;
+  }
+
+  .ow-process .ow-process-step p {
+    grid-column: 3;
+    margin-top: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* FAQ — hairline rows, simple teal "+" toggle                         */
+/* ------------------------------------------------------------------ */
+
+.ow-faq {
+  padding-block: clamp(64px, 8vw, 104px);
+}
+
+.public-shell .faq-item.open {
+  background: transparent;
+}
+
+.public-shell .faq-list button {
+  font-weight: 500;
+}
+
+.faq-toggle {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--teal);
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.faq-item.open .faq-toggle {
+  background: transparent;
+  color: var(--teal);
+  transform: rotate(45deg);
+}
+
+/* ------------------------------------------------------------------ */
+/* CTA band — THE teal field: deep teal, no compass, no grid           */
+/* ------------------------------------------------------------------ */
+
+.ow-cta-band {
+  background: var(--teal-dark);
+}
+
+.ow-cta-inner h2 {
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 500;
+}

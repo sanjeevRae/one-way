@@ -54,6 +54,7 @@ export type UiKey =
   | "footer.whatsapp"
   | "skip.toContent"
   | "hero.seeWork"
+  | "hero.caption"
   | "clients.label"
   | "services.heading"
   | "services.notSure"
@@ -98,12 +99,6 @@ export type UiKey =
   | "precos.heading"
   | "precos.intro"
   | "precos.different"
-  | "instagram.kicker"
-  | "instagram.heading"
-  | "instagram.text"
-  | "instagram.follow"
-  | "instagram.viewOn"
-  | "instagram.frameTitle"
   | "chat.botName"
   | "chat.visitor"
   | "chat.bot"
@@ -139,6 +134,10 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "footer.whatsapp": { pt: "WhatsApp", en: "WhatsApp" },
   "skip.toContent": { pt: "Saltar para o conteúdo", en: "Skip to content" },
   "hero.seeWork": { pt: "Ver trabalhos", en: "See our work" },
+  "hero.caption": {
+    pt: "O nosso estúdio — design, código e produto",
+    en: "Our studio — design, code and product",
+  },
   "clients.label": { pt: "Clientes", en: "Clients" },
   "services.heading": {
     pt: "Websites, chatbots, design e aplicativos",
@@ -227,27 +226,6 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "precos.different": {
     pt: "Tem algo diferente em mente?",
     en: "Have something different in mind?",
-  },
-  "instagram.kicker": { pt: "Instagram", en: "Instagram" },
-  "instagram.heading": {
-    pt: "Acompanhe a One Way no Instagram",
-    en: "Follow One Way on Instagram",
-  },
-  "instagram.text": {
-    pt: "Bastidores, projetos e dicas de presença digital — acompanhe o caminho da One Way, um passo de cada vez.",
-    en: "Behind the scenes, projects and digital presence tips — follow One Way's journey, one step at a time.",
-  },
-  "instagram.follow": {
-    pt: "Seguir @onewaynepal",
-    en: "Follow @onewaynepal",
-  },
-  "instagram.viewOn": {
-    pt: "Ver no Instagram →",
-    en: "View on Instagram →",
-  },
-  "instagram.frameTitle": {
-    pt: "Publicação da One Way no Instagram",
-    en: "One Way post on Instagram",
   },
   "chat.botName": { pt: "One Way Bot • Online", en: "One Way Bot • Online" },
   "chat.visitor": {

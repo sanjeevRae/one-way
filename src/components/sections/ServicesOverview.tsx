@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import type { SiteContent } from "@/lib/content";
@@ -10,17 +11,17 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import { serviceImage } from "@/lib/serviceImages";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
- * The services as architectural spec rows on stone: a sticky intro
- * column (index eyebrow, heading, the quiet "not sure where to start"
- * WhatsApp link) beside full-width hairline-ruled rows — index number,
- * label tag, page title, summary and a "saiba mais →" link; on hover a
- * row turns white and grows a 4px teal bar on its left edge. Renders
- * however many services the CMS returns. Used on the homepage and
- * again at /servicos (where the page head carries the heading, so the
- * intro column keeps only the eyebrow and closing link).
+ * The services as a staggered 2×2 editorial gallery (V3): each item is
+ * ONE link — a 4:5 photograph, the service's short name, one summary
+ * line and a "saiba mais →" text link. All four services get identical
+ * structure and size; the second column is offset on desktop and the
+ * grid stacks on mobile. Used on the homepage and again at /servicos
+ * (where the page head carries the heading, so only the closing line
+ * shows there).
  */
 export default function ServicesOverview({
   content,
@@ -48,14 +49,6 @@ export default function ServicesOverview({
     return pathFor("service", locale, { slug });
   };
 
-  const titleFor = (service: (typeof services)[number]): string => {
-    if (locale === "en") {
-      const en = serviceEn(service.slug ?? "");
-      if (en) return en.pageTitle;
-    }
-    return service.pageTitle?.trim() || service.label;
-  };
-
   const summaryFor = (service: (typeof services)[number]): string => {
     if (locale === "en") {
       const en = serviceEn(service.slug ?? "");
@@ -66,52 +59,62 @@ export default function ServicesOverview({
 
   return (
     <section className="ow-services" id="servicos">
-      <div className="ow-wrap ow-services-layout">
-        <div className="ow-services-intro">
-          <p className="ow-kicker">{`01 // ${t(locale, "nav.services")}`}</p>
+      <div className="ow-wrap">
+        <div className="ow-services-head">
+          <p className="ow-kicker">{t(locale, "nav.services")}</p>
           {withHeading && <h2>{t(locale, "services.heading")}</h2>}
-          <p className="ow-services-closing">
-            {t(locale, "services.notSure")}{" "}
-            <WhatsAppButton
-              phone={phone}
-              message={whatsAppMessage(locale, "servicos")}
-              placement="services"
-              variant="quiet"
-            >
-              {t(locale, "cta.contact")}
-            </WhatsAppButton>
-          </p>
         </div>
-        <div className="ow-service-rows">
-          {services.map((service, i) => {
+        <div className="ow-services-grid">
+          {services.map((service) => {
             const href = hrefFor(service.slug ?? "");
             const summary = summaryFor(service);
-            return (
-              <article className="ow-service-row" key={service.id}>
-                <div className="ow-service-row-meta">
-                  <span className="ow-service-index" aria-hidden="true">
-                    {String(i + 1).padStart(2, "0")}
+            const image = serviceImage(service.slug);
+            const card = (
+              <>
+                {image && (
+                  <span className="ow-service-media">
+                    <Image
+                      src={image}
+                      alt=""
+                      width={800}
+                      height={1000}
+                      unoptimized
+                      className="ph"
+                    />
                   </span>
-                  <span className="ow-service-tag">{service.label}</span>
-                </div>
-                <div className="ow-service-row-main">
-                  <h3>{titleFor(service)}</h3>
-                  <div className="ow-service-row-side">
-                    {summary && <p>{summary}</p>}
-                    {href && (
-                      <Link href={href} className="ow-service-more">
-                        {t(locale, "services.learnMore")}
-                        <span className="ow-arrow" aria-hidden="true">
-                          →
-                        </span>
-                      </Link>
-                    )}
-                  </div>
-                </div>
+                )}
+                <h3>{service.label}</h3>
+                {summary && <p>{summary}</p>}
+                <span className="ow-service-more">
+                  {t(locale, "services.learnMore")}
+                  <span className="ow-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </span>
+              </>
+            );
+            return href ? (
+              <Link className="ow-service-card" key={service.id} href={href}>
+                {card}
+              </Link>
+            ) : (
+              <article className="ow-service-card" key={service.id}>
+                {card}
               </article>
             );
           })}
         </div>
+        <p className="ow-services-closing">
+          {t(locale, "services.notSure")}{" "}
+          <WhatsAppButton
+            phone={phone}
+            message={whatsAppMessage(locale, "servicos")}
+            placement="services"
+            variant="quiet"
+          >
+            {t(locale, "cta.contact")}
+          </WhatsAppButton>
+        </p>
       </div>
     </section>
   );

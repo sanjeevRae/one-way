@@ -12,13 +12,13 @@ export function workHasCase(work: WorkItem | undefined): work is WorkItem {
 }
 
 /**
- * Client proof on a near-black strip. Each client appears ONCE — its
- * name large in white (or its logo image when the CMS carries one) —
- * with the linked case's own short text beside it and a mint
- * "read the case" link. With 3+ clients the names become a divided
- * row, each with its case link underneath where one exists. A client
- * whose caseSlug matches no published case is shown plain, with no
- * hover affordance.
+ * Client proof as a quiet strip between hairlines (V3): a small grey
+ * "CLIENTES" label, each client ONCE — its name in ink (or its logo
+ * image when the CMS carries one) — with the linked case's own short
+ * text beside it in muted ink and a teal "read the case" link. With 3+
+ * clients the names become a divided row, each with its case link
+ * underneath where one exists. A client whose caseSlug matches no
+ * published case is shown plain, with no hover affordance.
  */
 export default function LogoStrip({
   content,
@@ -66,7 +66,7 @@ export default function LogoStrip({
                 <div className="ow-logo-cell" key={client.id}>
                   {logoMark(client.name, client.logo)}
                   {href && (
-                    <Link href={href} className="ow-quiet-link-dark ow-logo-case-link">
+                    <Link href={href} className="ow-quiet-link ow-logo-case-link">
                       {t(locale, "work.readCase")}
                     </Link>
                   )}
@@ -96,7 +96,7 @@ export default function LogoStrip({
                   <div className="ow-featured-body">
                     {work.text.trim() && <p>{work.text}</p>}
                     {href && (
-                      <Link href={href} className="ow-quiet-link-dark">
+                      <Link href={href} className="ow-quiet-link">
                         {t(locale, "work.readCase")}
                       </Link>
                     )}

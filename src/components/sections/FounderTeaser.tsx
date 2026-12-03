@@ -8,9 +8,8 @@ import { pathFor } from "@/lib/routes";
 /**
  * Founder teaser. Renders ONLY when the founder photo AND greeting both
  * exist in the CMS — until Matheus supplies them, the section simply
- * isn't there (DB-only rule). Layout follows the client's own split
- * reference: photo left (~40%, black & white), deep-teal panel right
- * with white text and a white-pill link to /sobre.
+ * isn't there (DB-only rule). V3 layout: a stone band, the 4:5 photo
+ * left, ink copy right with a teal-pill link to /sobre.
  */
 export default function FounderTeaser({
   content,
@@ -34,8 +33,9 @@ export default function FounderTeaser({
               src={about.founderPhoto}
               alt={about.founderGreeting}
               width={480}
-              height={560}
+              height={600}
               unoptimized
+              className="ph"
             />
           </div>
           <div className="ow-founder-copy">
@@ -47,7 +47,7 @@ export default function FounderTeaser({
             {about.founderBridge.trim() && <p>{about.founderBridge}</p>}
             {sobreHref && (
               <p className="ow-founder-action">
-                <Link href={sobreHref} className="ow-pill-link">
+                <Link href={sobreHref} className="ow-pill-link-teal">
                   {t(locale, "founder.more")}
                 </Link>
               </p>

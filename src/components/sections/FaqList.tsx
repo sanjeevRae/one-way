@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
 import type { Faq } from "@/lib/content";
 
 /**
  * FAQ accordion reusing the site's long-standing .faq-list / .faq-item /
  * .faq-answer styles (the same rendering the old homepage used). The
- * toggle is a mist square with a teal cross that rotates 45° into an ×
- * when its item is open.
+ * toggle is a simple teal "+" glyph that rotates 45° into an × when
+ * its item is open (V3).
  */
 export default function FaqList({ faqs }: { faqs: Faq[] }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -28,7 +27,7 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
           >
             <span>{faq.question}</span>
             <span className="faq-toggle" aria-hidden="true">
-              <Plus size={15} />
+              +
             </span>
           </button>
           <div

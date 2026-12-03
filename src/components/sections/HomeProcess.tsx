@@ -2,10 +2,9 @@ import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
 
 /**
- * The generic 4-step process on the homepage, drawn as a "Bearing
- * Track" on near-black: a hairline spine with diamond compass nodes
- * (the first solid teal, the rest stroked) and hollow outlined
- * numerals. Steps come from the CMS (homeProcess); EN reads
+ * The generic 4-step process on the homepage, drawn as hairline
+ * ledger rows (V3): a small grey number column, the step title and
+ * its text. Steps come from the CMS (homeProcess); EN reads
  * homeProcess.{i}.title / .text from the translations map. Hides when
  * there are no steps.
  */
@@ -31,7 +30,6 @@ export default function HomeProcess({
         <ol className="ow-process-list">
           {steps.map((step, i) => (
             <li className="ow-process-step" key={`${step.title}-${i}`}>
-              <span className="ow-process-node" aria-hidden="true" />
               <span className="ow-process-num" aria-hidden="true">
                 {String(i + 1).padStart(2, "0")}
               </span>
