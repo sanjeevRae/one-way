@@ -77,7 +77,13 @@
       "homeProcess.2.title": "Build",
       "homeProcess.2.text": "We create your website, chatbot or digital presence and show you the progress.",
       "homeProcess.3.title": "Launch and follow-up",
-      "homeProcess.3.text": "We publish everything and stay close to adjust and improve."
+      "homeProcess.3.text": "We publish everything and stay close to adjust and improve.",
+      "founderGreeting": "Hi, I'm Matheus",
+      "founderRole": "Designer, developer and strategist",
+      "founderHelp": "I help small and medium businesses turn visitors into customers — with websites, chatbots and a digital presence that builds trust from the first click.",
+      "founderHighlight": "turn visitors into customers",
+      "founderBridge": "I'm Brazilian, and I founded One Way Nepal with a team in Nepal. From the first conversation to launch, you talk to me — no middlemen.",
+      "founderStory": "I help small and medium businesses turn visitors into customers — with websites, chatbots and a digital presence that builds trust from the first click.\n\nI'm Brazilian, and I founded One Way Nepal with a team in Nepal. From the first conversation to launch, you talk to me — no middlemen."
     }
   },
   "homeProcess": [
@@ -261,13 +267,13 @@
     }
   ],
   "about": {
-    "founderPhoto": "",
-    "founderGreeting": "",
-    "founderRole": "",
-    "founderHelp": "",
-    "founderHighlight": "",
-    "founderBridge": "",
-    "founderStory": "",
+    "founderPhoto": "/images/site/founder-placeholder.jpg",
+    "founderGreeting": "Olá, eu sou o Matheus",
+    "founderRole": "Designer, desenvolvedor e estrategista",
+    "founderHelp": "Eu ajudo pequenas e médias empresas a transformar visitantes em clientes — com websites, chatbots e uma presença digital que passa confiança desde o primeiro clique.",
+    "founderHighlight": "transformar visitantes em clientes",
+    "founderBridge": "Sou brasileiro e fundei a One Way Nepal com uma equipa no Nepal. Da primeira conversa ao lançamento, você fala comigo — sem intermediários.",
+    "founderStory": "Eu ajudo pequenas e médias empresas a transformar visitantes em clientes — com websites, chatbots e uma presença digital que passa confiança desde o primeiro clique.\n\nSou brasileiro e fundei a One Way Nepal com uma equipa no Nepal. Da primeira conversa ao lançamento, você fala comigo — sem intermediários.",
     "nameTitle": "One Way",
     "nameText": "one way · inglês — caminho único, uma só direção. O nosso símbolo é a bússola: ela não mostra todos os caminhos, mostra o caminho certo. Trabalhamos assim: ouvimos a sua empresa, escolhemos uma direção e seguimos nela com você — um site, um chatbot e uma presença digital apontando para o mesmo lugar. Move Forward.",
     "values": [

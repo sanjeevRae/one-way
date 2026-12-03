@@ -4,16 +4,17 @@ import CtaBand from "./CtaBand";
 import PageHead from "./PageHead";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
-import { t, valueEn, type Locale } from "@/lib/i18n";
+import { t, tr, valueEn, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import Link from "next/link";
 
 /**
- * /sobre body, shared by the PT page and its EN twin. Ships today with
- * the name meaning and the values; the full founder block joins when
- * Matheus's photo and story exist in the CMS. On EN, values without a
+ * /sobre body, shared by the PT page and its EN twin. Ships with the
+ * name meaning, the values and the full founder block (seeded with a
+ * placeholder portrait/copy until Matheus's real photo and story
+ * replace them in the CMS). On EN, values without a
  * dictionary translation are omitted rather than shown in Portuguese.
  */
 export default function AboutSections({
@@ -70,39 +71,46 @@ export default function AboutSections({
         </div>
       </section>
 
-      {hasFounder && (
+      {hasFounder && (() => {
+        const fGreeting = tr(locale, about.founderGreeting, content.translations, "founderGreeting");
+        const fRole = tr(locale, about.founderRole, content.translations, "founderRole");
+        const fStory = tr(locale, about.founderStory, content.translations, "founderStory");
+        const fHelp = tr(locale, about.founderHelp, content.translations, "founderHelp");
+        const fBridge = tr(locale, about.founderBridge, content.translations, "founderBridge");
+        return (
         <section className="ow-founder ow-founder-full">
           <div className="ow-wrap ow-founder-grid">
             <div className="ow-founder-photo">
               <Image
                 src={about.founderPhoto}
-                alt={about.founderGreeting}
+                alt={fGreeting}
                 width={480}
                 height={560}
                 unoptimized
               />
             </div>
             <div className="ow-founder-copy">
-              <h2>{renderAccents(about.founderGreeting)}</h2>
-              {about.founderRole.trim() && (
-                <p className="ow-founder-role">{about.founderRole}</p>
+              <h2>{renderAccents(fGreeting)}</h2>
+              {fRole.trim() && (
+                <p className="ow-founder-role">{fRole}</p>
               )}
-              {about.founderStory.trim() ? (
-                about.founderStory
+              {fStory.trim() ? (
+                fStory
                   .split(/\n{2,}/)
                   .map((para) => para.trim())
                   .filter(Boolean)
                   .map((para, i) => <p key={i}>{para}</p>)
               ) : (
                 <>
-                  {about.founderHelp.trim() && <p>{about.founderHelp}</p>}
-                  {about.founderBridge.trim() && <p>{about.founderBridge}</p>}
+                  {fHelp.trim() && <p>{fHelp}</p>}
+                  {fBridge.trim() && <p>{fBridge}</p>}
                 </>
               )}
             </div>
           </div>
         </section>
-      )}
+        );
+      })()}
 
       <NameMeaning content={content} locale={locale} full />
 

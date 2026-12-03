@@ -18,12 +18,15 @@ import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
  * The services as ONE continuous full-bleed photo strip (V4): four
  * equal panels edge to edge, each a graded photograph under a bottom
  * deep-teal wash with the service name in Poppins Light and a one-line
- * descriptor. A single 1px gold hairline runs across all four panels
- * at the same height, just above the titles — the strip's one gold
- * element. On mobile the strip becomes a horizontal scroll-snap row
- * with an ink progress line underneath. Used on the homepage and again
- * at /servicos (where the page head carries the heading, so only the
- * closing line shows there).
+ * descriptor. The strip's one gold element is a 1px hairline that sits
+ * IN FLOW at the top of each panel's bottom text block — because the
+ * blocks are bottom-anchored with equal min-heights, the four rules
+ * align into one continuous line across the strip and can never strike
+ * through a title. On mobile the strip becomes a horizontal scroll-snap
+ * row with an ink progress line underneath. Used on the homepage and
+ * again at /servicos (where the page head carries the heading, so only
+ * the closing line shows there). The closing line carries the mid-page
+ * "Fale conosco" pill (the client's one CTA, repeated mid-page).
  */
 export default function ServicesOverview({
   content,
@@ -62,7 +65,7 @@ export default function ServicesOverview({
   return (
     <section className="ow-services" id="servicos">
       <div className="ow-wrap">
-        <div className="ow-services-head">
+        <div className="ow-services-head" data-reveal>
           <div className="ow-services-head-main">
             <p className="ow-kicker">{t(locale, "nav.services")}</p>
             {withHeading && <h2>{t(locale, "services.heading")}</h2>}
@@ -73,8 +76,7 @@ export default function ServicesOverview({
         </div>
       </div>
       <div className="ow-services-strip">
-        <span className="ow-services-goldline" aria-hidden="true" />
-        {services.map((service) => {
+        {services.map((service, i) => {
           const href = hrefFor(service.slug ?? "");
           const summary = summaryFor(service);
           const image = serviceImage(service.slug);
@@ -91,6 +93,7 @@ export default function ServicesOverview({
               )}
               <span className="ow-service-panel-wash" aria-hidden="true" />
               <span className="ow-service-panel-body">
+                <span className="ow-service-panel-rule" aria-hidden="true" />
                 <span className="ow-service-panel-title">{service.label}</span>
                 {summary && (
                   <span className="ow-service-panel-desc">{summary}</span>
@@ -104,12 +107,16 @@ export default function ServicesOverview({
               </span>
             </>
           );
+          const revealProps = {
+            "data-reveal": true,
+            style: { transitionDelay: `${i * 90}ms` },
+          } as const;
           return href ? (
-            <Link className="ow-service-panel" key={service.id} href={href}>
+            <Link className="ow-service-panel" key={service.id} href={href} {...revealProps}>
               {panel}
             </Link>
           ) : (
-            <article className="ow-service-panel" key={service.id}>
+            <article className="ow-service-panel" key={service.id} {...revealProps}>
               {panel}
             </article>
           );
@@ -122,7 +129,7 @@ export default function ServicesOverview({
             phone={phone}
             message={whatsAppMessage(locale, "servicos")}
             placement="services"
-            variant="quiet"
+            variant="primary"
           >
             {t(locale, "cta.contact")}
           </WhatsAppButton>

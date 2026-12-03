@@ -40,7 +40,7 @@ export default function CtaBand({
         />
         <span className="ow-cta-wash" />
       </div>
-      <div className="ow-wrap ow-cta-inner">
+      <div className="ow-wrap ow-cta-inner" data-reveal>
         <span className="ow-cta-rule" aria-hidden="true" />
         <h2>{t(locale, "cta.bandHeading")}</h2>
         <div className="ow-cta-actions">

@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Mail, MapPin, Phone } from "lucide-react";
-import CompassRose from "@/components/visual/CompassRose";
 import { getContentStore } from "@/lib/db";
 import { serviceEnSlug, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
@@ -20,7 +19,12 @@ import {
  * used; "" in the CMS means "unset". Social icons honour the admin
  * social-visibility switches. WhatsApp and email are PLAIN links here —
  * the filled CTA lives only in the header, hero and final band. The
- * footer is a plain near-black field (V3 — no compass watermark).
+ * footer is a deep-teal field (V4) whose brand area carries the real
+ * logo lockup (compass + "One way" wordmark + "Move Forward") at a
+ * modest height, with no extra brand text beside it. The artwork is
+ * public/logo-lockup.png — logo.png's white linework with its baked-in
+ * teal background (#125D59, a different teal) keyed out to
+ * transparency so it sits cleanly on the footer.
  * The locale follows the x-locale header the proxy stamps from the
  * URL (PT when absent), so /en pages get the English footer.
  */
@@ -88,9 +92,19 @@ export default async function Footer() {
     <footer className="site-footer">
       <div className="site-footer-grid">
         <div className="site-footer-brand">
-          <Link href={pathFor("home", locale) ?? "/"} className="site-footer-logo">
-            <CompassRose size={40} needle="#D9A93B" className="site-footer-compass" />
-            <span>One Way Nepal</span>
+          <Link
+            href={pathFor("home", locale) ?? "/"}
+            className="site-footer-logo"
+            aria-label="One Way Nepal"
+          >
+            <Image
+              src="/logo-lockup.png"
+              alt="One Way — Technology Pvt. Ltd."
+              width={320}
+              height={320}
+              unoptimized
+              className="site-footer-logo-img"
+            />
           </Link>
           <div className="site-footer-contact">
             <p>

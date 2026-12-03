@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { headers } from "next/headers";
 import Script from "next/script";
+import RevealObserver from "@/components/RevealObserver";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -47,6 +48,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {children}
+
+        {/* Marks the document as JS-capable before first paint so the
+            scroll-reveal CSS may hide [data-reveal] blocks; without JS
+            the class never lands and everything stays visible. */}
+        <Script id="reveal-ready" strategy="beforeInteractive">
+          {`document.documentElement.classList.add('reveal-ready')`}
+        </Script>
+        <RevealObserver />
 
         <Script
           src="https://test.onewaynepal.com/chat-api/widget.js?org=e73e3b3b-220a-4382-81e0-cef2ea63ded5"

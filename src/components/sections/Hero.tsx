@@ -7,13 +7,14 @@ import { t, tr, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
- * Homepage hero, V4 (premium photo direction): a full-bleed studio
- * photograph under a deep-teal directional wash, type anchored
- * bottom-left — gold eyebrow, the H1 in Poppins Light with its *accent*
- * word in italic gold, an Inter subline, the stone pill with the teal
- * WhatsApp chip, and a quiet microline. Bottom-right carries the gold
- * compass cue over the Kathmandu coordinates (desktop only). Copy comes
- * from the CMS hero fields; EN reads the translations map.
+ * Homepage hero, V4.1: a full-bleed studio photograph in its NATURAL
+ * colours — no teal tint or wash anywhere. Legibility comes only from
+ * a neutral near-black scrim behind the bottom-left type: gold
+ * eyebrow, the H1 in Poppins Light with its *accent* word in italic
+ * gold, an Inter subline, the stone pill with the teal WhatsApp chip,
+ * and a quiet microline. Bottom-right carries the gold compass cue
+ * over the Kathmandu coordinates (desktop only). Copy comes from the
+ * CMS hero fields; EN reads the translations map.
  */
 export default function Hero({
   content,
@@ -40,11 +41,10 @@ export default function Hero({
           unoptimized
           className="ow-hero-img"
         />
-        <span className="ow-hero-tint" />
         <span className="ow-hero-wash" />
       </div>
       <div className="ow-wrap ow-hero-inner">
-        <div className="ow-hero-copy">
+        <div className="ow-hero-copy" data-reveal>
           {kicker.trim() && <p className="ow-kicker ow-hero-eyebrow">{kicker}</p>}
           {heading.trim() && <h1 className="ow-hero-title">{renderAccents(heading)}</h1>}
           {outcome.trim() && <p className="ow-hero-outcome">{outcome}</p>}

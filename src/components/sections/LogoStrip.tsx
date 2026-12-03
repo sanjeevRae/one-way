@@ -15,10 +15,12 @@ export function workHasCase(work: WorkItem | undefined): work is WorkItem {
  * Client proof as a quiet strip between hairlines (V3): a small grey
  * "CLIENTES" label, each client ONCE — its name in ink (or its logo
  * image when the CMS carries one) — with the linked case's own short
- * text beside it in muted ink and a teal "read the case" link. With 3+
- * clients the names become a divided row, each with its case link
- * underneath where one exists. A client whose caseSlug matches no
- * published case is shown plain, with no hover affordance.
+ * text beside it in muted ink and a teal "read the case" link. The
+ * logo/name itself also links to the case page whenever the client has
+ * a published case. With 3+ clients the names become a divided row,
+ * each with its case link underneath where one exists. A client whose
+ * caseSlug matches no published case is shown plain, with no hover
+ * affordance.
  */
 export default function LogoStrip({
   content,
@@ -53,6 +55,20 @@ export default function LogoStrip({
       <span className="ow-client-name">{name}</span>
     );
 
+  /** The mark itself links to the client's case page when one exists. */
+  const linkedMark = (client: (typeof clients)[number]) => {
+    const work = caseFor(client.caseSlug);
+    const href = work ? caseHref(work) : null;
+    const mark = logoMark(client.name, client.logo);
+    return href ? (
+      <Link href={href} className="ow-mark-link" aria-label={client.name}>
+        {mark}
+      </Link>
+    ) : (
+      mark
+    );
+  };
+
   if (clients.length >= 3) {
     return (
       <section className="ow-clients">
@@ -64,7 +80,7 @@ export default function LogoStrip({
               const href = work ? caseHref(work) : null;
               return (
                 <div className="ow-logo-cell" key={client.id}>
-                  {logoMark(client.name, client.logo)}
+                  {linkedMark(client)}
                   {href && (
                     <Link href={href} className="ow-quiet-link ow-logo-case-link">
                       {t(locale, "work.readCase")}
@@ -90,7 +106,7 @@ export default function LogoStrip({
             return (
               <article className="ow-featured-case" key={client.id}>
                 <div className="ow-featured-mark">
-                  {logoMark(client.name, client.logo)}
+                  {linkedMark(client)}
                 </div>
                 {work && (
                   <div className="ow-featured-body">

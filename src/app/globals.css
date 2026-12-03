@@ -8385,12 +8385,12 @@ html {
 }
 
 /* ------------------------------------------------------------------ */
-/* Hero — full-bleed photograph, deep-teal wash, bottom-left type      */
+/* Hero — full-bleed photograph in NATURAL colour, neutral scrim       */
 /* ------------------------------------------------------------------ */
 
 .ow-hero {
   position: relative;
-  background: var(--teal-dark);
+  background: #0d1210;
   color: #f7f4ec;
   margin-top: calc(-1 * var(--ow-header-h));
   min-height: clamp(640px, 100svh, 960px);
@@ -8411,7 +8411,8 @@ html {
 .ow-hero-img {
   object-fit: cover;
   object-position: center 30%;
-  filter: saturate(0.85) contrast(1.06);
+  /* Natural colour (V4.1): no teal grade on the hero photograph. */
+  filter: saturate(1.02) contrast(1.03);
   animation: ow-hero-push 20s ease-out forwards;
 }
 
@@ -8430,26 +8431,21 @@ html {
   }
 }
 
-.ow-hero-tint {
-  position: absolute;
-  inset: 0;
-  background: #075b52;
-  mix-blend-mode: multiply;
-  opacity: 0.35;
-}
-
+/* Legibility scrim (V4.1): NEUTRAL near-black only — a directional
+   gradient darkening the type side plus a soft bottom floor. No teal,
+   no multiply tint: the photograph keeps its own colours. */
 .ow-hero-wash {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(
       100deg,
-      rgba(4, 51, 46, 0.9) 0%,
-      rgba(7, 91, 82, 0.76) 34%,
-      rgba(7, 91, 82, 0.32) 64%,
-      rgba(7, 91, 82, 0.1) 100%
+      rgba(9, 13, 12, 0.78) 0%,
+      rgba(9, 13, 12, 0.45) 38%,
+      rgba(9, 13, 12, 0.08) 70%,
+      rgba(9, 13, 12, 0) 100%
     ),
-    linear-gradient(0deg, rgba(3, 34, 30, 0.8) 0%, rgba(3, 34, 30, 0) 42%);
+    linear-gradient(0deg, rgba(9, 13, 12, 0.55) 0%, rgba(9, 13, 12, 0) 42%);
 }
 
 .ow-hero-inner {
@@ -8532,10 +8528,10 @@ html {
   .ow-hero-wash {
     background: linear-gradient(
       0deg,
-      rgba(3, 34, 30, 0.94) 0%,
-      rgba(7, 91, 82, 0.86) 35%,
-      rgba(7, 91, 82, 0.45) 62%,
-      rgba(7, 91, 82, 0.12) 100%
+      rgba(9, 13, 12, 0.92) 0%,
+      rgba(9, 13, 12, 0.68) 42%,
+      rgba(9, 13, 12, 0.28) 68%,
+      rgba(9, 13, 12, 0.08) 100%
     );
   }
 
@@ -8566,6 +8562,14 @@ html {
 .ow-client-logo {
   filter: grayscale(1);
   opacity: 0.6;
+}
+
+/* When the client mark links to its case page it keeps the quiet
+   proof styling — no link colour, no underline. */
+.ow-clients .ow-mark-link {
+  color: inherit;
+  text-decoration: none;
+  display: inline-block;
 }
 
 /* ------------------------------------------------------------------ */
@@ -8621,18 +8625,19 @@ html {
   background: var(--color-stone);
 }
 
-/* The strip's ONE gold element: a single hairline across all four
-   panels, just above the titles (panel bodies are height-locked, so
-   the titles share one baseline zone). */
-.ow-services-goldline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 172px;
+/* The strip's ONE gold element: a 1px hairline in FLOW at the top of
+   each panel's text block (V4.1 — it was an absolutely-positioned
+   overlay that struck through the titles). The blocks are bottom-
+   anchored and their contents height-locked (title min-height, desc
+   min-height), so the four rules share one baseline and read as a
+   single continuous line across the strip. */
+.ow-service-panel-rule {
+  display: block;
+  width: 100%;
   height: 1px;
   background: rgba(217, 169, 59, 0.6);
-  z-index: 3;
-  pointer-events: none;
+  margin-bottom: 18px;
+  flex: none;
 }
 
 .ow-service-panel {
@@ -8681,6 +8686,8 @@ html {
   font-weight: 300;
   font-size: 34px;
   line-height: 1.1;
+  /* One locked line: keeps the in-flow gold rules aligned across panels. */
+  min-height: 38px;
   color: #fff;
 }
 
@@ -8703,9 +8710,15 @@ html {
   color: #fff;
 }
 
+/* The closing line carries the mid-page "Fale conosco" pill, so it
+   lays out as a sentence + button row. */
 .ow-services-closing {
   margin: 0;
   padding-block: clamp(36px, 4.5vw, 52px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
 }
 
 @media (max-width: 800px) {
@@ -8722,22 +8735,8 @@ html {
     scroll-snap-align: start;
   }
 
-  /* The continuous line becomes one segment per panel (same height). */
-  .ow-services-goldline {
-    display: none;
-  }
-
-  .ow-service-panel::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 172px;
-    height: 1px;
-    background: rgba(217, 169, 59, 0.6);
-    z-index: 3;
-    pointer-events: none;
-  }
+  /* The in-flow gold rule above each title carries over to mobile as
+     one segment per panel — no overlay line is needed here. */
 
   /* Static ink progress track under the strip (1 of 4 shown). */
   .ow-services-closing {
@@ -9184,6 +9183,14 @@ mark.hl {
   flex: none;
 }
 
+/* The real logo lockup (white artwork incl. wordmark) at a modest
+   height — no big text beside it (V4.1). */
+.site-footer-logo-img {
+  display: block;
+  height: 40px;
+  width: auto;
+}
+
 .site-footer-col a,
 .site-footer-bottom {
   color: rgba(255, 255, 255, 0.8);
@@ -9199,4 +9206,31 @@ mark.hl {
   height: 1px;
   background: var(--color-gold-decorative);
   margin-bottom: 18px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scroll reveal (V4.1) — AOS-style, once-only, major blocks only.     */
+/* The hidden state applies ONLY under .reveal-ready (set by an inline */
+/* script when JS runs), so no-JS visitors always see the content.     */
+/* ------------------------------------------------------------------ */
+
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal-ready [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

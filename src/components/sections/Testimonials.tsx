@@ -53,7 +53,7 @@ export default function Testimonials({
   return (
     <section className="ow-testimonials">
       <div className="ow-wrap">
-        <div className="ow-section-head">
+        <div className="ow-section-head" data-reveal>
           <p className="ow-kicker">{t(locale, "testimonials.kicker")}</p>
           <h2>{t(locale, "testimonials.heading")}</h2>
         </div>

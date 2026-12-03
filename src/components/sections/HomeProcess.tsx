@@ -23,13 +23,13 @@ export default function HomeProcess({
   return (
     <section className="ow-process">
       <div className="ow-wrap">
-        <div className="ow-section-head">
+        <div className="ow-section-head" data-reveal>
           <p className="ow-kicker">{t(locale, "process.kicker")}</p>
           <h2>{t(locale, "process.heading")}</h2>
         </div>
         <ol className="ow-process-list">
           {steps.map((step, i) => (
-            <li className="ow-process-step" key={`${step.title}-${i}`}>
+            <li className="ow-process-step" key={`${step.title}-${i}`} data-reveal>
               <span className="ow-process-num" aria-hidden="true">
                 {String(i + 1).padStart(2, "0")}
               </span>

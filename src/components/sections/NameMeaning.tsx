@@ -37,7 +37,7 @@ export default function NameMeaning({
       <div className="ow-name-compass" aria-hidden="true">
         <CompassRose size={420} needle="#D9A93B" />
       </div>
-      <div className="ow-wrap ow-name-inner">
+      <div className="ow-wrap ow-name-inner" data-reveal>
         <span className="ow-name-rule" aria-hidden="true" />
         {title.trim() && <h2 className="ow-name-title">{title}</h2>}
         {entryLine && <p className="ow-name-entry">{entryLine}</p>}
