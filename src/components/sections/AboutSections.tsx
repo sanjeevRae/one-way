@@ -1,4 +1,5 @@
 import Image from "next/image";
+import ScrollSpy from "@/components/ScrollSpy";
 import NameMeaning from "./NameMeaning";
 import CtaBand from "./CtaBand";
 import PageHead from "./PageHead";
@@ -160,43 +161,57 @@ export default function AboutSections({
       {steps.length > 0 && (
         <section className="ow-process ow-process-capsules ow-about-process">
           <div className="ow-wrap">
-            <div className="ow-section-head" data-reveal>
-              <h2>{t(locale, "sobre.processHeading")}</h2>
-            </div>
-            <ol className="ow-process-rows" data-reveal-group>
-              {steps.map((step, i) => (
-                <li className="ow-process-row" key={`${step.title}-${i}`} data-reveal="small">
-                  <div className="ow-process-text">
-                    <p className="ow-process-label">
-                      {t(locale, "process.step")} {i + 1}
-                    </p>
-                    <h3>
-                      {tr(locale, step.title, content.translations, `aboutSteps.${i}.title`)}
-                      <span className="ow-process-arrow" aria-hidden="true">
-                        ↗
-                      </span>
-                    </h3>
-                    <p className="ow-process-desc">
-                      {tr(locale, step.text, content.translations, `aboutSteps.${i}.text`)}
-                    </p>
-                  </div>
-                  <div
-                    className="ow-process-capsule"
-                    style={{ background: STEP_TINTS[i % STEP_TINTS.length] }}
+            <div className="ow-process-layout">
+              <div className="ow-process-side">
+                <div className="ow-section-head" data-reveal>
+                  <h2>{t(locale, "sobre.processHeading")}</h2>
+                </div>
+                <p className="ow-process-bignum" aria-hidden="true">
+                  <span data-spy-number>01</span>
+                </p>
+              </div>
+              <ol className="ow-process-rows" data-reveal-group>
+                {steps.map((step, i) => (
+                  <li
+                    className="ow-process-row"
+                    key={`${step.title}-${i}`}
+                    data-reveal="small"
+                    data-spy={`about-step-${i + 1}`}
+                    data-spy-num={String(i + 1).padStart(2, "0")}
                   >
-                    <span className="ow-process-photo">
-                      <Image
-                        src={STEP_PHOTOS[i % STEP_PHOTOS.length]}
-                        alt=""
-                        fill
-                        sizes="(max-width: 900px) 100vw, 58vw"
-                      />
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ol>
+                    <div className="ow-process-text">
+                      <p className="ow-process-label">
+                        {t(locale, "process.step")} {i + 1}
+                      </p>
+                      <h3>
+                        {tr(locale, step.title, content.translations, `aboutSteps.${i}.title`)}
+                        <span className="ow-process-arrow" aria-hidden="true">
+                          ↗
+                        </span>
+                      </h3>
+                      <p className="ow-process-desc">
+                        {tr(locale, step.text, content.translations, `aboutSteps.${i}.text`)}
+                      </p>
+                    </div>
+                    <div
+                      className="ow-process-capsule"
+                      style={{ background: STEP_TINTS[i % STEP_TINTS.length] }}
+                    >
+                      <span className="ow-process-photo">
+                        <Image
+                          src={STEP_PHOTOS[i % STEP_PHOTOS.length]}
+                          alt=""
+                          fill
+                          sizes="(max-width: 900px) 100vw, 58vw"
+                        />
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
+          <ScrollSpy />
         </section>
       )}
 

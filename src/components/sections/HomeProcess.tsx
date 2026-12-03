@@ -1,4 +1,5 @@
 import Image from "next/image";
+import ScrollSpy from "@/components/ScrollSpy";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
 
@@ -11,6 +12,11 @@ import { t, tr, type Locale } from "@/lib/i18n";
  * field in the CMS). Steps come from the CMS (homeProcess); EN reads
  * homeProcess.{i}.title / .text from the translations map. Hides when
  * there are no steps. Service pages keep their own ledger process.
+ *
+ * Sticky split (desktop): the section head sits in a left column
+ * that sticks, with a large step number under it that a ScrollSpy
+ * updates to the step currently in view; the capsule rows scroll in
+ * the right column. Mobile is the single column it always was.
  */
 export const STEP_PHOTOS = [
   "/images/site/process-conversa.jpg",
@@ -36,44 +42,58 @@ export default function HomeProcess({
   return (
     <section className="ow-process ow-process-capsules">
       <div className="ow-wrap">
-        <div className="ow-section-head" data-reveal>
-          <p className="ow-kicker">{t(locale, "process.kicker")}</p>
-          <h2>{t(locale, "process.heading")}</h2>
-        </div>
-        <ol className="ow-process-rows" data-reveal-group>
-          {steps.map((step, i) => (
-            <li className="ow-process-row" key={`${step.title}-${i}`} data-reveal="small">
-              <div className="ow-process-text">
-                <p className="ow-process-label">
-                  {t(locale, "process.step")} {i + 1}
-                </p>
-                <h3>
-                  {tr(locale, step.title, content.translations, `homeProcess.${i}.title`)}
-                  <span className="ow-process-arrow" aria-hidden="true">
-                    ↗
-                  </span>
-                </h3>
-                <p className="ow-process-desc">
-                  {tr(locale, step.text, content.translations, `homeProcess.${i}.text`)}
-                </p>
-              </div>
-              <div
-                className="ow-process-capsule"
-                style={{ background: STEP_TINTS[i % STEP_TINTS.length] }}
+        <div className="ow-process-layout">
+          <div className="ow-process-side">
+            <div className="ow-section-head" data-reveal>
+              <p className="ow-kicker">{t(locale, "process.kicker")}</p>
+              <h2>{t(locale, "process.heading")}</h2>
+            </div>
+            <p className="ow-process-bignum" aria-hidden="true">
+              <span data-spy-number>01</span>
+            </p>
+          </div>
+          <ol className="ow-process-rows" data-reveal-group>
+            {steps.map((step, i) => (
+              <li
+                className="ow-process-row"
+                key={`${step.title}-${i}`}
+                data-reveal="small"
+                data-spy={`process-step-${i + 1}`}
+                data-spy-num={String(i + 1).padStart(2, "0")}
               >
-                <span className="ow-process-photo">
-                  <Image
-                    src={STEP_PHOTOS[i % STEP_PHOTOS.length]}
-                    alt=""
-                    fill
-                    sizes="(max-width: 900px) 100vw, 58vw"
-                  />
-                </span>
-              </div>
-            </li>
-          ))}
-        </ol>
+                <div className="ow-process-text">
+                  <p className="ow-process-label">
+                    {t(locale, "process.step")} {i + 1}
+                  </p>
+                  <h3>
+                    {tr(locale, step.title, content.translations, `homeProcess.${i}.title`)}
+                    <span className="ow-process-arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                  </h3>
+                  <p className="ow-process-desc">
+                    {tr(locale, step.text, content.translations, `homeProcess.${i}.text`)}
+                  </p>
+                </div>
+                <div
+                  className="ow-process-capsule"
+                  style={{ background: STEP_TINTS[i % STEP_TINTS.length] }}
+                >
+                  <span className="ow-process-photo">
+                    <Image
+                      src={STEP_PHOTOS[i % STEP_PHOTOS.length]}
+                      alt=""
+                      fill
+                      sizes="(max-width: 900px) 100vw, 58vw"
+                    />
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
+      <ScrollSpy />
     </section>
   );
 }

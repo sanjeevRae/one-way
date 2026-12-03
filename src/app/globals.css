@@ -10172,3 +10172,354 @@ mark.hl {
     padding: 44px clamp(16px, 3vw, 32px) 56px;
   }
 }
+
+/* ==========================================================================
+   STICKY SCROLL EXPERIENCE (2026-12) — WebX's structure, not its
+   spectacle: things that stay while other things move. One shared
+   sticky-split primitive (grid + align-items:start + a sticky aside
+   under the site header), CSS position:sticky only, plus one small
+   IntersectionObserver (ScrollSpy) for active states. No libraries,
+   no scroll listeners, no scroll-jacking. Sticky applies only on
+   wide AND tall-enough viewports; below that every layout is a plain
+   single column in DOM order, and with JS off or reduced motion
+   everything is static and visible.
+   ========================================================================== */
+
+:root {
+  --ow-sticky-top: calc(var(--ow-header-h) + 24px);
+}
+
+/* The bare legacy `main { overflow: hidden }` turns main into a
+   scroll container and silently kills position:sticky for everything
+   inside it — the homepage (.ow-home) and article (.content-main)
+   mains already opt out for exactly this reason. The inner-page
+   mains opt out the same way so the sticky splits below can work;
+   body-level overflow-x: clip (which does NOT create a scroll
+   container, so it cannot break sticky) keeps any full-bleed
+   section from opening a horizontal scrollbar. */
+.ow-page,
+.ow-pricing-main {
+  overflow: visible;
+}
+
+body {
+  overflow-x: clip;
+}
+
+/* The shared sticky offset, for every sticky aside in this block. */
+@media (min-width: 1024px) and (min-height: 640px) {
+  .ow-case-rail,
+  .ow-services-index,
+  .ow-process-side,
+  .ow-pricing-help {
+    position: sticky;
+    top: var(--ow-sticky-top);
+    align-self: start;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Case page — facts rail beside the story                             */
+/* ------------------------------------------------------------------ */
+
+/* A legacy .ow-case-layout (an older right-hand ficha rail) sits
+   earlier in this file: its padding and its 980px two-column track
+   (main first, rail second — the reverse of this layout) must not
+   leak into the new split. */
+.ow-case-layout {
+  padding-block: clamp(24px, 3.5vw, 40px) 0;
+}
+
+@media (min-width: 980px) and (max-width: 1023.98px) {
+  .ow-case-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Mobile/tablet: the rail stacks above the story and the meta keeps
+   its plain wrapped line (the base .ow-case-meta rules). */
+@media (min-width: 1024px) {
+  .ow-case-layout {
+    display: grid;
+    grid-template-columns: minmax(230px, 3fr) minmax(0, 9fr);
+    gap: clamp(40px, 4.5vw, 64px);
+    align-items: start;
+  }
+
+  /* The meta line becomes a stacked facts card inside the rail. */
+  .ow-case-rail .ow-case-meta {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 20px;
+    padding: 22px 22px 24px;
+    border: 1px solid var(--color-hairline);
+  }
+
+  .ow-case-rail .ow-case-meta-sep {
+    display: none;
+  }
+
+  .ow-case-rail .ow-case-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ow-case-main .ow-case-media {
+    margin-top: 0;
+  }
+
+  /* The figures band lives in the narrower story column now: two
+     up until the viewport is wide enough for four again. */
+  .ow-case-main .ow-case-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1440px) {
+  .ow-case-main .ow-case-stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Services overview (/servicos) — sticky index + stacked sections     */
+/* ------------------------------------------------------------------ */
+
+/* Redeclared in full: a legacy .ow-services-layout grid (980px
+   two-column) sits earlier in this file and must not leak in. */
+.ow-services-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(22px, 3vw, 32px);
+}
+
+/* Mobile: the index is a horizontal chip row above the sections. */
+.ow-services-index-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ow-services-index-list a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--foreground);
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.ow-services-index-num {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.ow-services-index-list a:hover {
+  border-color: var(--teal);
+  color: var(--teal-dark);
+}
+
+.ow-services-index-list a.is-active {
+  color: var(--teal-dark);
+  border-color: var(--teal);
+}
+
+.ow-services-index-list a.is-active .ow-services-index-num {
+  color: var(--teal);
+}
+
+.ow-services-sections {
+  display: grid;
+  gap: clamp(20px, 2.6vw, 28px);
+}
+
+.ow-service-panel--block {
+  width: 100%;
+  height: clamp(400px, 60vw, 500px);
+}
+
+@media (min-width: 1024px) {
+  .ow-services-layout {
+    grid-template-columns: minmax(210px, 3fr) minmax(0, 9fr);
+    gap: clamp(40px, 4.5vw, 64px);
+    align-items: start;
+  }
+
+  /* Desktop: the chips become a quiet hairline index. */
+  .ow-services-index-list {
+    flex-direction: column;
+    gap: 0;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .ow-services-index-list li {
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  .ow-services-index-list li:last-child {
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .ow-services-index-list a {
+    display: flex;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 15px 2px;
+    font-size: 16.5px;
+  }
+
+  .ow-services-index-list a:hover {
+    color: var(--teal-dark);
+  }
+
+  /* Active: teal text, gold underline (the strip's gold, reused). */
+  .ow-services-index-list a.is-active {
+    color: var(--teal-dark);
+    box-shadow: inset 0 -2px 0 var(--color-gold);
+  }
+
+  .ow-services-index-list a.is-active .ow-services-index-num {
+    color: var(--teal);
+  }
+
+  .ow-service-panel--block {
+    height: clamp(430px, 36vw, 540px);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Process — sticky head + live step number (home, About, services)    */
+/* ------------------------------------------------------------------ */
+
+.ow-process-bignum {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .ow-process-layout {
+    display: grid;
+    grid-template-columns: minmax(230px, 4fr) minmax(0, 8fr);
+    gap: clamp(44px, 5vw, 76px);
+    align-items: start;
+  }
+
+  /* The capsule's aspect-ratio + min-height gives it a 684px
+     min-content width; the row's inner tracks must be allowed to
+     shrink below it or the row overflows the split column. The
+     capsule also sizes itself FROM that height via the ratio, so
+     inside the split it takes the track width explicitly and keeps
+     the shared 190px height (the ratio yields to min-height, as it
+     already does in the full-width rows). */
+  .ow-process-layout .ow-process-row {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .ow-process-layout .ow-process-capsule {
+    width: 100%;
+  }
+
+  .ow-process-side .ow-section-head {
+    margin-bottom: 0;
+  }
+
+  .ow-process-bignum {
+    display: block;
+    margin: clamp(22px, 2.6vw, 34px) 0 0;
+    font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+    font-size: clamp(96px, 9vw, 148px);
+    font-weight: 300;
+    line-height: 0.95;
+    color: var(--teal);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Pricing — sticky help card beside the plans                         */
+/* ------------------------------------------------------------------ */
+
+.ow-pricing-layout {
+  display: grid;
+  gap: 26px;
+  /* The offset the selector used to carry, so the rail and the
+     plans start together below the banner. */
+  margin-top: clamp(18px, 2.6vw, 32px);
+}
+
+.ow-pricing-plans .pricing-selector {
+  margin-top: 0;
+}
+
+.ow-pricing-help {
+  background: #fff;
+  border: 1px solid var(--color-hairline);
+  border-radius: 4px;
+  padding: clamp(20px, 2.6vw, 28px);
+}
+
+.ow-pricing-help h2 {
+  font-size: clamp(19px, 2vw, 22px);
+  font-weight: 500;
+  margin: 0 0 8px;
+  color: var(--foreground);
+}
+
+.ow-pricing-help p {
+  margin: 0 0 18px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--color-muted-ink);
+}
+
+@media (min-width: 1024px) {
+  .ow-pricing-layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: clamp(32px, 3.5vw, 48px);
+    align-items: start;
+  }
+}
+
+/* The package sidebar was already position:sticky (top: 20px) but
+   dormant under main's overflow:hidden; now that it can stick, it
+   takes the shared offset so it never slides under the site header. */
+.pricing-sidebar {
+  top: var(--ow-sticky-top);
+}
+
+/* ------------------------------------------------------------------ */
+/* FAQ — the existing sticky help column takes the shared offset and   */
+/* the shared sticky guard (wide + tall enough), nothing else moves.   */
+/* ------------------------------------------------------------------ */
+
+@media (min-width: 1024px) and (min-height: 640px) {
+  .ow-faq-intro {
+    top: var(--ow-sticky-top);
+  }
+}
+
+@media (min-width: 980px) and (max-width: 1023.98px) {
+  .ow-faq-intro {
+    position: static;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 639px) {
+  .ow-faq-intro {
+    position: static;
+  }
+}

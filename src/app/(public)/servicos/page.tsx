@@ -30,7 +30,7 @@ export default async function ServicosPage() {
         title={t(locale, "servicos.heading")}
         intro={t(locale, "servicos.intro")}
       />
-      <ServicesOverview content={content} locale={locale} withHeading={false} />
+      <ServicesOverview content={content} locale={locale} withHeading={false} variant="index" />
       <CtaBand content={content} locale={locale} routeKey="servicos" />
     </main>
   );

@@ -12,6 +12,7 @@ import {
 import FaqTeaser from "./FaqTeaser";
 import CtaBand from "./CtaBand";
 import PageHead from "./PageHead";
+import ScrollSpy from "@/components/ScrollSpy";
 import ChatMock from "@/components/visual/ChatMock";
 import { workHasCase } from "./LogoStrip";
 import { caseImage, serviceImage } from "@/lib/serviceImages";
@@ -183,18 +184,32 @@ export default function ServicePage({
 
         {steps.length > 0 && (
           <section className="ow-service-process">
-            <h2 data-reveal>{t(locale, "service.process")}</h2>
-            <ol className="ow-process-list" data-reveal-group>
-              {steps.map((step, i) => (
-                <li className="ow-process-step" key={`${step.title}-${i}`} data-reveal="small">
-                  <span className="ow-process-num" aria-hidden="true">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <h3>{step.title}</h3>
-                  {step.text.trim() && <p>{step.text}</p>}
-                </li>
-              ))}
-            </ol>
+            <div className="ow-process-layout">
+              <div className="ow-process-side">
+                <h2 data-reveal>{t(locale, "service.process")}</h2>
+                <p className="ow-process-bignum" aria-hidden="true">
+                  <span data-spy-number>01</span>
+                </p>
+              </div>
+              <ol className="ow-process-list" data-reveal-group>
+                {steps.map((step, i) => (
+                  <li
+                    className="ow-process-step"
+                    key={`${step.title}-${i}`}
+                    data-reveal="small"
+                    data-spy={`service-step-${i + 1}`}
+                    data-spy-num={String(i + 1).padStart(2, "0")}
+                  >
+                    <span className="ow-process-num" aria-hidden="true">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <h3>{step.title}</h3>
+                    {step.text.trim() && <p>{step.text}</p>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <ScrollSpy />
           </section>
         )}
 
