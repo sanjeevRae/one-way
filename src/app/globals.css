@@ -8438,7 +8438,7 @@ html {
   top: calc(100% + 10px);
   left: -4px;
   transform: none;
-  width: min(800px, calc(100vw - 48px));
+  width: min(1000px, calc(100vw - 40px));
   max-width: none;
   background: #fff;
   border: 1px solid rgba(7, 91, 82, 0.1);
@@ -8446,6 +8446,23 @@ html {
   box-shadow: 0 24px 48px -12px rgba(7, 40, 36, 0.18);
   padding: 0;
   display: block;
+}
+
+.site-services-body {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 28px;
+  padding: 28px;
+}
+
+.site-services-label {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5e6e6b;
+  margin: 0 0 16px;
 }
 
 /* Hover bridge: an invisible strip above the panel so the pointer can
@@ -8463,27 +8480,26 @@ html {
 .site-services-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 24px 24px 16px;
+  gap: 10px;
+  padding: 0;
 }
 
 .site-services-item {
   gap: 14px;
-  padding: 16px;
+  padding: 14px;
   border-radius: 12px;
-  min-height: 104px;
   transition: background 0.16s ease;
 }
 
 .site-services-item:hover {
-  background: #f7f5f0;
+  background: #f0f7f6;
 }
 
 .site-services-glyph {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #ebf4f3;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #e6f2f0;
   color: var(--teal);
   transition:
     background 0.16s ease,
@@ -8497,7 +8513,7 @@ html {
 
 .site-services-name {
   font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--color-ink);
   transition: color 0.16s ease;
@@ -8508,22 +8524,90 @@ html {
 }
 
 .site-services-line {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 14px;
+  display: block;
+  font-size: 13px;
   line-height: 1.5;
   color: rgba(20, 32, 29, 0.7);
   margin-top: 4px;
+}
+
+.site-services-rail {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-stone);
+  border-radius: 16px;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.site-services-rail-photo {
+  display: block;
+  height: 150px;
+  overflow: hidden;
+  flex: none;
+}
+
+.site-services-rail-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.site-services-rail:hover .site-services-rail-photo img {
+  transform: scale(1.03);
+}
+
+.site-services-rail-body {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+}
+
+.site-services-rail-eyebrow {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+}
+
+.site-services-rail-title {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-top: 6px;
+}
+
+.site-services-rail-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(20, 32, 29, 0.7);
+  margin-top: 6px;
+}
+
+.site-services-rail-link {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+  margin-top: 12px;
+  transition: color 0.16s ease;
+}
+
+.site-services-rail:hover .site-services-rail-link {
+  color: var(--teal-dark);
 }
 
 .site-services-work {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 24px;
-  margin-top: 8px;
+  padding: 16px 28px;
+  margin-top: 0;
   background: var(--color-stone);
   border-top: 1px solid rgba(7, 91, 82, 0.08);
   border-radius: 0 0 18px 18px;
@@ -8536,6 +8620,17 @@ html {
 
 .site-services-work:hover {
   color: var(--teal-dark);
+}
+
+@media (max-width: 1150px) {
+  .site-services-body {
+    grid-template-columns: 1fr 260px;
+    padding: 22px;
+  }
+
+  .site-services-work {
+    padding: 16px 22px;
+  }
 }
 
 /* ------------------------------------------------------------------ */

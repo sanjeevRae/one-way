@@ -195,7 +195,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
     const el = servicesRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const panelW = Math.min(800, window.innerWidth - 48);
+    const panelW = Math.min(1000, window.innerWidth - 40);
     setPanelLeft(
       Math.max(
         16 - rect.left,
@@ -323,38 +323,58 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
 
             {panelOpen && (
               <div className="site-services-panel" role="group" aria-label={t(locale, "nav.services")} style={{ left: panelLeft }}>
-                <div className="site-services-grid">
-                  {services.map((service) => {
-                    const oneLiner = serviceOneLiner(locale, service);
-                    const Icon = ICON_MAP[service.icon] ?? Code2;
-                    // EN pages exist only for the core slugs (full EN
-                    // copy in the dictionary); other services link to
-                    // their Portuguese page instead of a 404.
-                    const href =
-                      (locale === "en" && serviceEnSlug(service.slug)
-                        ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
-                        : null) ??
-                      pathFor("service", "pt", { slug: service.slug }) ??
-                      servicosHref;
-                    return (
-                      <Link
-                        key={service.id}
-                        href={href}
-                        className="site-services-item"
-                        onClick={closePanel}
-                      >
-                        <span className="site-services-glyph" aria-hidden="true">
-                          <Icon size={22} strokeWidth={2.2} />
-                        </span>
-                        <span>
-                          <span className="site-services-name">{service.label}</span>
-                          {oneLiner && (
-                            <span className="site-services-line">{oneLiner}</span>
-                          )}
-                        </span>
-                      </Link>
-                    );
-                  })}
+                <div className="site-services-body">
+                  <div className="site-services-main">
+                    <p className="site-services-label">{t(locale, "nav.whatWeDo")}</p>
+                    <div className="site-services-grid">
+                      {services.map((service) => {
+                        const oneLiner = serviceOneLiner(locale, service);
+                        const Icon = ICON_MAP[service.icon] ?? Code2;
+                        // EN pages exist only for the core slugs (full EN
+                        // copy in the dictionary); other services link to
+                        // their Portuguese page instead of a 404.
+                        const href =
+                          (locale === "en" && serviceEnSlug(service.slug)
+                            ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
+                            : null) ??
+                          pathFor("service", "pt", { slug: service.slug }) ??
+                          servicosHref;
+                        return (
+                          <Link
+                            key={service.id}
+                            href={href}
+                            className="site-services-item"
+                            onClick={closePanel}
+                          >
+                            <span className="site-services-glyph" aria-hidden="true">
+                              <Icon size={20} strokeWidth={2.2} />
+                            </span>
+                            <span>
+                              <span className="site-services-name">{service.label}</span>
+                              {oneLiner && (
+                                <span className="site-services-line">{oneLiner}</span>
+                              )}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <Link
+                    href={pathFor("case", "pt", { slug: "organoeste" }) ?? "/trabalhos/organoeste"}
+                    className="site-services-rail"
+                    onClick={closePanel}
+                  >
+                    <span className="site-services-rail-photo">
+                      <img src="/images/site/case-organoeste.jpg" alt="" />
+                    </span>
+                    <span className="site-services-rail-body">
+                      <span className="site-services-rail-eyebrow">{t(locale, "nav.featuredWork")}</span>
+                      <span className="site-services-rail-title">Organoeste</span>
+                      <span className="site-services-rail-text">{t(locale, "nav.featuredText")}</span>
+                      <span className="site-services-rail-link">{t(locale, "nav.viewProject")}</span>
+                    </span>
+                  </Link>
                 </div>
                 <Link
                   href={pathFor("trabalhos", locale) ?? "/trabalhos"}
