@@ -8388,11 +8388,14 @@ html {
 
 /* ------------------------------------------------------------------ */
 /* Header — brand mark + services mega menu (V5.1).                   */
-/* The mark is the inline CompassRose painted currentColor: deep teal */
-/* on the solid bar, white over the hero — it can never vanish the    */
-/* way the white logo artwork did on the scrolled stone bar. The      */
-/* services panel is a wide mega menu centred on the header bar (its  */
-/* containing block), not on the nav item.                            */
+/* The mark is the ORIGINAL compass artwork in two stacked copies:    */
+/* the white original over the hero, and a deep-teal recolour of the  */
+/* same artwork on the solid bar (where pure white vanished). CSS     */
+/* toggles their opacity with the header state; both are 36px, so     */
+/* there is no size jump. The services panel is a wide mega menu      */
+/* hanging from the Services nav item itself; HeaderNav measures the  */
+/* item and sets the panel's inline `left` so it never overflows the  */
+/* viewport's right edge.                                             */
 /* ------------------------------------------------------------------ */
 
 .site-header-bar {
@@ -8400,24 +8403,41 @@ html {
 }
 
 .site-nav-services {
-  position: static;
+  position: relative;
 }
 
 .site-brand-mark {
-  display: inline-flex;
+  display: inline-grid;
   flex: none;
-  color: var(--teal-dark);
-  transition: color 0.2s ease;
 }
 
-.site-header.is-over-hero .site-brand-mark {
-  color: #fff;
+.site-brand-mark img {
+  grid-area: 1 / 1;
+  width: 36px;
+  height: 36px;
+  transition: opacity 0.2s ease;
+}
+
+.site-brand-mark-white {
+  opacity: 0;
+}
+
+.site-brand-mark-teal {
+  opacity: 1;
+}
+
+.site-header.is-over-hero .site-brand-mark-white {
+  opacity: 1;
+}
+
+.site-header.is-over-hero .site-brand-mark-teal {
+  opacity: 0;
 }
 
 .site-services-panel {
   top: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: -4px;
+  transform: none;
   width: min(800px, calc(100vw - 48px));
   max-width: none;
   background: #fff;
@@ -8636,12 +8656,6 @@ html {
   color: rgba(247, 244, 236, 0.88);
   max-width: 560px;
   margin: 0 0 28px;
-}
-
-.ow-hero-micro {
-  margin: 18px 0 0;
-  font-size: 13px;
-  color: rgba(247, 244, 236, 0.7);
 }
 
 /* On-photo pill (review refinement): a deeper neutral drop shadow and

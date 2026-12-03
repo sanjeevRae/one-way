@@ -30,11 +30,13 @@ function withHighlight(text: string, phrase: string): ReactNode {
  * Renders ONLY when the founder photo AND greeting both exist in the
  * CMS. Until Matheus supplies his real photo and words, the JSON seed
  * carries a placeholder portrait and first-person copy (admin can
- * overwrite every field). The B&W portrait bleeds off the left viewport edge
- * with a 1px gold offset frame line behind it; the copy column carries
- * the greeting with a gold hairline dash, the Poppins Light role line,
- * the "I help…" paragraph (its CMS highlight phrase underlined by the
- * hand-drawn gold stroke) and the small-caps SOBRE A ONE WAY link.
+ * overwrite every field). The framed B&W portrait sits on the site's
+ * container margin with a 1px gold offset frame line behind it; the
+ * copy column carries only the greeting with a gold hairline dash, the
+ * "I help…" paragraph (its CMS highlight phrase underlined by the
+ * hand-drawn gold stroke), the story paragraph and the small-caps
+ * SOBRE A ONE WAY link. (The owner removed the giant role line —
+ * the greeting is the section's headline now.)
  */
 export default function FounderTeaser({
   content,
@@ -49,7 +51,6 @@ export default function FounderTeaser({
   }
   const sobreHref = pathFor("sobre", locale);
   const greetingText = tr(locale, about.founderGreeting, content.translations, "founderGreeting");
-  const role = tr(locale, about.founderRole, content.translations, "founderRole");
   const help = tr(locale, about.founderHelp, content.translations, "founderHelp");
   const highlight = tr(locale, about.founderHighlight, content.translations, "founderHighlight");
   const bridge = tr(locale, about.founderBridge, content.translations, "founderBridge");
@@ -73,9 +74,6 @@ export default function FounderTeaser({
           {greeting}
           <span className="ow-founder-dash" aria-hidden="true" />
         </h2>
-        {role.trim() && (
-          <p className="ow-founder-role">{renderAccents(role)}</p>
-        )}
         {help.trim() && (
           <p className="ow-founder-help">
             {withHighlight(help, highlight)}

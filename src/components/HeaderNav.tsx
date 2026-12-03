@@ -31,7 +31,6 @@ import {
 } from "@/lib/i18n";
 import { pathFor, twinPath } from "@/lib/routes";
 import WhatsAppButton from "@/components/WhatsAppButton";
-import CompassRose from "@/components/visual/CompassRose";
 
 export interface HeaderService {
   id: string;
@@ -77,6 +76,8 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
 
   const headerRef = useRef<HTMLElement | null>(null);
+  const servicesRef = useRef<HTMLDivElement | null>(null);
+  const [panelLeft, setPanelLeft] = useState(-4);
   const hoverTimer = useRef<number | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const lastScrollY = useRef(0);
@@ -185,7 +186,32 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
     };
   }, [drawerOpen]);
 
+  /* The mega menu hangs from the Services item itself: its left edge
+   * sits a few px left of the item's left edge, shifted further left
+   * only as much as needed to keep the panel 16px off the viewport's
+   * right edge (and never past the left edge either). Measured from
+   * the live trigger rect — CSS alone cannot know where the item is. */
+  const measurePanelLeft = useCallback(() => {
+    const el = servicesRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const panelW = Math.min(800, window.innerWidth - 48);
+    setPanelLeft(
+      Math.max(
+        16 - rect.left,
+        Math.min(-4, window.innerWidth - 16 - panelW - rect.left)
+      )
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!panelOpen) return;
+    window.addEventListener("resize", measurePanelLeft);
+    return () => window.removeEventListener("resize", measurePanelLeft);
+  }, [panelOpen, measurePanelLeft]);
+
   const openOnHover = () => {
+    measurePanelLeft();
     if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
     hoverTimer.current = window.setTimeout(() => setPanelOpen(true), 120);
   };
@@ -199,6 +225,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
     if (panelOpen && panelPinned) {
       closePanel();
     } else {
+      measurePanelLeft();
       setPanelOpen(true);
       setPanelPinned(true);
     }
@@ -252,13 +279,17 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
     >
       <div className="site-header-bar">
         <Link href={pathFor("home", locale) ?? "/"} className="site-brand">
-          {/* The mark is the CompassRose as inline SVG painted
-              currentColor — NOT the white logo artwork, which vanished
-              on the scrolled stone bar. CSS turns it deep teal on the
-              solid bar and white over the hero; same 36px in both
-              states. (The CMS `logo` prop is no longer rendered.) */}
+          {/* The mark is the ORIGINAL compass artwork (owner's call —
+              an inline-SVG redrawing was rejected). Two copies of the
+              same artwork are stacked: the original white one over the
+              hero, and a deep-teal recolour of it on the scrolled
+              stone bar (where pure white vanished). CSS toggles their
+              opacity with the header state; both are 36px, so the
+              mark never jumps size. (The CMS `logo` prop is not
+              rendered here.) */}
           <span className="site-brand-mark" aria-hidden="true">
-            <CompassRose size={36} />
+            <img className="site-brand-mark-white" src="/logo-transparent.png" alt="" />
+            <img className="site-brand-mark-teal" src="/logo-compass-teal.png" alt="" />
           </span>
           <span>One Way Nepal</span>
         </Link>
@@ -269,6 +300,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
           </Link>
 
           <div
+            ref={servicesRef}
             className="site-nav-services"
             onMouseEnter={openOnHover}
             onMouseLeave={closeOnLeave}
@@ -290,7 +322,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
             </span>
 
             {panelOpen && (
-              <div className="site-services-panel" role="group" aria-label={t(locale, "nav.services")}>
+              <div className="site-services-panel" role="group" aria-label={t(locale, "nav.services")} style={{ left: panelLeft }}>
                 <div className="site-services-grid">
                   {services.map((service) => {
                     const oneLiner = serviceOneLiner(locale, service);

@@ -10,8 +10,8 @@ import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
  * Homepage hero, V5: a full-bleed studio photograph in its NATURAL
  * colours — no teal tint or wash anywhere. The type is one compact
  * block at the bottom-left (gold eyebrow, the H1 in Poppins Light at
- * most 48px, a short subline, the stone pill with the teal WhatsApp
- * chip, and a quiet microline) so the photograph stays dominant and
+ * most 48px, a short subline, and the stone pill with the teal
+ * WhatsApp chip as the block's last element) so the photograph stays dominant and
  * the whole block fits the first viewport even at 125% zoom.
  * Bottom-right carries the gold compass cue over the office
  * coordinates (Lalitpur). Copy comes from the CMS hero fields; EN
@@ -60,7 +60,6 @@ export default function Hero({
               {t(locale, "cta.contact")}
             </WhatsAppButton>
           </div>
-          <p className="ow-hero-micro">{t(locale, "hero.micro")}</p>
         </div>
         <div className="ow-hero-cue" aria-hidden="true">
           <CompassRose size={44} needle="#D9A93B" className="ow-hero-compass" />
