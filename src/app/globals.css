@@ -7675,3 +7675,547 @@ html {
   font-size: clamp(30px, 4vw, 44px);
   font-weight: 500;
 }
+
+/* ==========================================================================
+   ONE WAY DESIGN V3 — V2: subpages in the light system (2026-12)
+   PageHead replaces the R2 deep-teal PageBanner on every inner page;
+   service pages get the split photo intro, hairline includes/process
+   and a quiet related-case row; the case page loses its near-black
+   ficha for one plain meta line; pricing and blog drop their boxes
+   for hairline blocks/rows. Appended last so it wins over the R1/R2
+   subpage rules above. No dark fields here — footer + CTA band only.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ */
+/* PageHead — white, grey label/crumbs, ink title, hairline under      */
+/* ------------------------------------------------------------------ */
+
+.ow-head {
+  background: #fff;
+  color: var(--foreground);
+  border-bottom: 1px solid var(--color-hairline);
+  padding-block: clamp(40px, 5vw, 64px) clamp(36px, 4.5vw, 56px);
+}
+
+.ow-head-inner.has-media {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(28px, 4vw, 48px);
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .ow-head-inner.has-media {
+    grid-template-columns: 7fr 5fr;
+  }
+}
+
+.ow-head-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.ow-head-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  margin-bottom: 20px;
+  color: var(--muted);
+}
+
+.ow-head-crumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ow-head-crumb a {
+  color: var(--color-muted-ink);
+  text-decoration: none;
+}
+
+.ow-head-crumb a:hover {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ow-head-crumb [aria-current="page"] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.ow-head-eyebrow {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+
+.ow-head-title {
+  font-size: clamp(34px, 4.4vw, 44px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  margin: 0;
+  max-width: 20em;
+  color: var(--foreground);
+}
+
+.ow-head-intro {
+  margin: 16px 0 0;
+  font-size: clamp(15.5px, 1.6vw, 17.5px);
+  line-height: 1.65;
+  color: #43504c;
+  max-width: 42em;
+}
+
+.has-media .ow-head-intro {
+  max-width: 34em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Service pages — hairline includes, ledger process, quiet case row   */
+/* ------------------------------------------------------------------ */
+
+.ow-includes h2,
+.ow-service-process h2 {
+  font-weight: 500;
+}
+
+.ow-includes ul {
+  gap: 0 40px;
+  max-width: none;
+}
+
+.ow-includes li {
+  padding: 14px 0;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.ow-includes li::before {
+  display: none;
+}
+
+/* Process: same hairline ledger as the homepage. */
+.ow-service-process .ow-process-list {
+  gap: 0;
+  grid-template-columns: 1fr;
+}
+
+.ow-service-process .ow-process-step {
+  border-top: 1px solid var(--color-hairline);
+  padding: 22px 0;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  column-gap: 16px;
+  align-items: baseline;
+}
+
+.ow-service-process .ow-process-num {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0;
+}
+
+.ow-service-process .ow-process-step h3 {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0;
+  color: var(--foreground);
+}
+
+.ow-service-process .ow-process-step p {
+  grid-column: 2;
+  color: var(--color-muted-ink);
+  font-size: 15.5px;
+  margin-top: 6px;
+}
+
+@media (min-width: 900px) {
+  .ow-service-process .ow-process-step {
+    grid-template-columns: 72px minmax(180px, 1fr) 1.3fr;
+    padding: 24px 0;
+  }
+
+  .ow-service-process .ow-process-step p {
+    grid-column: 3;
+    margin-top: 0;
+  }
+}
+
+/* Related case: borderless photo row (thumb + title + quiet link). */
+.ow-related-row {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (min-width: 760px) {
+  .ow-related-row {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(24px, 3.5vw, 40px);
+  }
+
+  .ow-related-media {
+    flex: 0 0 260px;
+  }
+}
+
+.ow-related-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.ow-related-body h3 {
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+
+.ow-related-body p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+  color: var(--color-muted-ink);
+  max-width: 44em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Chatbots showcase — stone panel, framed product visual, quiet chips */
+/* ------------------------------------------------------------------ */
+
+.ow-chatbots-visual {
+  background: var(--color-stone);
+}
+
+@media (min-width: 900px) {
+  .ow-chatbots-grid {
+    grid-template-columns: minmax(300px, 520px) 1fr;
+  }
+}
+
+/* The chat card is the site's only UI visual: hairline frame, no
+   hard offset shadow, capped at the plan's 520px. */
+.ow-chatbots-visual .hero-chat {
+  box-shadow: none;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  max-width: 520px;
+}
+
+.ow-chatbots-side h2 {
+  font-weight: 500;
+}
+
+.ow-channel-chip {
+  background: transparent;
+  color: var(--color-muted-ink);
+  font-weight: 500;
+}
+
+.ow-channel-chip svg {
+  color: var(--muted);
+}
+
+.ow-chatbots-visual .ow-demo-note {
+  background: transparent;
+  border-left-color: var(--color-hairline);
+}
+
+/* ------------------------------------------------------------------ */
+/* Case page — meta line, 3:2 lead photo, ≤68ch narrative column       */
+/* ------------------------------------------------------------------ */
+
+.ow-case {
+  padding-block: 0 clamp(40px, 5vw, 64px);
+}
+
+.ow-case-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  margin: 0;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--color-hairline);
+  font-size: 15.5px;
+  color: var(--foreground);
+}
+
+.ow-case-meta-label {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ow-case-meta-sep {
+  color: var(--muted);
+}
+
+.ow-case-meta-link {
+  color: var(--teal);
+  text-decoration: none;
+}
+
+.ow-case-meta-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ow-case-media {
+  margin-top: clamp(28px, 4vw, 44px);
+}
+
+.ow-case-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.ow-case-body {
+  max-width: 68ch;
+}
+
+.ow-case-block {
+  max-width: none;
+}
+
+.ow-case-block h2 {
+  font-weight: 500;
+}
+
+.ow-case-gallery img {
+  border-radius: 6px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Work index — borderless items, plain muted tags                     */
+/* ------------------------------------------------------------------ */
+
+.ow-work-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.ow-work-card.is-linked::after {
+  display: none;
+}
+
+.ow-work-card.is-linked:hover {
+  border-color: transparent;
+}
+
+.ow-work-card .ow-work-media img {
+  border-radius: 6px;
+  margin-bottom: 16px;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.ow-work-card .ow-work-body {
+  padding: 0;
+}
+
+.ow-work-body h2 {
+  font-weight: 500;
+}
+
+.ow-work-tags {
+  gap: 6px 14px;
+}
+
+.ow-work-tags span {
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+  border-radius: 0;
+  font-weight: 500;
+}
+
+.ow-work-card.is-linked:hover .ow-work-body h2 {
+  color: var(--teal);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sobre — Kathmandu figure + quiet value indices                      */
+/* ------------------------------------------------------------------ */
+
+.ow-about-photo {
+  padding-top: clamp(36px, 5vw, 56px);
+}
+
+.ow-about-figure {
+  margin: 0;
+}
+
+.ow-about-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.ow-about-figure figcaption {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.ow-value-index {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ow-value-row h3 {
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pricing — white canvas, hairline plan blocks, plain note            */
+/* ------------------------------------------------------------------ */
+
+.ow-pricing-main {
+  background: #fff;
+}
+
+.pricing-package-btn {
+  border-color: var(--color-hairline);
+  border-radius: 999px;
+}
+
+.pricing-package-btn:hover {
+  border-color: var(--foreground);
+  color: var(--foreground);
+}
+
+.pricing-package-btn.active {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: #fff;
+}
+
+.pricing-plan {
+  border: 0;
+  border-top: 1px solid var(--color-hairline);
+  border-radius: 0;
+  background: transparent;
+  padding: 26px 4px 8px;
+}
+
+.pricing-plan h3 {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.pricing-plan-price {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 500;
+  border-bottom-color: var(--color-hairline);
+}
+
+.pricing-plan-features li {
+  border-bottom-color: var(--color-hairline);
+}
+
+.pricing-hero img {
+  border-radius: 6px;
+}
+
+.pricing-note {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--color-hairline);
+  border-radius: 0;
+  padding: clamp(26px, 3.5vw, 40px) 0 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Blog — hairline rows on the index, quiet post header                */
+/* ------------------------------------------------------------------ */
+
+.ow-blog-inner .blog-grid {
+  grid-template-columns: 1fr;
+  gap: 0;
+  max-width: 860px;
+}
+
+.ow-blog-inner .blog-card {
+  border: 0;
+  border-top: 1px solid var(--color-hairline);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 26px 0;
+  gap: 8px;
+}
+
+.ow-blog-inner .blog-card:hover {
+  border-color: var(--color-hairline);
+  box-shadow: none;
+  transform: none;
+}
+
+.ow-blog-inner .blog-card time {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ow-blog-inner .blog-card h2 {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: clamp(20px, 2.4vw, 24px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.ow-blog-inner .blog-card h2 a:hover {
+  color: var(--teal);
+}
+
+.ow-blog-inner .blog-card p {
+  font-size: 15px;
+  color: var(--color-muted-ink);
+}
+
+.ow-blog-inner .blog-read {
+  color: var(--teal);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+/* Blog post: PageHead-style quiet header over the reading column. */
+.article-page time {
+  font-size: 13px;
+}
+
+.article-page h1 {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 500;
+  color: var(--foreground);
+  letter-spacing: -0.015em;
+}
+
+.article-excerpt {
+  color: var(--color-muted-ink);
+}

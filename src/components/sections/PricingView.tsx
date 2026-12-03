@@ -1,6 +1,6 @@
 import Image from "next/image";
 import PricingSelector from "@/components/PricingSelector";
-import PageBanner from "@/components/sections/PageBanner";
+import PageHead from "@/components/sections/PageHead";
 import { getContentStore } from "@/lib/db";
 import { DEFAULT_PRICING_PACKAGES } from "@/lib/pricing";
 import {
@@ -16,10 +16,11 @@ import JsonLd from "@/components/JsonLd";
 
 /**
  * The pricing page body, shared by /precos (PT chrome) and /en/pricing
- * (EN chrome). Redesign R2: a deep-teal banner opens the page and the
- * packages sit on stone. Package data and the CMS note strings render
- * exactly as stored — only the page chrome is localised. The pricing
- * model carries no "recommended" flag, so no column is inverted.
+ * (EN chrome). Design V3: a light PageHead opens the page and the
+ * packages sit on white as hairline-separated blocks. Package data
+ * and the CMS note strings render exactly as stored — only the page
+ * chrome is localised. The pricing model carries no "recommended"
+ * flag, so no column is highlighted.
  */
 export default async function PricingView({ locale }: { locale: Locale }) {
   let pricingPackages = DEFAULT_PRICING_PACKAGES;
@@ -54,7 +55,7 @@ export default async function PricingView({ locale }: { locale: Locale }) {
           },
         ])}
       />
-      <PageBanner
+      <PageHead
         eyebrow={t(locale, "precos.kicker")}
         title={t(locale, "precos.heading")}
         intro={t(locale, "precos.intro")}

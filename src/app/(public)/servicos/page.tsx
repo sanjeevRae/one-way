@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getContentStore } from "@/lib/db";
 import ServicesOverview from "@/components/sections/ServicesOverview";
 import CtaBand from "@/components/sections/CtaBand";
-import PageBanner from "@/components/sections/PageBanner";
+import PageHead from "@/components/sections/PageHead";
 import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 
@@ -25,7 +25,7 @@ export default async function ServicosPage() {
   const locale = "pt" as const;
   return (
     <main className="ow-page ow-page--banner">
-      <PageBanner
+      <PageHead
         eyebrow={t(locale, "servicos.kicker")}
         title={t(locale, "servicos.heading")}
         intro={t(locale, "servicos.intro")}

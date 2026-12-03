@@ -1,5 +1,5 @@
 import Link from "next/link";
-import PageBanner from "./PageBanner";
+import PageHead from "./PageHead";
 import type { SiteContent } from "@/lib/content";
 import { t, type Locale } from "@/lib/i18n";
 import { formatDate } from "@/lib/format";
@@ -8,7 +8,8 @@ import { formatDate } from "@/lib/format";
  * Blog index body, shared by /blogs and its EN twin /en/blogs. Posts
  * keep their own language (the existing posts are English); only the
  * page chrome differs per locale, so the listing itself is identical
- * on both. Redesign R2: the deep-teal banner opens the page.
+ * on both. Design V3: a light PageHead opens the page and the posts
+ * run as hairline rows.
  */
 export default function BlogIndex({
   content,
@@ -19,7 +20,7 @@ export default function BlogIndex({
 }) {
   return (
     <main className="ow-blog-main">
-      <PageBanner
+      <PageHead
         eyebrow={t(locale, "nav.blog")}
         title={t(locale, "blog.heading")}
         intro={t(locale, "blog.intro")}

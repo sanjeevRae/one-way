@@ -1,7 +1,7 @@
 import Image from "next/image";
 import NameMeaning from "./NameMeaning";
 import CtaBand from "./CtaBand";
-import PageBanner from "./PageBanner";
+import PageHead from "./PageHead";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, valueEn, type Locale } from "@/lib/i18n";
@@ -49,10 +49,26 @@ export default function AboutSections({
           },
         ])}
       />
-      <PageBanner
+      <PageHead
         eyebrow={t(locale, "sobre.kicker")}
         title={t(locale, "sobre.heading")}
       />
+
+      <section className="ow-about-photo">
+        <div className="ow-wrap">
+          <figure className="ow-about-figure">
+            <Image
+              src="/images/site/about-kathmandu.jpg"
+              alt={t(locale, "sobre.photoAlt")}
+              width={1440}
+              height={960}
+              unoptimized
+              className="ph"
+            />
+            <figcaption>{t(locale, "sobre.photoCaption")}</figcaption>
+          </figure>
+        </div>
+      </section>
 
       {hasFounder && (
         <section className="ow-founder ow-founder-full">

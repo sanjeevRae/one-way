@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import CtaBand from "./CtaBand";
-import PageBanner from "./PageBanner";
+import PageHead from "./PageHead";
 import { workHasCase } from "./LogoStrip";
+import { caseImage } from "@/lib/serviceImages";
 import type { SiteContent } from "@/lib/content";
 import { t, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
@@ -27,7 +28,7 @@ export default function WorkIndex({
 
   return (
     <main className="ow-page ow-page--banner">
-      <PageBanner
+      <PageHead
         eyebrow={t(locale, "work.kicker")}
         title={t(locale, "work.heading")}
         intro={t(locale, "work.intro")}
@@ -41,16 +42,18 @@ export default function WorkIndex({
               const href = workHasCase(work)
                 ? pathFor("case", "pt", { slug: work.slug })
                 : null;
+              const media = caseImage(work.slug, work.image);
               const card = (
                 <>
-                  {work.image && (
+                  {media && (
                     <div className="ow-work-media">
                       <Image
-                        src={work.image}
+                        src={media}
                         alt={work.title}
                         width={880}
-                        height={520}
+                        height={587}
                         unoptimized
+                        className="ph"
                       />
                     </div>
                   )}

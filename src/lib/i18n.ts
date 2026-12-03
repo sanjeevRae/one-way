@@ -95,6 +95,8 @@ export type UiKey =
   | "sobre.kicker"
   | "sobre.heading"
   | "sobre.valuesHeading"
+  | "sobre.photoAlt"
+  | "sobre.photoCaption"
   | "precos.kicker"
   | "precos.heading"
   | "precos.intro"
@@ -217,6 +219,14 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "sobre.kicker": { pt: "Sobre", en: "About" },
   "sobre.heading": { pt: "Sobre a One Way", en: "About One Way" },
   "sobre.valuesHeading": { pt: "Os nossos valores", en: "Our values" },
+  "sobre.photoAlt": {
+    pt: "Swayambhunath, em Catmandu",
+    en: "Swayambhunath, in Kathmandu",
+  },
+  "sobre.photoCaption": {
+    pt: "Swayambhunath, Catmandu — foto de Harry Paudyal, CC BY-SA 4.0, via Wikimedia Commons",
+    en: "Swayambhunath, Kathmandu — photo by Harry Paudyal, CC BY-SA 4.0, via Wikimedia Commons",
+  },
   "precos.kicker": { pt: "Preços", en: "Pricing" },
   "precos.heading": { pt: "Compare os nossos pacotes", en: "Compare our packages" },
   "precos.intro": {

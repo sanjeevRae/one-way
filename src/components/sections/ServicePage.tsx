@@ -11,9 +11,10 @@ import {
 } from "lucide-react";
 import FaqTeaser from "./FaqTeaser";
 import CtaBand from "./CtaBand";
-import PageBanner from "./PageBanner";
+import PageHead from "./PageHead";
 import ChatMock from "@/components/visual/ChatMock";
 import { workHasCase } from "./LogoStrip";
+import { caseImage, serviceImage } from "@/lib/serviceImages";
 import type { SiteContent } from "@/lib/content";
 import type { ProcessStep, ServiceItem } from "@/lib/sections";
 import { serviceEnSlug, t, whatsAppMessageFor, type Locale } from "@/lib/i18n";
@@ -54,14 +55,14 @@ function IncludeItem({ item }: { item: string }) {
 }
 
 /**
- * The one service-page template (Redesign R2): a deep-teal PageBanner
- * carries the breadcrumb, title and summary; then the includes (teal
- * square bullets, bold lead-ins), the service's own process on the
- * light bearing track, a related case as a bordered dossier card, the
- * FAQ teaser and the final band whose WhatsApp prefill names this
- * service. The chatbots page additionally shows the channels row and
- * the chat-window visual; the site's own chat bubble is called out as
- * the live demo it is.
+ * The one service-page template (Design V3): a light PageHead carries
+ * the breadcrumb and title with the service's photograph (4:5) in a
+ * right-hand column; then the includes as two-column hairline rows,
+ * the service's own process as hairline ledger rows, a related case
+ * as a quiet photo row, the FAQ teaser and the final band whose
+ * WhatsApp prefill names this service. The chatbots page additionally
+ * shows the channels row and the framed chat-window visual; the site's
+ * own chat bubble is called out as the live demo it is.
  */
 export default function ServicePage({
   content,
@@ -90,6 +91,8 @@ export default function ServicePage({
   );
   const servicePath =
     pathFor("service", locale, { slug: urlSlug }) ?? `/servicos/${slug}`;
+  const photo = serviceImage(slug);
+  const relatedMedia = related ? caseImage(related.slug, related.image) : undefined;
 
   return (
     <main className="ow-page ow-page--banner">
@@ -111,7 +114,7 @@ export default function ServicePage({
           { name: service.label, path: servicePath },
         ])}
       />
-      <PageBanner
+      <PageHead
         crumbs={[
           { label: t(locale, "crumb.home"), href: pathFor("home", locale) ?? "/" },
           {
@@ -122,6 +125,18 @@ export default function ServicePage({
         ]}
         title={display.pageTitle || service.label}
         intro={display.summary || undefined}
+        media={
+          photo ? (
+            <Image
+              src={photo}
+              alt={display.pageTitle || service.label}
+              width={880}
+              height={1100}
+              unoptimized
+              className="ph"
+            />
+          ) : undefined
+        }
       />
 
       {slug === "chatbots" && (
@@ -178,20 +193,20 @@ export default function ServicePage({
         {related && relatedHref && (
           <section className="ow-related-case">
             <p className="ow-kicker">{t(locale, "service.relatedCase")}</p>
-            <article className="ow-featured-case">
-              {related.image && (
-                <div className="ow-featured-mark">
+            <article className="ow-related-row">
+              {relatedMedia && (
+                <div className="ow-related-media">
                   <Image
-                    src={related.image}
+                    src={relatedMedia}
                     alt={related.title}
-                    width={180}
-                    height={56}
+                    width={520}
+                    height={347}
                     unoptimized
-                    className="ow-client-logo"
+                    className="ph"
                   />
                 </div>
               )}
-              <div className="ow-featured-body">
+              <div className="ow-related-body">
                 <h3>{related.title}</h3>
                 {related.text.trim() && <p>{related.text}</p>}
                 <Link href={relatedHref} className="ow-quiet-link">

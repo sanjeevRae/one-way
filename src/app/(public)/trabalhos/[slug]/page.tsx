@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContentStore } from "@/lib/db";
 import CtaBand from "@/components/sections/CtaBand";
-import PageBanner from "@/components/sections/PageBanner";
+import PageHead from "@/components/sections/PageHead";
+import { caseImage } from "@/lib/serviceImages";
 import JsonLd from "@/components/JsonLd";
 import { t } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
@@ -36,12 +37,13 @@ export async function generateMetadata({
 }
 
 /**
- * Case study page (PT only — cases have no EN twin). A deep-teal
- * banner carries the breadcrumb, title and summary; the body runs in
- * two columns — the case narrative (challenge, solution, results only
- * when real text exists, gallery) beside a near-black "ficha" rail
- * with factual meta only: client, sector (the work's tags), services
- * used and the client's live site. No invented figures anywhere.
+ * Case study page (PT only — cases have no EN twin). Design V3: a
+ * light PageHead carries the breadcrumb, title and summary; the facts
+ * run as ONE plain meta line between hairlines (client, sector — the
+ * work's tags, services used, the client's live site); then the lead
+ * photograph at 3:2 and the narrative (challenge, solution, results
+ * only when real text exists, gallery) in a single ≤68ch column. No
+ * invented figures anywhere.
  */
 export default async function CasePage({
   params,
@@ -61,6 +63,7 @@ export default async function CasePage({
   const gallery = (work.gallery ?? []).filter((src) => src.trim() !== "");
   const siteUrl = client?.url?.trim() ?? "";
   const siteLabel = siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const leadPhoto = caseImage(slug, work.image);
 
   return (
     <main className="ow-page ow-page--banner">
@@ -77,7 +80,7 @@ export default async function CasePage({
           },
         ])}
       />
-      <PageBanner
+      <PageHead
         crumbs={[
           { label: t(locale, "crumb.home"), href: pathFor("home", locale) ?? "/" },
           {
@@ -90,20 +93,86 @@ export default async function CasePage({
         intro={work.text.trim() || undefined}
       />
 
-      <div className="ow-wrap ow-case-layout">
-        <div className="ow-case-main">
-          {work.image && (
-            <div className="ow-case-hero-media">
-              <Image
-                src={work.image}
-                alt={work.title}
-                width={1200}
-                height={640}
-                unoptimized
-              />
-            </div>
+      <div className="ow-wrap ow-case">
+        <p className="ow-case-meta">
+          <span className="ow-case-meta-item">
+            <span className="ow-case-meta-label">{t(locale, "case.client")}</span>{" "}
+            {client?.name?.trim() || work.title}
+          </span>
+          {work.tags.length > 0 && (
+            <>
+              <span className="ow-case-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="ow-case-meta-item">
+                <span className="ow-case-meta-label">{t(locale, "case.sector")}</span>{" "}
+                {work.tags.join(" · ")}
+              </span>
+            </>
           )}
+          {servicesUsed.length > 0 && (
+            <>
+              <span className="ow-case-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="ow-case-meta-item">
+                <span className="ow-case-meta-label">
+                  {t(locale, "case.servicesUsed")}
+                </span>{" "}
+                {servicesUsed.map((service, i) => {
+                  const href = pathFor("service", locale, {
+                    slug: service.slug,
+                  });
+                  return (
+                    <span key={service.id}>
+                      {i > 0 && ", "}
+                      {href ? (
+                        <Link href={href} className="ow-case-meta-link">
+                          {service.label}
+                        </Link>
+                      ) : (
+                        service.label
+                      )}
+                    </span>
+                  );
+                })}
+              </span>
+            </>
+          )}
+          {siteUrl && (
+            <>
+              <span className="ow-case-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="ow-case-meta-item">
+                <span className="ow-case-meta-label">{t(locale, "case.site")}</span>{" "}
+                <a
+                  href={siteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ow-case-meta-link"
+                >
+                  {siteLabel} ↗
+                </a>
+              </span>
+            </>
+          )}
+        </p>
 
+        {leadPhoto && (
+          <div className="ow-case-media">
+            <Image
+              src={leadPhoto}
+              alt={work.title}
+              width={1440}
+              height={960}
+              unoptimized
+              className="ph"
+            />
+          </div>
+        )}
+
+        <div className="ow-case-body">
           {work.caseProblem?.trim() && (
             <section className="ow-case-block">
               <h2>{t(locale, "case.challenge")}</h2>
@@ -135,65 +204,12 @@ export default async function CasePage({
                   width={880}
                   height={560}
                   unoptimized
+                  className="ph"
                 />
               ))}
             </div>
           )}
         </div>
-
-        <aside className="ow-case-ficha" aria-label={work.title}>
-          <dl>
-            <div className="ow-ficha-row">
-              <dt>{t(locale, "case.client")}</dt>
-              <dd>{client?.name?.trim() || work.title}</dd>
-            </div>
-            {work.tags.length > 0 && (
-              <div className="ow-ficha-row">
-                <dt>{t(locale, "case.sector")}</dt>
-                <dd>{work.tags.join(" · ")}</dd>
-              </div>
-            )}
-            {servicesUsed.length > 0 && (
-              <div className="ow-ficha-row">
-                <dt>{t(locale, "case.servicesUsed")}</dt>
-                <dd>
-                  {servicesUsed.map((service, i) => {
-                    const href = pathFor("service", locale, {
-                      slug: service.slug,
-                    });
-                    return (
-                      <span key={service.id}>
-                        {i > 0 && ", "}
-                        {href ? (
-                          <Link href={href} className="ow-ficha-link">
-                            {service.label}
-                          </Link>
-                        ) : (
-                          service.label
-                        )}
-                      </span>
-                    );
-                  })}
-                </dd>
-              </div>
-            )}
-            {siteUrl && (
-              <div className="ow-ficha-row">
-                <dt>{t(locale, "case.site")}</dt>
-                <dd>
-                  <a
-                    href={siteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ow-ficha-link"
-                  >
-                    {siteLabel} →
-                  </a>
-                </dd>
-              </div>
-            )}
-          </dl>
-        </aside>
       </div>
 
       <CtaBand content={content} locale={locale} routeKey="case" />
