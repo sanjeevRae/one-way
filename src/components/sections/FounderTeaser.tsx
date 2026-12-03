@@ -30,9 +30,10 @@ function withHighlight(text: string, phrase: string): ReactNode {
  * Renders ONLY when the founder photo AND greeting both exist in the
  * CMS. Until Matheus supplies his real photo and words, the JSON seed
  * carries a placeholder portrait and first-person copy (admin can
- * overwrite every field). The framed B&W portrait sits on the site's
- * container margin with a 1px gold offset frame line behind it; the
- * copy column carries only the greeting with a gold hairline dash, the
+ * overwrite every field). The B&W portrait is a full-bleed panel: it
+ * fills the left half of the section edge to edge (no frame, radius
+ * or card), and the copy column sits on white at the right carrying
+ * only the greeting with a gold hairline dash, the
  * "I help…" paragraph (its CMS highlight phrase underlined by the
  * hand-drawn gold stroke), the story paragraph and the small-caps
  * SOBRE A ONE WAY link. (The owner removed the giant role line —
@@ -57,9 +58,8 @@ export default function FounderTeaser({
   const greeting = renderAccents(greetingText);
 
   return (
-    <section className="ow-founder">
+    <section className="ow-founder ow-founder-bleed">
       <div className="ow-founder-photo">
-        <span className="ow-founder-frame" aria-hidden="true" />
         <Image
           src={about.founderPhoto}
           alt={greetingText}
