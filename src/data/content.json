@@ -72,8 +72,8 @@
       "nameText": "one way · a single path, one direction. A compass doesn’t promise an easy road. It gives you direction and stays true. We work the same way: listening, understanding your business, and helping you stay on course. Move Forward.",
       "homeProcess.0.title": "First conversation",
       "homeProcess.0.text": "We get to know your business, goals and audience.",
-      "works.0.caseClient.0": "Organoeste is a Brazilian biotechnology and organic fertilizer company. It collects, transports and treats organic waste from large generators and turns that material into a high performance organic fertilizer, OrganoSuper, sold as Fertipower, in 40 kg bags and in bulk for rural producers and cooperatives.",
-      "works.0.caseClient.1": "The company serves industries, supermarkets, meatpacking plants and restaurants, with collection management, licensed transport by its OLAM logistics division, sorting and industrial composting. It also serves municipalities through public tenders, with its own fleet, traceability and reporting for environmental management, and runs a research and development front in Campo Grande, Mato Grosso do Sul, dedicated to the circular economy.",
+      "works.0.caseClient.0": "Organoeste (organoeste.com.br) is a Brazilian company that collects, transports and treats organic waste, turning it into organic fertilizer. It serves industries, supermarkets, meatpacking plants and restaurants, as well as municipalities through public tenders, operating with its own fleet, full traceability and management reports.",
+      "works.0.caseClient.1": "The company also develops circular-economy projects, including UVRO-SECA, which produces biomethane as a renewable fuel, and BioFrass, a new-generation biofertilizer created through black soldier fly larvae bioconversion.",
       "works.0.caseStats.0.label": "of organic agro-industrial waste received",
       "works.0.caseStats.1.label": "of plant biomass processed",
       "works.0.caseStats.2.label": "of organic fertilizer available",
@@ -87,7 +87,7 @@
       "works.0.caseDeliverables.5": "Section for municipalities, with service through public tenders and the proposal to bring Organoeste to new cities",
       "works.0.caseDeliverables.6": "Blog with articles on industrial composting, licensed collection and organic fertilizer",
       "works.0.caseDeliverables.7": "Portuguese and Spanish versions, with a language switch at the top of the site",
-      "works.0.caseResults": "The new website presents Organoeste at the real scale of its operation. The sectors it serves, the ecosystem that runs from collection to fertilizer and the OrganoSuper line are clear from the first page, and every contact path leads straight to a WhatsApp conversation. This is the presence the company uses today to talk to large generators, producers and municipalities.",
+      "works.0.caseResults": "The new site presents Organoeste's scale, the sectors it serves and its products clearly. Throughout the site, every path leads to a WhatsApp conversation, so anyone who visits can talk directly with the company.",
       "faq.0.question": "What do you build?",
       "faq.0.answer": "We build websites, chatbots for your website and WhatsApp, and digital presence (Google and social media) for small and medium businesses.",
       "faq.1.question": "How long does it take to build a website?",
@@ -284,8 +284,8 @@
       "caseProblem": "A presença online anterior da Organoeste não acompanhava o crescimento da empresa nem apresentava os seus produtos com clareza para os clientes.",
       "caseSolution": "Reconstruímos o site em Next.js, com páginas para cada produto, textos claros e caminhos de contato pelo WhatsApp em todo o site.",
       "caseClient": [
-        "A Organoeste é uma empresa brasileira de biotecnologia e adubo orgânico. Ela coleta, transporta e trata resíduos orgânicos de grandes geradores e transforma esse material em fertilizante orgânico de alta performance, o OrganoSuper, vendido como Fertipower, em sacos de 40 kg e a granel para produtores rurais e cooperativas.",
-        "A empresa atende indústrias, supermercados, frigoríficos e restaurantes, com gestão de coleta, transporte licenciado pela sua divisão de logística OLAM, triagem e compostagem industrial. Também atende municípios via licitação, com frota própria, rastreabilidade e relatórios para a gestão ambiental, e mantém em Campo Grande, no Mato Grosso do Sul, uma frente de pesquisa e desenvolvimento dedicada à economia circular."
+        "A Organoeste (organoeste.com.br) é uma empresa brasileira que coleta, transporta e trata resíduos orgânicos, transformando esse material em fertilizante orgânico. A operação atende indústrias, supermercados, frigoríficos e restaurantes, além de prefeituras por meio de licitações públicas, com frota própria, rastreabilidade e relatórios gerenciais.",
+        "A empresa também desenvolve projetos de economia circular, como o UVRO-SECA, focado em biometano como combustível renovável, e o BioFrass, um biofertilizante de nova geração produzido a partir da bioconversão com larvas de mosca soldado negra."
       ],
       "caseBreakImage": "/images/site/case-organoeste-truck.jpg",
       "caseStats": [
@@ -317,7 +317,7 @@
         "Blog com artigos sobre compostagem industrial, coleta licenciada e adubo orgânico",
         "Versões em português e espanhol, com alternância de idioma no topo do site"
       ],
-      "caseResults": "O novo site apresenta a Organoeste na escala real da sua operação. Os setores atendidos, o ecossistema que vai da coleta ao adubo e a linha OrganoSuper aparecem com clareza desde a primeira página, e cada caminho de contato leva direto a uma conversa no WhatsApp. É essa presença que a empresa usa hoje para falar com grandes geradores, produtores e municípios.",
+      "caseResults": "O novo site apresenta com clareza a escala da Organoeste, os setores que atende e seus produtos. Em todo o site, cada caminho leva a uma conversa no WhatsApp, para que quem visita fale direto com a empresa.",
       "gallery": [],
       "serviceSlugs": [
         "websites"
