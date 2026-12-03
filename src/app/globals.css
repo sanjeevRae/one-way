@@ -8360,7 +8360,7 @@ html {
   --color-gold: #d9a93b;
   --color-gold-decorative: #a87f14;
   --color-gold-hi: #e0c37e;
-  --color-stone: #f4f1ea;
+  --color-stone: #ffffff;
   --color-ink: #14201d;
   --color-deep-night: #04332e;
   --ow-header-h: 64px;
@@ -8452,7 +8452,7 @@ html {
 /* ------------------------------------------------------------------ */
 
 .site-header.is-home:not(.is-over-hero) {
-  background: rgba(244, 241, 234, 0.92);
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .site-header.is-over-hero {
