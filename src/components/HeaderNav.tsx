@@ -222,17 +222,16 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
     <div
       className={`site-lang-switch ${extraClass}`.trim()}
       role="group"
-      aria-label={t(locale, "lang.label")}
+      aria-label="Idioma / Language"
     >
-      <span className={locale === "pt" ? "is-active" : ""} aria-current={locale === "pt" ? "true" : undefined}>
+      <span className={`site-lang-seg${locale === "pt" ? " is-active" : ""}`} aria-current={locale === "pt" ? "true" : undefined}>
         {locale === "pt" ? (
           t(locale, "lang.pt")
         ) : (
           <Link href={switchHref}>{t(locale, "lang.pt")}</Link>
         )}
       </span>
-      <span aria-hidden="true">/</span>
-      <span className={locale === "en" ? "is-active" : ""} aria-current={locale === "en" ? "true" : undefined}>
+      <span className={`site-lang-seg${locale === "en" ? " is-active" : ""}`} aria-current={locale === "en" ? "true" : undefined}>
         {locale === "en" ? (
           t(locale, "lang.en")
         ) : (

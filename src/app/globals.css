@@ -4874,26 +4874,42 @@ html {
 .site-lang-switch {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 2px;
+  padding: 3px;
+  background: #1a1a1a;
+  border-radius: 999px;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
+  font-weight: 500;
+  color: #fff;
 }
 
-.site-lang-switch a {
-  color: var(--muted);
+.site-lang-seg {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.site-lang-seg a {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  color: inherit;
   text-decoration: none;
+  transition: background 0.15s ease;
 }
 
-.site-lang-switch a:hover {
-  color: var(--teal-dark);
+.site-lang-seg a:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 
-.site-lang-switch .is-active {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-decoration-color: var(--teal);
-  text-underline-offset: 3px;
+.site-lang-seg.is-active {
+  padding: 5px 14px;
+  background: #2f8f36;
+  color: #fff;
+  font-weight: 600;
 }
 
 .site-lang-desktop {
@@ -5027,6 +5043,12 @@ html {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Keep the language pill compact in the drawer foot (the column flex
+ * would otherwise stretch it to a full-width black bar). */
+.site-drawer-foot .site-lang-switch {
+  align-self: flex-start;
 }
 
 .site-drawer-cta {
@@ -5199,16 +5221,24 @@ html {
 }
 
 .site-footer .site-lang-switch {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  gap: 5px;
+  font-weight: 600;
   color: #8fa5a0;
 }
 
 .site-footer .site-lang-switch a {
   color: #8fa5a0;
+  text-decoration: none;
 }
 
 .site-footer .site-lang-switch .is-active {
   color: #fff;
+  text-decoration: underline;
   text-decoration-color: var(--color-mint);
+  text-underline-offset: 3px;
 }
 
 /* ==========================================================================
@@ -8484,19 +8514,8 @@ html {
   color: #fff;
 }
 
-.site-header.is-over-hero .site-lang-switch,
-.site-header.is-over-hero .site-lang-switch a {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.site-header.is-over-hero .site-lang-switch a:hover {
-  color: #fff;
-}
-
-.site-header.is-over-hero .site-lang-switch .is-active {
-  color: #fff;
-  text-decoration-color: rgba(255, 255, 255, 0.65);
-}
+/* The language pill is self-contained (black in both header states),
+ * so it needs no over-hero overrides. */
 
 /* Exactly one pill visible at a time: the header's hides over the hero. */
 .site-header.is-over-hero .site-header-cta {
