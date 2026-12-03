@@ -22,6 +22,15 @@ export interface HeaderService {
   slug: string;
 }
 
+/* Right-zone slideshow of the mega menu: portfolio images that
+ * crossfade while the panel is open. */
+const MENU_SLIDES = [
+  "/images/site/slide-web.jpg",
+  "/images/site/slide-app.jpg",
+  "/images/site/slide-brand.jpg",
+  "/images/site/slide-pack.jpg",
+];
+
 interface HeaderNavProps {
   phone: string;
   logo: string;
@@ -44,6 +53,8 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
   /* Which service row is hovered in the mega menu — drives the
    * panel's left photo. Reset to the first service on each open. */
   const [activeService, setActiveService] = useState(0);
+  /* Which slide the panel's right-zone slideshow is showing. */
+  const [activeSlide, setActiveSlide] = useState(0);
   const hoverTimer = useRef<number | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const lastScrollY = useRef(0);
@@ -154,6 +165,20 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
 
   useEffect(() => {
     if (panelOpen) setActiveService(0);
+  }, [panelOpen]);
+
+  /* Slideshow: advance every 4s while the panel is open, restarting
+   * from the first slide on each open. Reduced-motion visitors stay
+   * on the first slide (the CSS also drops the fade for them). */
+  useEffect(() => {
+    if (!panelOpen) return;
+    setActiveSlide(0);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(
+      () => setActiveSlide((s) => (s + 1) % MENU_SLIDES.length),
+      4000
+    );
+    return () => window.clearInterval(id);
   }, [panelOpen]);
 
   const openOnHover = () => {
@@ -361,9 +386,29 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
               </div>
             </div>
 
-            {/* Right: one tall photo (OLAM logistics truck, plain imagery). */}
-            <div className="site-services-photo">
-              <img src="/images/site/menu-truck.jpg" alt="Caminhão de logística" />
+            {/* Right: a crossfading slideshow of portfolio images,
+                auto-advancing while the panel is open. */}
+            <div
+              className="site-services-photo"
+              role="img"
+              aria-label="Trabalhos de design e desenvolvimento"
+            >
+              {MENU_SLIDES.map((src, i) => (
+                <img
+                  key={src}
+                  src={src}
+                  alt=""
+                  className={i === activeSlide ? "is-active" : ""}
+                />
+              ))}
+              <div className="site-services-dots" aria-hidden="true">
+                {MENU_SLIDES.map((src, i) => (
+                  <span
+                    key={src}
+                    className={`site-services-dot${i === activeSlide ? " is-active" : ""}`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
 

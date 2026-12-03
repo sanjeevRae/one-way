@@ -4651,9 +4651,10 @@ html {
 /* Services mega menu (reference pattern): a full-width white panel
    hanging flush under the header — one tall photo on the left that
    crossfades with the hovered service, the services as large-type
-   rows in the middle, one tall case photo on the right, and a slim
-   help strip along the bottom. No floating card, no radius. All
-   three zones share one height so they align top and bottom. */
+   rows in the middle, a crossfading portfolio slideshow on the
+   right, and a slim help strip along the bottom. No floating card,
+   no radius. All three zones share one height so they align top
+   and bottom. */
 .site-services-panel {
   position: absolute;
   top: 100%;
@@ -4760,18 +4761,58 @@ html {
   transform: translate(2px, -2px);
 }
 
-/* Right: one tall photo filling the panel's content height. */
+/* Right: a crossfading slideshow filling the panel's content
+   height — slides stacked in the slot, the active one opaque,
+   with small dot indicators along the bottom. */
 .site-services-photo {
-  display: block;
+  position: relative;
   height: 296px;
   overflow: hidden;
 }
 
 .site-services-photo img {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.site-services-photo img.is-active {
+  opacity: 1;
+}
+
+.site-services-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  pointer-events: none;
+}
+
+.site-services-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.45;
+  box-shadow: 0 1px 4px rgba(7, 40, 36, 0.45);
+  transition: opacity 0.3s ease;
+}
+
+.site-services-dot.is-active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-services-photo img {
+    transition: none;
+  }
 }
 
 /* Bottom: a slim help strip — muted prompt, teal WhatsApp link —
