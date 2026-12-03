@@ -86,7 +86,6 @@
       "works.0.caseDeliverables.4": "R&D page with the circular economy projects UVRO-SECA and BioFrass, approved by FINEP",
       "works.0.caseDeliverables.5": "Section for municipalities, with service through public tenders and the proposal to bring Organoeste to new cities",
       "works.0.caseDeliverables.6": "Blog with articles on industrial composting, licensed collection and organic fertilizer",
-      "works.0.caseDeliverables.7": "Portuguese and Spanish versions, with a language switch at the top of the site",
       "works.0.caseResults": "The new site presents Organoeste's scale, the sectors it serves and its products clearly. Throughout the site, every path leads to a WhatsApp conversation, so anyone who visits can talk directly with the company.",
       "faq.0.question": "What do you build?",
       "faq.0.answer": "We build websites, chatbots for your website and WhatsApp, and digital presence (Google and social media) for small and medium businesses.",
@@ -108,7 +107,7 @@
       "founderHighlight": "",
       "founderBridge": "I'm Brazilian, and I founded One Way Nepal with a team in Nepal. From the first conversation to launch, you talk to me. No middlemen.",
       "founderStory": "I help small and medium businesses turn visitors into customers with websites, chatbots and a digital presence that builds trust from the first click.\n\nI'm Brazilian, and I founded One Way Nepal with a team in Nepal. From the first conversation to launch, you talk to me. No middlemen.",
-      "whoWeAre": "One Way Nepal is a studio that builds websites, chatbots, graphic design and apps for small and medium businesses. It was founded by Matheus, a Brazilian, and it has a simple way of working: you talk directly to him, from the first conversation to launch.\n\nAmong our clients is Organoeste, a Brazilian organic fertilizer company whose website we rebuilt. The name One Way means a single path, one direction. Our symbol is a compass and our motto is \"Move Forward.\"",
+      "whoWeAre": "One Way Nepal is a studio that builds websites, chatbots, graphic design and apps for small and medium businesses. It was founded by Matheus, a Brazilian, and it has a simple way of working: you talk directly to him, from the first conversation to launch.",
       "bridgeText": "Matheus works from Brazil and the team works in Nepal, with the office in Lalitpur, in the Kathmandu valley. For you, that means a direct line to Matheus, with no middlemen, from the first contact to launch, and one team, even with two countries in between.",
       "aboutSteps.0.title": "First conversation",
       "aboutSteps.0.text": "We listen first and learn how your business really runs.",
@@ -118,7 +117,14 @@
       "aboutSteps.2.text": "With the direction set, we build your website, chatbot, design or app.",
       "aboutSteps.3.title": "Launch and support",
       "aboutSteps.3.text": "We launch the project and stay beside you after it goes live.",
-      "closingLine": "Ready to move forward? Let's talk on WhatsApp."
+      "closingLine": "Ready to move forward? Let's talk on WhatsApp.",
+      "works.0.text": "We rebuilt the website of Organoeste, a Brazilian organic fertilizer company, with product pages and direct contact via WhatsApp. The site is live at organoeste.com.br.",
+      "works.0.caseProblem": "Organoeste's previous online presence no longer kept pace with the company's growth and did not present its products clearly to customers.",
+      "works.0.caseSolution": "We rebuilt the site in Next.js, with a page for each product, clear texts and WhatsApp contact paths throughout the site.",
+      "works.0.caseStats.0.value": "5,000 t/month",
+      "works.0.caseStats.1.value": "500 t/month",
+      "works.0.caseStats.2.value": "100,000 t",
+      "works.0.caseStats.3.value": "up to 10 days"
     }
   },
   "homeProcess": [
@@ -325,8 +331,7 @@
         "Página de Soluções com a operação completa: gestão de coleta, transporte OLAM, triagem, compostagem e fertilizante",
         "Página de P&D com os projetos de economia circular UVRO-SECA e BioFrass, aprovados pela FINEP",
         "Seção para municípios, com atendimento via licitação e a proposta de levar a Organoeste para novas cidades",
-        "Blog com artigos sobre compostagem industrial, coleta licenciada e adubo orgânico",
-        "Versões em português e espanhol, com alternância de idioma no topo do site"
+        "Blog com artigos sobre compostagem industrial, coleta licenciada e adubo orgânico"
       ],
       "caseResults": "O novo site apresenta com clareza a escala da Organoeste, os setores que atende e seus produtos. Em todo o site, cada caminho leva a uma conversa no WhatsApp, para que quem visita fale direto com a empresa.",
       "gallery": [],
@@ -336,7 +341,7 @@
     }
   ],
   "about": {
-    "whoWeAre": "A One Way Nepal é um estúdio que cria sites, chatbots, design gráfico e aplicativos para pequenas e médias empresas. Foi fundado por Matheus, brasileiro, e tem um jeito simples de trabalhar: você fala direto com ele, do primeiro papo ao lançamento.\n\nEntre nossos clientes está a Organoeste, empresa brasileira de fertilizantes orgânicos, que teve o site reconstruído por nós. O nome One Way quer dizer um só caminho, uma só direção. Nosso símbolo é uma bússola e nosso lema é \"Move Forward\".",
+    "whoWeAre": "A One Way Nepal é um estúdio que cria sites, chatbots, design gráfico e aplicativos para pequenas e médias empresas. Foi fundado por Matheus, brasileiro, e tem um jeito simples de trabalhar: você fala direto com ele, do primeiro papo ao lançamento.",
     "founderPhoto": "/images/site/founder-placeholder.jpg",
     "founderGreeting": "Olá, eu sou o Matheus",
     "founderRole": "",

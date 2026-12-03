@@ -7,6 +7,7 @@ import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import {
   localeFromPath,
   serviceEnSlug,
+  serviceLabel,
   t,
   whatsAppMessage,
   type Locale,
@@ -376,7 +377,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
                     onMouseEnter={() => setActiveService(i)}
                     onFocus={() => setActiveService(i)}
                   >
-                    <span className="site-services-row-name">{service.label}</span>
+                    <span className="site-services-row-name">{serviceLabel(locale, service)}</span>
                     <ArrowUpRight
                       className="site-services-row-arrow"
                       size={20}
@@ -481,7 +482,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
                         servicosHref
                       }
                     >
-                      {service.label}
+                      {serviceLabel(locale, service)}
                     </Link>
                   ))}
                 </div>

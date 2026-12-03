@@ -5,6 +5,7 @@ import type { SiteContent } from "@/lib/content";
 import {
   serviceEn,
   serviceEnSlug,
+  serviceLabel,
   serviceOneLiner,
   t,
   whatsAppMessage,
@@ -94,7 +95,7 @@ export default function ServicesOverview({
               <span className="ow-service-panel-wash" aria-hidden="true" />
               <span className="ow-service-panel-body">
                 <span className="ow-service-panel-rule" aria-hidden="true" />
-                <span className="ow-service-panel-title">{service.label}</span>
+                <span className="ow-service-panel-title">{serviceLabel(locale, service)}</span>
                 {summary && (
                   <span className="ow-service-panel-desc">{summary}</span>
                 )}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getContentStore } from "@/lib/db";
-import { serviceEnSlug, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
+import { serviceEnSlug, serviceLabel, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import { deriveServiceSlug } from "@/lib/sections";
 import {
@@ -119,7 +119,11 @@ export default async function Footer() {
       pathFor("service", "pt", { slug }) ??
       pathFor("servicos", locale) ??
       "/servicos";
-    return { id: String(s.id), label: String(s.label ?? ""), href };
+    return {
+      id: String(s.id),
+      label: serviceLabel(locale, { label: String(s.label ?? ""), slug }),
+      href,
+    };
   });
 
   const siteLinks: Array<{ href: string | null; label: string }> = [

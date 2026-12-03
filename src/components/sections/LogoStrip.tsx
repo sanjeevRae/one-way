@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { SiteContent, WorkItem } from "@/lib/content";
-import { t, type Locale } from "@/lib/i18n";
+import { t, tr, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 
 /** A work counts as a published case only when it carries case copy. */
@@ -103,6 +103,14 @@ export default function LogoStrip({
           {clients.map((client) => {
             const work = caseFor(client.caseSlug);
             const href = work ? caseHref(work) : null;
+            const workText = work
+              ? tr(
+                  locale,
+                  work.text,
+                  content.translations,
+                  `works.${(content.works ?? []).findIndex((w) => w.id === work.id)}.text`
+                )
+              : "";
             return (
               <article className="ow-featured-case" key={client.id}>
                 <div className="ow-featured-mark">
@@ -110,7 +118,7 @@ export default function LogoStrip({
                 </div>
                 {work && (
                   <div className="ow-featured-body">
-                    {work.text.trim() && <p>{work.text}</p>}
+                    {workText.trim() && <p>{workText}</p>}
                     {href && (
                       <Link href={href} className="ow-quiet-link">
                         {t(locale, "work.readCase")}

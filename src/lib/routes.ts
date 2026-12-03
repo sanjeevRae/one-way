@@ -5,8 +5,10 @@
  * generated from this table — never hand-written per page. Portuguese is
  * the default locale and stays UNPREFIXED; English lives under /en.
  *
- * A locale entry of `null` means "no page in that locale": blog posts and
- * case studies are PT-only, so they have no EN twin (twinPath → null).
+ * A locale entry of `null` means "no page in that locale": blog posts
+ * are PT-only, so they have no EN twin (twinPath → null). Case studies
+ * have an EN twin under the EN work index (/en/work/{slug}), rendered
+ * from the EN translations stored with the case.
  * Careers and the legal pages are single shared documents served at one
  * URL in both locales (the EN entry repeats the PT path).
  */
@@ -38,7 +40,7 @@ export const ROUTES: Record<RouteKey, RouteEntry> = {
   servicos: { pt: "/servicos", en: "/en/services" },
   service: { pt: "/servicos/{slug}", en: "/en/services/{slug}" },
   trabalhos: { pt: "/trabalhos", en: "/en/work" },
-  case: { pt: "/trabalhos/{slug}", en: null },
+  case: { pt: "/trabalhos/{slug}", en: "/en/work/{slug}" },
   sobre: { pt: "/sobre", en: "/en/about" },
   precos: { pt: "/precos", en: "/en/pricing" },
   blogs: { pt: "/blogs", en: "/en/blogs" },
@@ -97,8 +99,8 @@ const MATCH_ORDER: RouteKey[] = [
 
 /**
  * Given a pathname in one locale, returns the same page's URL in the
- * OTHER locale — or null when that page has no twin (PT-only blog posts
- * and case studies, unknown paths). Shared pages (careers, legal) return
+ * OTHER locale — or null when that page has no twin (PT-only blog
+ * posts, unknown paths). Shared pages (careers, legal) return
  * their own path, since both locales are served by the same URL.
  */
 export function twinPath(pathname: string): string | null {

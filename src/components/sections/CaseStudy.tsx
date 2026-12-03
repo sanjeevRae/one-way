@@ -1,0 +1,308 @@
+import Image from "next/image";
+import Link from "next/link";
+import CtaBand from "./CtaBand";
+import PageHead from "./PageHead";
+import JsonLd from "@/components/JsonLd";
+import { caseImage } from "@/lib/serviceImages";
+import type { SiteContent, WorkItem } from "@/lib/content";
+import { serviceEnSlug, serviceLabel, t, tr, type Locale } from "@/lib/i18n";
+import { pathFor } from "@/lib/routes";
+import { breadcrumbSchema } from "@/lib/seo";
+
+/**
+ * Returns the work with every case field read in the requested locale.
+ * EN copy lives in the site translations map under flat keys
+ * (`works.{i}.text`, `works.{i}.caseClient.{j}`, …) and tr() falls back
+ * to the PT base value when a translation is missing, so PT is a no-op.
+ */
+export function localizeWork(
+  content: SiteContent,
+  work: WorkItem,
+  locale: Locale
+): WorkItem {
+  if (locale === "pt") return work;
+  const idx = (content.works ?? []).findIndex((w) => w.id === work.id);
+  if (idx < 0) return work;
+  const translations = content.translations;
+  const field = (base: string, key: string) =>
+    tr(locale, base, translations, `works.${idx}.${key}`);
+  return {
+    ...work,
+    text: field(work.text, "text"),
+    caseProblem: field(work.caseProblem ?? "", "caseProblem"),
+    caseSolution: field(work.caseSolution ?? "", "caseSolution"),
+    caseClient: (work.caseClient ?? []).map((para, j) =>
+      field(para, `caseClient.${j}`)
+    ),
+    caseStats: (work.caseStats ?? []).map((stat, j) => ({
+      value: field(stat.value, `caseStats.${j}.value`),
+      label: field(stat.label, `caseStats.${j}.label`),
+    })),
+    caseStatsCaption: field(work.caseStatsCaption ?? "", "caseStatsCaption"),
+    caseDeliverables: (work.caseDeliverables ?? []).map((item, j) =>
+      field(item, `caseDeliverables.${j}`)
+    ),
+    caseResults: field(work.caseResults ?? "", "caseResults"),
+  };
+}
+
+/**
+ * Case study page body, shared by the PT page (/trabalhos/{slug}) and
+ * its EN twin (/en/work/{slug}). Design V3: a light PageHead carries
+ * the breadcrumb, title and summary; the facts run as ONE plain meta
+ * line between hairlines (client, sector — the work's tags, services
+ * used, the client's live site); then the lead photograph at 3:2 and
+ * the narrative in a single ≤68ch column. Expanded cases may add, after
+ * the challenge and solution: a client profile, a full-width photo
+ * break, a band with the client's OWN published operation figures
+ * (captioned as such, never presented as results of our work), a
+ * deliverables list and a qualitative result. Every extra section
+ * renders only when its fields are filled.
+ */
+export default function CaseStudy({
+  content,
+  work: rawWork,
+  locale,
+}: {
+  content: SiteContent;
+  work: WorkItem;
+  locale: Locale;
+}) {
+  const work = localizeWork(content, rawWork, locale);
+  const slug = work.slug ?? "";
+  const client = (content.clients ?? []).find((c) => c.caseSlug === slug);
+  const servicesUsed = (work.serviceSlugs ?? [])
+    .map((s) => (content.services ?? []).find((svc) => svc.slug === s))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const gallery = (work.gallery ?? []).filter((src) => src.trim() !== "");
+  const siteUrl = client?.url?.trim() ?? "";
+  const siteLabel = siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const leadPhoto = caseImage(slug, work.image);
+  const clientParas = (work.caseClient ?? []).filter((p) => p.trim() !== "");
+  const stats = (work.caseStats ?? []).filter(
+    (s) => s.value.trim() !== "" && s.label.trim() !== ""
+  );
+  const deliverables = (work.caseDeliverables ?? []).filter(
+    (d) => d.trim() !== ""
+  );
+  const breakImage = work.caseBreakImage?.trim() ?? "";
+
+  return (
+    <main className="ow-page ow-page--banner">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
+          {
+            name: t(locale, "nav.work"),
+            path: pathFor("trabalhos", locale) ?? "/trabalhos",
+          },
+          {
+            name: work.title,
+            path: pathFor("case", locale, { slug }) ?? `/trabalhos/${slug}`,
+          },
+        ])}
+      />
+      <PageHead
+        crumbs={[
+          { label: t(locale, "crumb.home"), href: pathFor("home", locale) ?? "/" },
+          {
+            label: t(locale, "nav.work"),
+            href: pathFor("trabalhos", locale) ?? "/trabalhos",
+          },
+          { label: work.title },
+        ]}
+        title={work.title}
+        intro={work.text.trim() || undefined}
+      />
+
+      <div className="ow-wrap ow-case">
+        <p className="ow-case-meta">
+          <span className="ow-case-meta-item">
+            <span className="ow-case-meta-label">{t(locale, "case.client")}</span>{" "}
+            {client?.name?.trim() || work.title}
+          </span>
+          {work.tags.length > 0 && (
+            <>
+              <span className="ow-case-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="ow-case-meta-item">
+                <span className="ow-case-meta-label">{t(locale, "case.sector")}</span>{" "}
+                {work.tags.join(" · ")}
+              </span>
+            </>
+          )}
+          {servicesUsed.length > 0 && (
+            <>
+              <span className="ow-case-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="ow-case-meta-item">
+                <span className="ow-case-meta-label">
+                  {t(locale, "case.servicesUsed")}
+                </span>{" "}
+                {servicesUsed.map((service, i) => {
+                  const href = pathFor("service", locale, {
+                    slug:
+                      locale === "en"
+                        ? serviceEnSlug(service.slug ?? "") ?? service.slug
+                        : service.slug,
+                  });
+                  return (
+                    <span key={service.id}>
+                      {i > 0 && ", "}
+                      {href ? (
+                        <Link href={href} className="ow-case-meta-link">
+                          {serviceLabel(locale, service)}
+                        </Link>
+                      ) : (
+                        serviceLabel(locale, service)
+                      )}
+                    </span>
+                  );
+                })}
+              </span>
+            </>
+          )}
+          {siteUrl && (
+            <>
+              <span className="ow-case-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="ow-case-meta-item">
+                <span className="ow-case-meta-label">{t(locale, "case.site")}</span>{" "}
+                <a
+                  href={siteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ow-case-meta-link"
+                >
+                  {siteLabel} ↗
+                </a>
+              </span>
+            </>
+          )}
+        </p>
+
+        {leadPhoto && (
+          <div className="ow-case-media">
+            <Image
+              src={leadPhoto}
+              alt={work.title}
+              width={1440}
+              height={960}
+              unoptimized
+              className="ph"
+            />
+          </div>
+        )}
+
+        <div className="ow-case-body">
+          {work.caseProblem?.trim() && (
+            <section className="ow-case-block" data-reveal>
+              <h2>{t(locale, "case.challenge")}</h2>
+              <p>{work.caseProblem}</p>
+            </section>
+          )}
+
+          {work.caseSolution?.trim() && (
+            <section className="ow-case-block" data-reveal>
+              <h2>{t(locale, "case.solution")}</h2>
+              <p>{work.caseSolution}</p>
+            </section>
+          )}
+
+          {clientParas.length > 0 && (
+            <section className="ow-case-block" data-reveal>
+              <h2>{t(locale, "case.clientSection")}</h2>
+              {clientParas.map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </section>
+          )}
+        </div>
+
+        {breakImage && (
+          <figure className="ow-case-break" data-reveal="fade">
+            <Image
+              src={breakImage}
+              alt={work.title}
+              width={1600}
+              height={686}
+              unoptimized
+              className="ph"
+            />
+          </figure>
+        )}
+
+        {stats.length > 0 && (
+          <section className="ow-case-stats" data-reveal="fade">
+            <h2>{t(locale, "case.numbers")}</h2>
+            <div className="ow-case-stats-grid">
+              {stats.map((stat, i) => (
+                <div className="ow-case-stat" key={i}>
+                  <p className="ow-case-stat-value">{stat.value}</p>
+                  <p className="ow-case-stat-label">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+            {work.caseStatsCaption?.trim() && (
+              <p className="ow-case-stats-caption">{work.caseStatsCaption}</p>
+            )}
+          </section>
+        )}
+
+        <div className="ow-case-body">
+          {deliverables.length > 0 && (
+            <section className="ow-case-block" data-reveal>
+              <h2>{t(locale, "case.deliverables")}</h2>
+              <ul className="ow-case-deliverables">
+                {deliverables.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {work.caseResults?.trim() && (
+            <section className="ow-case-block" data-reveal>
+              <h2>{t(locale, "case.results")}</h2>
+              <p>{work.caseResults}</p>
+              {siteUrl && (
+                <p className="ow-case-visit">
+                  {t(locale, "case.visitSite")}:{" "}
+                  <a
+                    href={siteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ow-case-meta-link"
+                  >
+                    {siteLabel} ↗
+                  </a>
+                </p>
+              )}
+            </section>
+          )}
+
+          {gallery.length > 0 && (
+            <div className="ow-case-gallery">
+              {gallery.map((src, i) => (
+                <Image
+                  key={`${src}-${i}`}
+                  src={src}
+                  alt={`${work.title} — ${i + 1}`}
+                  width={880}
+                  height={560}
+                  unoptimized
+                  className="ph"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <CtaBand content={content} locale={locale} routeKey="case" />
+    </main>
+  );
+}

@@ -17,7 +17,7 @@ import { workHasCase } from "./LogoStrip";
 import { caseImage, serviceImage } from "@/lib/serviceImages";
 import type { SiteContent } from "@/lib/content";
 import type { ProcessStep, ServiceItem } from "@/lib/sections";
-import { serviceEnSlug, t, whatsAppMessageFor, type Locale } from "@/lib/i18n";
+import { serviceEnSlug, serviceLabel, t, tr, whatsAppMessageFor, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema, serviceSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
@@ -93,6 +93,14 @@ export default function ServicePage({
     pathFor("service", locale, { slug: urlSlug }) ?? `/servicos/${slug}`;
   const photo = serviceImage(slug);
   const relatedMedia = related ? caseImage(related.slug, related.image) : undefined;
+  const relatedText = related
+    ? tr(
+        locale,
+        related.text,
+        content.translations,
+        `works.${(content.works ?? []).findIndex((w) => w.id === related.id)}.text`
+      )
+    : "";
 
   return (
     <main className="ow-page ow-page--banner">
@@ -100,7 +108,7 @@ export default function ServicePage({
         data={serviceSchema({
           name: display.pageTitle || service.label,
           description: display.summary,
-          serviceType: service.label,
+          serviceType: serviceLabel(locale, service),
           url: servicePath,
         })}
       />
@@ -111,7 +119,7 @@ export default function ServicePage({
             name: t(locale, "crumb.services"),
             path: pathFor("servicos", locale) ?? "/servicos",
           },
-          { name: service.label, path: servicePath },
+          { name: serviceLabel(locale, service), path: servicePath },
         ])}
       />
       <PageHead
@@ -121,7 +129,7 @@ export default function ServicePage({
             label: t(locale, "crumb.services"),
             href: pathFor("servicos", locale) ?? "/servicos",
           },
-          { label: service.label },
+          { label: serviceLabel(locale, service) },
         ]}
         title={display.pageTitle || service.label}
         intro={display.summary || undefined}
@@ -208,7 +216,7 @@ export default function ServicePage({
               )}
               <div className="ow-related-body">
                 <h3>{related.title}</h3>
-                {related.text.trim() && <p>{related.text}</p>}
+                {relatedText.trim() && <p>{relatedText}</p>}
                 <Link href={relatedHref} className="ow-quiet-link">
                   {t(locale, "work.readCase")}
                 </Link>

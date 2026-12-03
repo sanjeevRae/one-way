@@ -8129,6 +8129,9 @@ html {
   height: auto;
   aspect-ratio: 21 / 9;
   object-fit: cover;
+  /* The 21:9 crop of the break photo favours the lower half, where
+     the subject (the client's trucks) sits, so nothing is cut off. */
+  object-position: center 58%;
 }
 
 .ow-case-stats {
@@ -9926,6 +9929,12 @@ mark.hl {
   line-height: 1.6;
   color: var(--color-muted-ink);
   margin: 0 0 20px;
+}
+
+/* FAQ heading runs one step smaller than the shared section-head
+   size (clamp(32px, 4vw, 44px)) — FAQ-scoped only, per owner. */
+.ow-faq .ow-section-head h2 {
+  font-size: clamp(25px, 3.1vw, 34px);
 }
 
 @media (max-width: 979px) {

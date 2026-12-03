@@ -5,15 +5,15 @@ import PageHead from "./PageHead";
 import { workHasCase } from "./LogoStrip";
 import { caseImage } from "@/lib/serviceImages";
 import type { SiteContent } from "@/lib/content";
-import { t, type Locale } from "@/lib/i18n";
+import { t, tr, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 
 /**
  * /trabalhos index, shared by PT and the EN twin. Sparse layout rules:
  * 1 work = full-width feature, 2 = two-up, 3+ = grid. A card links to
  * its case only when the work carries case content; otherwise it is a
- * plain card. Case pages are PT-only, so on EN the cards link to the
- * Portuguese case and a note says so.
+ * plain card. Cards link to the case in the page's own locale and the
+ * card text is read through the translations map on EN.
  */
 export default function WorkIndex({
   content,
@@ -34,14 +34,18 @@ export default function WorkIndex({
         intro={t(locale, "work.intro")}
       />
       <div className="ow-wrap">
-        {locale === "en" && <p className="ow-en-note">{t(locale, "work.enNote")}</p>}
-
         {works.length > 0 && (
           <div className={`ow-work-grid ${layout}`} data-reveal-group>
-            {works.map((work) => {
+            {works.map((work, i) => {
               const href = workHasCase(work)
-                ? pathFor("case", "pt", { slug: work.slug })
+                ? pathFor("case", locale, { slug: work.slug })
                 : null;
+              const text = tr(
+                locale,
+                work.text,
+                content.translations,
+                `works.${i}.text`
+              );
               const media = caseImage(work.slug, work.image);
               const card = (
                 <>
@@ -66,7 +70,7 @@ export default function WorkIndex({
                       </p>
                     )}
                     <h2>{work.title}</h2>
-                    {work.text.trim() && <p>{work.text}</p>}
+                    {text.trim() && <p>{text}</p>}
                     {href && (
                       <span className="ow-quiet-link">
                         {t(locale, "work.readCase")}

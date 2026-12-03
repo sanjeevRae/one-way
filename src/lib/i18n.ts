@@ -94,7 +94,6 @@ export type UiKey =
   | "work.heading"
   | "work.intro"
   | "work.readCase"
-  | "work.enNote"
   | "case.challenge"
   | "case.solution"
   | "case.results"
@@ -238,10 +237,6 @@ const UI: Record<UiKey, Record<Locale, string>> = {
     en: "Projects we created with companies that trusted us.",
   },
   "work.readCase": { pt: "Ver o caso →", en: "Read the case study →" },
-  "work.enNote": {
-    pt: "",
-    en: "Our case studies are published in Portuguese — the links below open the original pages.",
-  },
   "case.challenge": { pt: "O desafio", en: "The challenge" },
   "case.solution": { pt: "A solução", en: "The solution" },
   "case.results": { pt: "O resultado", en: "The result" },
@@ -466,6 +461,9 @@ export function serviceOneLiner(
  * 404s). Keep in sync with the seeded PT copy in content.json.
  */
 export interface ServiceEnCopy {
+  /** Short EN display label ("Graphic Design"), used wherever the
+   *  CMS (PT) label would otherwise show on an English page. */
+  label: string;
   pageTitle: string;
   summary: string;
   includes: string[];
@@ -474,6 +472,7 @@ export interface ServiceEnCopy {
 
 export const SERVICE_EN: Record<string, ServiceEnCopy> = {
   websites: {
+    label: "Websites",
     pageTitle: "Websites that turn visits into customers",
     summary: "Fast, professional websites that turn visits into quote requests.",
     includes: [
@@ -503,6 +502,7 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
     ],
   },
   chatbots: {
+    label: "Chatbots",
     pageTitle: "Chatbots that answer 24 hours a day",
     summary:
       "Automatic support on your website and WhatsApp, 24 hours a day, so you never miss a customer.",
@@ -533,6 +533,7 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
     ],
   },
   "design-grafico": {
+    label: "Graphic Design",
     pageTitle: "Graphic Design",
     summary:
       "Visual identity, logos and materials that make your business look as professional as it is.",
@@ -551,6 +552,7 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
     ],
   },
   apps: {
+    label: "Apps",
     pageTitle: "Mobile Apps",
     summary:
       "Android and iOS apps for your business to sell, serve customers and organise day-to-day work.",
@@ -573,6 +575,22 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
 /** EN page copy for a service slug, or undefined when it has no EN twin. */
 export function serviceEn(slug: string): ServiceEnCopy | undefined {
   return SERVICE_EN[slug];
+}
+
+/**
+ * Display label for a service in a locale: the EN label from
+ * SERVICE_EN on English pages (so "Design Gráfico" never leaks into
+ * EN chrome), the CMS label otherwise — and for services with no EN
+ * copy at all.
+ */
+export function serviceLabel(
+  locale: Locale,
+  service: { label: string; slug?: string }
+): string {
+  if (locale === "en" && service.slug) {
+    return SERVICE_EN[service.slug]?.label ?? service.label;
+  }
+  return service.label;
 }
 
 /* ------------------------------------------------------------------ */

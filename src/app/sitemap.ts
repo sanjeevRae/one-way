@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 /**
  * Every public URL, generated from the route table: static routes in
  * both locales where a twin exists, one entry per service (EN only for
- * the core slugs that have an EN page), per case study (PT-only) and
- * per blog post.
+ * the core slugs that have an EN page), per case study (both locales)
+ * and per blog post.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const content = await getContentStore();
@@ -62,6 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const work of content.works ?? []) {
     if (!work.slug) continue;
     add(pathFor("case", "pt", { slug: work.slug }), { priority: 0.7 });
+    add(pathFor("case", "en", { slug: work.slug }), { priority: 0.7 });
   }
 
   for (const blog of content.blogs ?? []) {

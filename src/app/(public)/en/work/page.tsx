@@ -5,8 +5,8 @@ import SetLang from "@/components/SetLang";
 import { t } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 
-// EN work index: EN chrome, the same cases. Case studies themselves
-// are PT-only, so the cards link to the Portuguese case pages.
+// EN work index: EN chrome, the same cases. Case studies have EN
+// twins under /en/work/{slug}, so the cards link to the English cases.
 export const dynamic = "force-dynamic";
 
 export function generateMetadata(): Metadata {

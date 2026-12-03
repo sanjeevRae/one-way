@@ -74,7 +74,7 @@ export interface PageMetaOptions {
 /**
  * Builds the Metadata for one public page: self-referencing canonical,
  * hreflang alternates for every locale the route table gives the page
- * (PT-only pages — cases, blog posts — reference only themselves), and
+ * (PT-only pages — blog posts — reference only themselves), and
  * a complete OpenGraph block in the page's locale.
  */
 export function pageMetadata(options: PageMetaOptions): Metadata {
