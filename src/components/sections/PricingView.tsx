@@ -83,7 +83,7 @@ export default async function PricingView({ locale }: { locale: Locale }) {
           ctaLabel={t(locale, "cta.contact")}
         />
 
-        <section className="pricing-note">
+        <section className="pricing-note" data-reveal>
           <h2>{pricingNoteHeading}</h2>
           <p>{pricingNoteText}</p>
           <p>

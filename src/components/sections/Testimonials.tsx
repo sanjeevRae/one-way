@@ -21,8 +21,12 @@ export default function Testimonials({
 
   const [lead, ...rest] = testimonials;
 
-  const renderItem = (item: (typeof testimonials)[number]) => (
-    <figure className="ow-testimonial" key={item.id}>
+  const renderItem = (item: (typeof testimonials)[number], reveal = false) => (
+    <figure
+      className="ow-testimonial"
+      key={item.id}
+      {...(reveal ? { "data-reveal": true } : {})}
+    >
       <span className="ow-testimonial-mark" aria-hidden="true">
         &ldquo;
       </span>
@@ -58,9 +62,11 @@ export default function Testimonials({
           <h2>{t(locale, "testimonials.heading")}</h2>
         </div>
         <div className="ow-testimonial-layout">
-          <div className="ow-testimonial-lead">{renderItem(lead)}</div>
+          <div className="ow-testimonial-lead" data-reveal>{renderItem(lead)}</div>
           {rest.length > 0 && (
-            <div className="ow-testimonial-side">{rest.map(renderItem)}</div>
+            <div className="ow-testimonial-side" data-reveal-group>
+              {rest.map((item) => renderItem(item, true))}
+            </div>
           )}
         </div>
       </div>

@@ -21,11 +21,12 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
   }, []);
 
   return (
-    <div className="faq-list">
+    <div className="faq-list" data-reveal-group>
       {faqs.map((faq, index) => (
         <article
           className={open === index ? "faq-item open" : "faq-item"}
           key={faq.id || faq.question}
+          data-reveal
         >
           <button
             type="button"

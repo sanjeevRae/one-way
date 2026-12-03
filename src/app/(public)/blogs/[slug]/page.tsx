@@ -53,7 +53,7 @@ export default async function BlogDetailPage({ params }: BlogDetailProps) {
         {blog.excerpt && <p className="article-excerpt">{blog.excerpt}</p>}
         {blog.image && (
           <div className="article-image">
-            <img src={blog.image} alt={blog.title} loading="lazy" />
+            <img src={blog.image} alt={blog.title} loading="lazy" decoding="async" />
           </div>
         )}
         <div className="article-with-toc">

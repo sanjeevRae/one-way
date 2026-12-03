@@ -141,7 +141,7 @@ export default function ServicePage({
 
       {slug === "chatbots" && (
         <section className="ow-chatbots-visual">
-          <div className="ow-wrap ow-chatbots-grid">
+          <div className="ow-wrap ow-chatbots-grid" data-reveal>
             <ChatMock locale={locale} />
             <div className="ow-chatbots-side">
               <h2>{t(locale, "service.channels")}</h2>
@@ -161,7 +161,7 @@ export default function ServicePage({
 
       <div className="ow-wrap">
         {display.includes.length > 0 && (
-          <section className="ow-includes">
+          <section className="ow-includes" data-reveal>
             <h2>{t(locale, "service.includes")}</h2>
             <ul>
               {display.includes.map((item) => (
@@ -175,10 +175,10 @@ export default function ServicePage({
 
         {steps.length > 0 && (
           <section className="ow-service-process">
-            <h2>{t(locale, "service.process")}</h2>
-            <ol className="ow-process-list">
+            <h2 data-reveal>{t(locale, "service.process")}</h2>
+            <ol className="ow-process-list" data-reveal-group>
               {steps.map((step, i) => (
-                <li className="ow-process-step" key={`${step.title}-${i}`}>
+                <li className="ow-process-step" key={`${step.title}-${i}`} data-reveal>
                   <span className="ow-process-num" aria-hidden="true">
                     {String(i + 1).padStart(2, "0")}
                   </span>
@@ -193,7 +193,7 @@ export default function ServicePage({
         {related && relatedHref && (
           <section className="ow-related-case">
             <p className="ow-kicker">{t(locale, "service.relatedCase")}</p>
-            <article className="ow-related-row">
+            <article className="ow-related-row" data-reveal>
               {relatedMedia && (
                 <div className="ow-related-media">
                   <Image

@@ -57,7 +57,7 @@ export default function AboutSections({
 
       <section className="ow-about-photo">
         <div className="ow-wrap">
-          <figure className="ow-about-figure">
+          <figure className="ow-about-figure" data-reveal>
             <Image
               src="/images/site/about-kathmandu.jpg"
               alt={t(locale, "sobre.photoAlt")}
@@ -89,7 +89,7 @@ export default function AboutSections({
                 unoptimized
               />
             </div>
-            <div className="ow-founder-copy">
+            <div className="ow-founder-copy" data-reveal>
               <h2>{renderAccents(fGreeting)}</h2>
               {fRole.trim() && (
                 <p className="ow-founder-role">{fRole}</p>
@@ -117,12 +117,12 @@ export default function AboutSections({
       {values.length > 0 && (
         <section className="ow-values">
           <div className="ow-wrap">
-            <div className="ow-section-head">
+            <div className="ow-section-head" data-reveal>
               <h2>{t(locale, "sobre.valuesHeading")}</h2>
             </div>
-            <div className="ow-values-rows">
+            <div className="ow-values-rows" data-reveal-group>
               {values.map((value, i) => (
-                <article className="ow-value-row" key={value.title}>
+                <article className="ow-value-row" key={value.title} data-reveal>
                   <span className="ow-value-index" aria-hidden="true">
                     {String(i + 1).padStart(2, "0")}
                   </span>

@@ -46,43 +46,10 @@ main {
   overflow: hidden;
 }
 
-[data-reveal] {
-  opacity: 0;
-  transform: translate3d(0, 34px, 0);
-  transition:
-    opacity 1000ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    transform 1000ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
-}
-
-[data-reveal="left"] {
-  transform: translate3d(-42px, 18px, 0);
-}
-
-[data-reveal="right"] {
-  transform: translate3d(42px, 18px, 0);
-}
-
-[data-reveal="zoom"] {
-  transform: translate3d(0, 22px, 0) scale(0.96);
-}
-
-[data-reveal="soft"] {
-  transform: translate3d(0, 18px, 0);
-}
-
-[data-reveal].is-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
-.hero[data-reveal] {
-  transform: translate3d(0, 18px, 0) scale(0.988);
-}
-
-.hero[data-reveal].is-visible {
-  transform: translate3d(0, 0, 0) scale(1);
-}
+/* Scroll reveal lives in the V4.1 block near the end of this file
+   (guarded by .reveal-ready so no-JS visitors see everything). The
+   pre-V4 unconditional [data-reveal] rules that used to sit here
+   were removed: they hid content even with JS disabled. */
 
 a,
 button {
@@ -94,20 +61,6 @@ button {
     transform 180ms ease,
     box-shadow 180ms ease;
 }
-
-.service-grid article:nth-child(1) { --reveal-delay: 40ms; }
-.service-grid article:nth-child(2) { --reveal-delay: 90ms; }
-.service-grid article:nth-child(3) { --reveal-delay: 140ms; }
-.service-grid article:nth-child(4) { --reveal-delay: 190ms; }
-.service-grid article:nth-child(5) { --reveal-delay: 240ms; }
-.service-grid article:nth-child(6) { --reveal-delay: 290ms; }
-.service-grid article:nth-child(7) { --reveal-delay: 340ms; }
-.service-grid article:nth-child(8) { --reveal-delay: 390ms; }
-
-.stats > div:nth-child(1) { --reveal-delay: 80ms; }
-.stats > div:nth-child(2) { --reveal-delay: 140ms; }
-.stats > div:nth-child(3) { --reveal-delay: 200ms; }
-.stats > div:nth-child(4) { --reveal-delay: 260ms; }
 
 .hero {
   position: relative;
@@ -9414,11 +9367,11 @@ mark.hl {
   background:
     linear-gradient(
       100deg,
-      rgba(4, 51, 46, 0.88) 0%,
-      rgba(7, 91, 82, 0.62) 45%,
-      rgba(7, 91, 82, 0.28) 100%
+      rgba(4, 51, 46, 0.52) 0%,
+      rgba(7, 91, 82, 0.3) 45%,
+      rgba(7, 91, 82, 0.1) 100%
     ),
-    linear-gradient(0deg, var(--teal-dark) 0%, rgba(7, 91, 82, 0) 38%);
+    linear-gradient(0deg, rgba(4, 51, 46, 0.45) 0%, rgba(7, 91, 82, 0) 36%);
 }
 
 .ow-cta-inner {
@@ -9559,15 +9512,37 @@ mark.hl {
 
 .reveal-ready [data-reveal] {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(20px);
   transition:
-    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity 650ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .reveal-ready [data-reveal].is-revealed {
   opacity: 1;
   transform: none;
+}
+
+/* Group stagger: children of a [data-reveal-group] container step in
+   ~90ms apart, capped at 540ms so long lists stay snappy. Only the
+   reveal transition is delayed; the hidden state changes no layout. */
+.reveal-ready [data-reveal-group] > [data-reveal]:nth-child(2) {
+  transition-delay: 90ms;
+}
+.reveal-ready [data-reveal-group] > [data-reveal]:nth-child(3) {
+  transition-delay: 180ms;
+}
+.reveal-ready [data-reveal-group] > [data-reveal]:nth-child(4) {
+  transition-delay: 270ms;
+}
+.reveal-ready [data-reveal-group] > [data-reveal]:nth-child(5) {
+  transition-delay: 360ms;
+}
+.reveal-ready [data-reveal-group] > [data-reveal]:nth-child(6) {
+  transition-delay: 450ms;
+}
+.reveal-ready [data-reveal-group] > [data-reveal]:nth-child(n + 7) {
+  transition-delay: 540ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

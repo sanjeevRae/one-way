@@ -34,8 +34,8 @@ export default function FaqTeaser({
 
   return (
     <section className="ow-faq">
-      <div className="ow-wrap ow-faq-layout" data-reveal>
-        <div className="ow-faq-intro">
+      <div className="ow-wrap ow-faq-layout">
+        <div className="ow-faq-intro" data-reveal>
           <div className="ow-section-head">
             <p className="ow-kicker">{t(locale, "faq.kicker")}</p>
             <h2>{t(locale, "faq.heading")}</h2>

@@ -278,8 +278,8 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
               mark never jumps size. (The CMS `logo` prop is not
               rendered here.) */}
           <span className="site-brand-mark" aria-hidden="true">
-            <img className="site-brand-mark-white" src="/logo-transparent.png" alt="" />
-            <img className="site-brand-mark-teal" src="/logo-compass-teal.png" alt="" />
+            <img className="site-brand-mark-white" src="/logo-transparent.png" alt="" decoding="async" />
+            <img className="site-brand-mark-teal" src="/logo-compass-teal.png" alt="" decoding="async" />
           </span>
           <span>One Way Nepal</span>
         </Link>
@@ -356,6 +356,8 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
                   key={service.id}
                   src={photoOf(service.slug)}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className={i === activeIndex ? "is-active" : ""}
                 />
               ))}
@@ -397,6 +399,8 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
                   key={src}
                   src={src}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className={i === activeSlide ? "is-active" : ""}
                 />
               ))}

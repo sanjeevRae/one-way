@@ -137,15 +137,20 @@ export function renderRich(content: string): { toc: TocEntry[]; html: string } {
     if (img) {
       flush();
       blocks.push(
-        `<figure><img src="${img[2]}" alt="${img[1]}" loading="lazy" /></figure>`
+        `<figure><img src="${img[2]}" alt="${img[1]}" loading="lazy" decoding="async" /></figure>`
       );
       continue;
     }
 
-    // Raw HTML image
+    // Raw HTML image — CMS-authored tags pass through, but pick up
+    // lazy loading when the author did not set it themselves.
     if (/^<img\s/i.test(t)) {
       flush();
-      blocks.push(t);
+      blocks.push(
+        /loading=/i.test(t)
+          ? t
+          : t.replace(/<img\s/i, '<img loading="lazy" decoding="async" ')
+      );
       continue;
     }
 

@@ -37,7 +37,7 @@ export default function WorkIndex({
         {locale === "en" && <p className="ow-en-note">{t(locale, "work.enNote")}</p>}
 
         {works.length > 0 && (
-          <div className={`ow-work-grid ${layout}`}>
+          <div className={`ow-work-grid ${layout}`} data-reveal-group>
             {works.map((work) => {
               const href = workHasCase(work)
                 ? pathFor("case", "pt", { slug: work.slug })
@@ -76,11 +76,11 @@ export default function WorkIndex({
                 </>
               );
               return href ? (
-                <Link key={work.id} href={href} className="ow-work-card is-linked">
+                <Link key={work.id} href={href} className="ow-work-card is-linked" data-reveal>
                   {card}
                 </Link>
               ) : (
-                <article key={work.id} className="ow-work-card">
+                <article key={work.id} className="ow-work-card" data-reveal>
                   {card}
                 </article>
               );

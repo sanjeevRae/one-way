@@ -45,7 +45,7 @@ export default function Hero({
         <span className="ow-hero-wash" />
       </div>
       <div className="ow-wrap ow-hero-inner">
-        <div className="ow-hero-copy" data-reveal>
+        <div className="ow-hero-copy">
           {kicker.trim() && <p className="ow-kicker ow-hero-eyebrow">{kicker}</p>}
           {heading.trim() && <h1 className="ow-hero-title">{renderAccents(heading)}</h1>}
           {outcome.trim() && <p className="ow-hero-outcome">{outcome}</p>}

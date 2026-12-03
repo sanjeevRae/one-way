@@ -40,7 +40,7 @@ export default function HomeProcess({
           <p className="ow-kicker">{t(locale, "process.kicker")}</p>
           <h2>{t(locale, "process.heading")}</h2>
         </div>
-        <ol className="ow-process-rows">
+        <ol className="ow-process-rows" data-reveal-group>
           {steps.map((step, i) => (
             <li className="ow-process-row" key={`${step.title}-${i}`} data-reveal>
               <div className="ow-process-text">

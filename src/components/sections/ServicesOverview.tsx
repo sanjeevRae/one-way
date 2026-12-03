@@ -75,8 +75,8 @@ export default function ServicesOverview({
           )}
         </div>
       </div>
-      <div className="ow-services-strip">
-        {services.map((service, i) => {
+      <div className="ow-services-strip" data-reveal-group>
+        {services.map((service) => {
           const href = hrefFor(service.slug ?? "");
           const summary = summaryFor(service);
           const image = serviceImage(service.slug);
@@ -109,7 +109,6 @@ export default function ServicesOverview({
           );
           const revealProps = {
             "data-reveal": true,
-            style: { transitionDelay: `${i * 90}ms` },
           } as const;
           return href ? (
             <Link className="ow-service-panel" key={service.id} href={href} {...revealProps}>

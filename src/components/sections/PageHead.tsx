@@ -31,7 +31,7 @@ export default function PageHead({
 }) {
   return (
     <header className="ow-head">
-      <div className={`ow-wrap ow-head-inner${media ? " has-media" : ""}`}>
+      <div className={`ow-wrap ow-head-inner${media ? " has-media" : ""}`} data-reveal>
         <div className="ow-head-copy">
           {crumbs && crumbs.length > 0 && (
             <nav className="ow-head-crumb" aria-label="Breadcrumb">
