@@ -53,6 +53,8 @@ export interface AboutContent {
   founderGreeting: string;
   founderRole: string;
   founderHelp: string;
+  /** Optional phrase inside founderHelp that gets the gold hand-drawn underline. */
+  founderHighlight: string;
   founderBridge: string;
   founderStory: string;
   nameTitle: string;
@@ -65,6 +67,7 @@ export const EMPTY_ABOUT: AboutContent = {
   founderGreeting: "",
   founderRole: "",
   founderHelp: "",
+  founderHighlight: "",
   founderBridge: "",
   founderStory: "",
   nameTitle: "",
@@ -252,6 +255,7 @@ export function normalizeAbout(value: unknown): AboutContent {
     founderGreeting: str(a.founderGreeting),
     founderRole: str(a.founderRole),
     founderHelp: str(a.founderHelp),
+    founderHighlight: str(a.founderHighlight),
     founderBridge: str(a.founderBridge),
     founderStory: str(a.founderStory),
     nameTitle: str(a.nameTitle),

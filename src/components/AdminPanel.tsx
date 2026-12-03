@@ -39,6 +39,7 @@ const EMPTY_ABOUT: AboutContent = {
   founderGreeting: "",
   founderRole: "",
   founderHelp: "",
+  founderHighlight: "",
   founderBridge: "",
   founderStory: "",
   nameTitle: "",
@@ -370,6 +371,7 @@ export default function AdminPanel() {
                 founderGreeting: String(clean.about.founderGreeting ?? ""),
                 founderRole: String(clean.about.founderRole ?? ""),
                 founderHelp: String(clean.about.founderHelp ?? ""),
+                founderHighlight: String(clean.about.founderHighlight ?? ""),
                 founderBridge: String(clean.about.founderBridge ?? ""),
                 founderStory: String(clean.about.founderStory ?? ""),
                 nameTitle: String(clean.about.nameTitle ?? ""),
@@ -1027,6 +1029,7 @@ export default function AdminPanel() {
         founderGreeting: aboutDraft.founderGreeting.trim(),
         founderRole: aboutDraft.founderRole.trim(),
         founderHelp: aboutDraft.founderHelp.trim(),
+        founderHighlight: aboutDraft.founderHighlight.trim(),
         founderBridge: aboutDraft.founderBridge.trim(),
         founderStory: aboutDraft.founderStory.trim(),
         nameTitle: aboutDraft.nameTitle.trim(),
@@ -2939,6 +2942,18 @@ export default function AdminPanel() {
               onChange={(e) => setAboutDraft({ ...aboutDraft, founderHelp: e.target.value })}
               placeholder="Ajudo pequenas e médias empresas a…"
             />
+          </div>
+          <div className="admin-field">
+            <label>Highlight phrase (optional — gold underline in the “I help…” line)</label>
+            <input
+              className="admin-input"
+              value={aboutDraft.founderHighlight}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, founderHighlight: e.target.value })}
+              placeholder="Exact words from the line above, e.g. transformar visitantes em clientes"
+            />
+            <p className="admin-hint">
+              Leave empty for no underline. The phrase must match the “I help…” text word for word.
+            </p>
           </div>
           <div className="admin-field">
             <label>Founder bridge line (leads to the About page)</label>

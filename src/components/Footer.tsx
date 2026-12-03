@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Mail, MapPin, Phone } from "lucide-react";
+import CompassRose from "@/components/visual/CompassRose";
 import { getContentStore } from "@/lib/db";
 import { serviceEnSlug, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
@@ -88,7 +89,7 @@ export default async function Footer() {
       <div className="site-footer-grid">
         <div className="site-footer-brand">
           <Link href={pathFor("home", locale) ?? "/"} className="site-footer-logo">
-            <Image src="/icon.png" alt="One Way Nepal" width={40} height={40} />
+            <CompassRose size={40} needle="#D9A93B" className="site-footer-compass" />
             <span>One Way Nepal</span>
           </Link>
           <div className="site-footer-contact">

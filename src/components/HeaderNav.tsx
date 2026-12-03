@@ -70,6 +70,7 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
   const otherLocale: Locale = locale === "pt" ? "en" : "pt";
 
   const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelPinned, setPanelPinned] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -91,11 +92,15 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
   }, []);
 
   /* Smart-sticky: hide on scroll down, show on scroll up — never while
-   * the panel/drawer is open or focus is inside the header. */
+   * the panel/drawer is open or focus is inside the header. Also tracks
+   * the >80px scroll point that ends the home hero's transparent
+   * over-photo header state (V4). */
   useEffect(() => {
     lastScrollY.current = window.scrollY;
+    setScrolled(window.scrollY > 80);
     const onScroll = () => {
       const y = window.scrollY;
+      setScrolled(y > 80);
       const focusInside =
         headerRef.current?.contains(document.activeElement) ?? false;
       if (panelOpen || drawerOpen || focusInside) {
@@ -235,10 +240,15 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
     </div>
   );
 
+  /* Over the home hero (V4) the header is transparent with white type
+   * and no pill — exactly one pill is ever visible, the hero's own. */
+  const isHome = pathname === "/" || pathname === "/en" || pathname === "/en/";
+  const overHero = isHome && !scrolled && !panelOpen && !drawerOpen;
+
   return (
     <header
       ref={headerRef}
-      className={`site-header${hidden ? " is-hidden" : ""}`}
+      className={`site-header${hidden ? " is-hidden" : ""}${isHome ? " is-home" : ""}${overHero ? " is-over-hero" : ""}`}
     >
       <div className="site-header-bar">
         <Link href={pathFor("home", locale) ?? "/"} className="site-brand">

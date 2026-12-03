@@ -216,7 +216,7 @@ export async function getContentStore(): Promise<SiteContent> {
     );
 
     const [settingRows] = await pool.query(
-      "SELECT `key`, `value` FROM site_settings WHERE `key` IN ('hero_logo', 'hero_image', 'hero_kicker', 'hero_heading', 'hero_outcome', 'i18n_en', 'about_founder_photo', 'about_founder_greeting', 'about_founder_role', 'about_founder_help', 'about_founder_bridge', 'about_founder_story', 'about_name_title', 'about_name_text', 'about_values', 'intro_kicker', 'intro_heading', 'services_kicker', 'services_heading', 'services_more', 'work_heading', 'work_subtext', 'pricing_hero', 'pricing_note_heading', 'pricing_note_text', 'pricing_note_contact', 'contact_address', 'contact_phone', 'contact_email', 'social_facebook', 'social_instagram', 'social_tiktok', 'visible_intro', 'visible_services', 'visible_work', 'visible_process', 'visible_testimonials', 'visible_faqs', 'visible_facebook', 'visible_instagram', 'visible_tiktok')"
+      "SELECT `key`, `value` FROM site_settings WHERE `key` IN ('hero_logo', 'hero_image', 'hero_kicker', 'hero_heading', 'hero_outcome', 'i18n_en', 'about_founder_photo', 'about_founder_greeting', 'about_founder_role', 'about_founder_help', 'about_founder_highlight', 'about_founder_bridge', 'about_founder_story', 'about_name_title', 'about_name_text', 'about_values', 'intro_kicker', 'intro_heading', 'services_kicker', 'services_heading', 'services_more', 'work_heading', 'work_subtext', 'pricing_hero', 'pricing_note_heading', 'pricing_note_text', 'pricing_note_contact', 'contact_address', 'contact_phone', 'contact_email', 'social_facebook', 'social_instagram', 'social_tiktok', 'visible_intro', 'visible_services', 'visible_work', 'visible_process', 'visible_testimonials', 'visible_faqs', 'visible_facebook', 'visible_instagram', 'visible_tiktok')"
     );
 
     const [introStatRows] = await pool.query(
@@ -343,6 +343,7 @@ export async function getContentStore(): Promise<SiteContent> {
       founderGreeting: settingMap.get("about_founder_greeting") ?? "",
       founderRole: settingMap.get("about_founder_role") ?? "",
       founderHelp: settingMap.get("about_founder_help") ?? "",
+      founderHighlight: settingMap.get("about_founder_highlight") ?? "",
       founderBridge: settingMap.get("about_founder_bridge") ?? "",
       founderStory: settingMap.get("about_founder_story") ?? "",
       nameTitle: settingMap.get("about_name_title") ?? "",
@@ -732,6 +733,7 @@ export async function saveContentStore(
       ["about_founder_greeting", content.about?.founderGreeting || ""],
       ["about_founder_role", content.about?.founderRole || ""],
       ["about_founder_help", content.about?.founderHelp || ""],
+      ["about_founder_highlight", content.about?.founderHighlight || ""],
       ["about_founder_bridge", content.about?.founderBridge || ""],
       ["about_founder_story", content.about?.founderStory || ""],
       ["about_name_title", content.about?.nameTitle || ""],

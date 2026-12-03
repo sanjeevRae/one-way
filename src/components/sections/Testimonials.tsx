@@ -19,6 +19,37 @@ export default function Testimonials({
   );
   if (testimonials.length === 0) return null;
 
+  const [lead, ...rest] = testimonials;
+
+  const renderItem = (item: (typeof testimonials)[number]) => (
+    <figure className="ow-testimonial" key={item.id}>
+      <span className="ow-testimonial-mark" aria-hidden="true">
+        &ldquo;
+      </span>
+      <blockquote>{item.quote}</blockquote>
+      <figcaption>
+        {item.image && (
+          <Image
+            src={item.image}
+            alt={item.name}
+            width={52}
+            height={52}
+            unoptimized
+            className="ow-testimonial-photo"
+          />
+        )}
+        <span>
+          <strong>{item.name}</strong>
+          <small>
+            {[item.role, item.company]
+              .filter((part) => part && part.trim() !== "")
+              .join(" · ")}
+          </small>
+        </span>
+      </figcaption>
+    </figure>
+  );
+
   return (
     <section className="ow-testimonials">
       <div className="ow-wrap">
@@ -26,32 +57,11 @@ export default function Testimonials({
           <p className="ow-kicker">{t(locale, "testimonials.kicker")}</p>
           <h2>{t(locale, "testimonials.heading")}</h2>
         </div>
-        <div className="ow-testimonial-list">
-          {testimonials.map((item) => (
-            <figure className="ow-testimonial" key={item.id}>
-              <blockquote>{item.quote}</blockquote>
-              <figcaption>
-                {item.image && (
-                  <Image
-                    src={item.image}
-                    alt={item.name}
-                    width={52}
-                    height={52}
-                    unoptimized
-                    className="ow-testimonial-photo"
-                  />
-                )}
-                <span>
-                  <strong>{item.name}</strong>
-                  <small>
-                    {[item.role, item.company]
-                      .filter((part) => part && part.trim() !== "")
-                      .join(" · ")}
-                  </small>
-                </span>
-              </figcaption>
-            </figure>
-          ))}
+        <div className="ow-testimonial-layout">
+          <div className="ow-testimonial-lead">{renderItem(lead)}</div>
+          {rest.length > 0 && (
+            <div className="ow-testimonial-side">{rest.map(renderItem)}</div>
+          )}
         </div>
       </div>
     </section>

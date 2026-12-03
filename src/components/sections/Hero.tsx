@@ -1,18 +1,19 @@
 import Image from "next/image";
-import Link from "next/link";
+import CompassRose from "@/components/visual/CompassRose";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, whatsAppMessage, type Locale } from "@/lib/i18n";
-import { pathFor } from "@/lib/routes";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
- * Homepage hero, V3 (Selah direction): white canvas, a grey small-caps
- * kicker, the H1 in ink with italic accent words in the SAME ink
- * colour, one outcome line, the teal-pill WhatsApp CTA and a quiet ink
- * link — then a full-width photograph (16:8) with a small grey caption.
- * Copy comes from the CMS hero fields; EN reads the translations map.
+ * Homepage hero, V4 (premium photo direction): a full-bleed studio
+ * photograph under a deep-teal directional wash, type anchored
+ * bottom-left — gold eyebrow, the H1 in Poppins Light with its *accent*
+ * word in italic gold, an Inter subline, the stone pill with the teal
+ * WhatsApp chip, and a quiet microline. Bottom-right carries the gold
+ * compass cue over the Kathmandu coordinates (desktop only). Copy comes
+ * from the CMS hero fields; EN reads the translations map.
  */
 export default function Hero({
   content,
@@ -27,13 +28,24 @@ export default function Hero({
   if (!heading.trim() && !outcome.trim()) return null;
 
   const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
-  const workHref = pathFor("trabalhos", locale);
 
   return (
     <section className="ow-hero">
-      <div className="ow-wrap">
+      <div className="ow-hero-bg" aria-hidden="true">
+        <Image
+          src="/images/site/hero-wide.jpg"
+          alt=""
+          fill
+          priority
+          unoptimized
+          className="ow-hero-img"
+        />
+        <span className="ow-hero-tint" />
+        <span className="ow-hero-wash" />
+      </div>
+      <div className="ow-wrap ow-hero-inner">
         <div className="ow-hero-copy">
-          {kicker.trim() && <p className="ow-kicker">{kicker}</p>}
+          {kicker.trim() && <p className="ow-kicker ow-hero-eyebrow">{kicker}</p>}
           {heading.trim() && <h1 className="ow-hero-title">{renderAccents(heading)}</h1>}
           {outcome.trim() && <p className="ow-hero-outcome">{outcome}</p>}
           <div className="ow-hero-actions">
@@ -41,29 +53,18 @@ export default function Hero({
               phone={phone}
               message={whatsAppMessage(locale, "home")}
               placement="hero"
-              variant="primary"
+              variant="dark"
+              className="ow-hero-cta"
             >
               {t(locale, "cta.contact")}
             </WhatsAppButton>
-            {workHref && (
-              <Link href={workHref} className="ow-quiet-link">
-                {t(locale, "hero.seeWork")}
-              </Link>
-            )}
           </div>
+          <p className="ow-hero-micro">{t(locale, "hero.micro")}</p>
         </div>
-        <figure className="ow-hero-media">
-          <Image
-            src="/images/site/hero.jpg"
-            alt=""
-            width={1600}
-            height={800}
-            priority
-            unoptimized
-            className="ph"
-          />
-          <figcaption>{t(locale, "hero.caption")}</figcaption>
-        </figure>
+        <div className="ow-hero-cue" aria-hidden="true">
+          <CompassRose size={44} needle="#D9A93B" className="ow-hero-compass" />
+          <span className="ow-hero-coords">27.7172° N · 85.3240° E · KATHMANDU</span>
+        </div>
       </div>
     </section>
   );

@@ -12,6 +12,8 @@ import { t, type Locale } from "@/lib/i18n";
  */
 const poppins = localFont({
   src: [
+    { path: "../../../public/fonts/Poppins-Light.ttf", weight: "300", style: "normal" },
+    { path: "../../../public/fonts/Poppins-LightItalic.ttf", weight: "300", style: "italic" },
     { path: "../../../public/fonts/Poppins-Regular.ttf", weight: "400", style: "normal" },
     { path: "../../../public/fonts/Poppins-Medium.ttf", weight: "500", style: "normal" },
     { path: "../../../public/fonts/Poppins-SemiBold.ttf", weight: "600", style: "normal" },

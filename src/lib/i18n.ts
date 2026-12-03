@@ -55,6 +55,7 @@ export type UiKey =
   | "skip.toContent"
   | "hero.seeWork"
   | "hero.caption"
+  | "hero.micro"
   | "clients.label"
   | "services.heading"
   | "services.notSure"
@@ -139,6 +140,10 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "hero.caption": {
     pt: "O nosso estúdio — design, código e produto",
     en: "Our studio — design, code and product",
+  },
+  "hero.micro": {
+    pt: "Conversa direta pelo WhatsApp",
+    en: "A direct conversation on WhatsApp",
   },
   "clients.label": { pt: "Clientes", en: "Clients" },
   "services.heading": {

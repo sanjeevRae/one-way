@@ -15,13 +15,15 @@ import { serviceImage } from "@/lib/serviceImages";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
- * The services as a staggered 2×2 editorial gallery (V3): each item is
- * ONE link — a 4:5 photograph, the service's short name, one summary
- * line and a "saiba mais →" text link. All four services get identical
- * structure and size; the second column is offset on desktop and the
- * grid stacks on mobile. Used on the homepage and again at /servicos
- * (where the page head carries the heading, so only the closing line
- * shows there).
+ * The services as ONE continuous full-bleed photo strip (V4): four
+ * equal panels edge to edge, each a graded photograph under a bottom
+ * deep-teal wash with the service name in Poppins Light and a one-line
+ * descriptor. A single 1px gold hairline runs across all four panels
+ * at the same height, just above the titles — the strip's one gold
+ * element. On mobile the strip becomes a horizontal scroll-snap row
+ * with an ink progress line underneath. Used on the homepage and again
+ * at /servicos (where the page head carries the heading, so only the
+ * closing line shows there).
  */
 export default function ServicesOverview({
   content,
@@ -61,49 +63,59 @@ export default function ServicesOverview({
     <section className="ow-services" id="servicos">
       <div className="ow-wrap">
         <div className="ow-services-head">
-          <p className="ow-kicker">{t(locale, "nav.services")}</p>
-          {withHeading && <h2>{t(locale, "services.heading")}</h2>}
+          <div className="ow-services-head-main">
+            <p className="ow-kicker">{t(locale, "nav.services")}</p>
+            {withHeading && <h2>{t(locale, "services.heading")}</h2>}
+          </div>
+          {withHeading && (
+            <p className="ow-services-intro">{t(locale, "servicos.intro")}</p>
+          )}
         </div>
-        <div className="ow-services-grid">
-          {services.map((service) => {
-            const href = hrefFor(service.slug ?? "");
-            const summary = summaryFor(service);
-            const image = serviceImage(service.slug);
-            const card = (
-              <>
-                {image && (
-                  <span className="ow-service-media">
-                    <Image
-                      src={image}
-                      alt=""
-                      width={800}
-                      height={1000}
-                      unoptimized
-                      className="ph"
-                    />
-                  </span>
+      </div>
+      <div className="ow-services-strip">
+        <span className="ow-services-goldline" aria-hidden="true" />
+        {services.map((service) => {
+          const href = hrefFor(service.slug ?? "");
+          const summary = summaryFor(service);
+          const image = serviceImage(service.slug);
+          const panel = (
+            <>
+              {image && (
+                <Image
+                  src={image}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="ow-service-panel-img"
+                />
+              )}
+              <span className="ow-service-panel-wash" aria-hidden="true" />
+              <span className="ow-service-panel-body">
+                <span className="ow-service-panel-title">{service.label}</span>
+                {summary && (
+                  <span className="ow-service-panel-desc">{summary}</span>
                 )}
-                <h3>{service.label}</h3>
-                {summary && <p>{summary}</p>}
                 <span className="ow-service-more">
                   {t(locale, "services.learnMore")}
                   <span className="ow-arrow" aria-hidden="true">
                     →
                   </span>
                 </span>
-              </>
-            );
-            return href ? (
-              <Link className="ow-service-card" key={service.id} href={href}>
-                {card}
-              </Link>
-            ) : (
-              <article className="ow-service-card" key={service.id}>
-                {card}
-              </article>
-            );
-          })}
-        </div>
+              </span>
+            </>
+          );
+          return href ? (
+            <Link className="ow-service-panel" key={service.id} href={href}>
+              {panel}
+            </Link>
+          ) : (
+            <article className="ow-service-panel" key={service.id}>
+              {panel}
+            </article>
+          );
+        })}
+      </div>
+      <div className="ow-wrap">
         <p className="ow-services-closing">
           {t(locale, "services.notSure")}{" "}
           <WhatsAppButton

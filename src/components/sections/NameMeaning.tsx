@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CompassRose from "@/components/visual/CompassRose";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
@@ -33,7 +34,11 @@ export default function NameMeaning({
 
   return (
     <section className="ow-name">
+      <div className="ow-name-compass" aria-hidden="true">
+        <CompassRose size={420} needle="#D9A93B" />
+      </div>
       <div className="ow-wrap ow-name-inner">
+        <span className="ow-name-rule" aria-hidden="true" />
         {title.trim() && <h2 className="ow-name-title">{title}</h2>}
         {entryLine && <p className="ow-name-entry">{entryLine}</p>}
         <p className="ow-name-body">{renderAccents(body)}</p>

@@ -52,6 +52,7 @@ export default function PageHead({
             </nav>
           )}
           {eyebrow && <p className="ow-head-eyebrow">{eyebrow}</p>}
+          <span className="ow-head-rule" aria-hidden="true" />
           <h1 className="ow-head-title">{title}</h1>
           {intro && <p className="ow-head-intro">{intro}</p>}
         </div>

@@ -8219,3 +8219,984 @@ html {
 .article-excerpt {
   color: var(--color-muted-ink);
 }
+
+/* ==========================================================================
+   ONE WAY DESIGN V4 — premium photo direction (2026-12)
+   Client identity restored: teal + GOLD + Poppins + the compass, with
+   gold rationed by the ledger in DESIGN-V4-PLAN.md (compass strokes,
+   hero eyebrow + italic accent, short rules on dark bands, the founder
+   underline/dash, ONE hairline across the services strip, process
+   markers — never buttons, backgrounds, body text or light headings).
+   Warm stone canvas, Poppins Light display type, full-bleed photo
+   hero + photo CTA band, radius 0 on photography. Appended last so it
+   wins over the R1/R2/V3 blocks above.
+   ========================================================================== */
+
+:root {
+  --color-gold: #d9a93b;
+  --color-gold-decorative: #a87f14;
+  --color-gold-hi: #e0c37e;
+  --color-stone: #f4f1ea;
+  --color-ink: #14201d;
+  --color-deep-night: #04332e;
+  --ow-header-h: 64px;
+}
+
+/* The legacy bare `main { overflow: hidden }` rule would clip the
+   hero where it slides under the transparent header. The homepage
+   main lets it through; every V4 full-bleed section clips its own
+   overflow (.ow-hero, .ow-founder, .ow-name, .ow-cta-band). */
+.ow-home {
+  overflow: visible;
+}
+
+/* Photography: square corners everywhere in V4. */
+.ph,
+.ow-case-gallery img,
+.pricing-hero img,
+.ow-work-card .ow-work-media img {
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* The pill — stone + teal chip on dark/photo, inverted on light.      */
+/* The ONLY soft shadow on the site. Gold never touches the pill.      */
+/* ------------------------------------------------------------------ */
+
+.whatsapp-btn-primary,
+.whatsapp-btn-dark {
+  box-shadow: 0 12px 32px -14px rgba(3, 38, 34, 0.55);
+}
+
+.whatsapp-btn-primary {
+  padding: 6px 6px 6px 22px;
+  gap: 14px;
+}
+
+.whatsapp-btn-dark {
+  background: var(--color-stone);
+  color: var(--teal-dark);
+  border-color: var(--color-stone);
+  padding: 6px 6px 6px 22px;
+  gap: 14px;
+}
+
+.whatsapp-btn-dark:hover {
+  background: #fff;
+  border-color: #fff;
+}
+
+.ow-wa-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.whatsapp-btn-primary .ow-wa-chip {
+  background: var(--color-stone);
+  color: var(--teal-dark);
+}
+
+.whatsapp-btn-dark .ow-wa-chip {
+  background: var(--teal);
+  color: #fff;
+}
+
+/* The compact header/drawer CTAs keep their tight padding, no chip. */
+.site-header-cta.whatsapp-btn-primary {
+  padding: 8px 14px;
+}
+
+@media (min-width: 1024px) {
+  .site-header-cta.whatsapp-btn-primary {
+    padding: 10px 20px;
+  }
+}
+
+.site-header-cta .ow-wa-chip,
+.site-drawer-cta .ow-wa-chip {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Header — transparent over the home hero, stone/blur after scroll.   */
+/* Subpages keep the standard light header (no .is-home class there).  */
+/* ------------------------------------------------------------------ */
+
+.site-header.is-home:not(.is-over-hero) {
+  background: rgba(244, 241, 234, 0.92);
+}
+
+.site-header.is-over-hero {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+
+/* Separate rule on purpose: when the prefixed + unprefixed lines share
+   a block, the compiler keeps only -webkit-backdrop-filter and the
+   base blur(8px) wins for the standard property. */
+.site-header.is-over-hero {
+  backdrop-filter: none;
+}
+
+.site-header.is-over-hero .site-brand {
+  color: #fff;
+}
+
+.site-header.is-over-hero .site-nav-link {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.site-header.is-over-hero .site-nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.site-header.is-over-hero .site-nav-disclosure {
+  color: #fff;
+}
+
+.site-header.is-over-hero .site-lang-switch,
+.site-header.is-over-hero .site-lang-switch a {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.site-header.is-over-hero .site-lang-switch a:hover {
+  color: #fff;
+}
+
+.site-header.is-over-hero .site-lang-switch .is-active {
+  color: #fff;
+  text-decoration-color: rgba(255, 255, 255, 0.65);
+}
+
+/* Exactly one pill visible at a time: the header's hides over the hero. */
+.site-header.is-over-hero .site-header-cta {
+  visibility: hidden;
+}
+
+.site-header.is-over-hero .site-burger {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero — full-bleed photograph, deep-teal wash, bottom-left type      */
+/* ------------------------------------------------------------------ */
+
+.ow-hero {
+  position: relative;
+  background: var(--teal-dark);
+  color: #f7f4ec;
+  margin-top: calc(-1 * var(--ow-header-h));
+  min-height: clamp(640px, 100svh, 960px);
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+}
+
+.ow-hero::before {
+  display: none;
+}
+
+.ow-hero-bg {
+  position: absolute;
+  inset: 0;
+}
+
+.ow-hero-img {
+  object-fit: cover;
+  object-position: center 30%;
+  filter: saturate(0.85) contrast(1.06);
+  animation: ow-hero-push 20s ease-out forwards;
+}
+
+@keyframes ow-hero-push {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-hero-img {
+    animation: none;
+  }
+}
+
+.ow-hero-tint {
+  position: absolute;
+  inset: 0;
+  background: #075b52;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+}
+
+.ow-hero-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      100deg,
+      rgba(4, 51, 46, 0.9) 0%,
+      rgba(7, 91, 82, 0.76) 34%,
+      rgba(7, 91, 82, 0.32) 64%,
+      rgba(7, 91, 82, 0.1) 100%
+    ),
+    linear-gradient(0deg, rgba(3, 34, 30, 0.8) 0%, rgba(3, 34, 30, 0) 42%);
+}
+
+.ow-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  padding-block: calc(var(--ow-header-h) + 56px) clamp(48px, 7vh, 84px);
+}
+
+.ow-hero-copy {
+  max-width: 840px;
+}
+
+.ow-hero .ow-hero-eyebrow {
+  color: var(--color-gold-hi);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  margin-bottom: 22px;
+}
+
+.ow-hero-title {
+  font-weight: 300;
+  /* The plan's 106px assumed a 3-line headline; the real CMS headline
+     is longer, so the cap is 88px to keep the pill above the fold. */
+  font-size: clamp(44px, 1.4rem + 4.6vw, 88px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: #f7f4ec;
+  max-width: 12em;
+  margin: 0 0 26px;
+}
+
+.ow-hero-title em {
+  color: var(--color-gold-hi);
+  font-style: italic;
+}
+
+.ow-hero-outcome {
+  font-size: 19px;
+  line-height: 1.58;
+  color: rgba(247, 244, 236, 0.88);
+  max-width: 520px;
+  margin: 0 0 34px;
+}
+
+.ow-hero-micro {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: rgba(247, 244, 236, 0.7);
+}
+
+.ow-hero-cue {
+  position: absolute;
+  right: clamp(16px, 3vw, 32px);
+  bottom: clamp(48px, 7vh, 84px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  color: var(--color-gold);
+}
+
+.ow-hero-coords {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(247, 244, 236, 0.6);
+}
+
+@media (max-width: 900px) {
+  .ow-hero-cue {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .ow-hero-wash {
+    background: linear-gradient(
+      0deg,
+      rgba(3, 34, 30, 0.94) 0%,
+      rgba(7, 91, 82, 0.86) 35%,
+      rgba(7, 91, 82, 0.45) 62%,
+      rgba(7, 91, 82, 0.12) 100%
+    );
+  }
+
+  .ow-hero .ow-wrap {
+    padding-inline: 24px;
+  }
+
+  .ow-hero-cta {
+    width: 100%;
+    max-width: 340px;
+    justify-content: space-between;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Clients — quiet proof on stone, monochrome marks, NO gold           */
+/* ------------------------------------------------------------------ */
+
+.ow-clients {
+  background: var(--color-stone);
+}
+
+.ow-clients .ow-client-name {
+  color: var(--color-ink);
+  opacity: 0.6;
+}
+
+.ow-client-logo {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* ------------------------------------------------------------------ */
+/* Services — one continuous full-bleed photo strip                    */
+/* ------------------------------------------------------------------ */
+
+.ow-services {
+  background: var(--color-stone);
+  padding-block: clamp(64px, 8vw, 104px) 0;
+}
+
+.ow-services-head {
+  max-width: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-bottom: clamp(36px, 5vw, 56px);
+}
+
+@media (min-width: 900px) {
+  .ow-services-head {
+    grid-template-columns: 7fr 5fr;
+    align-items: end;
+  }
+}
+
+.ow-services-head h2 {
+  font-weight: 300;
+  font-size: clamp(36px, 4.4vw, 54px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.ow-services-intro {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--color-muted-ink);
+  max-width: 34em;
+}
+
+@media (min-width: 900px) {
+  .ow-services-intro {
+    justify-self: end;
+  }
+}
+
+.ow-services-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  background: var(--color-stone);
+}
+
+/* The strip's ONE gold element: a single hairline across all four
+   panels, just above the titles (panel bodies are height-locked, so
+   the titles share one baseline zone). */
+.ow-services-goldline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 172px;
+  height: 1px;
+  background: rgba(217, 169, 59, 0.6);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.ow-service-panel {
+  position: relative;
+  display: block;
+  height: clamp(520px, 44vw, 680px);
+  overflow: hidden;
+  text-decoration: none;
+  color: #fff;
+}
+
+.ow-service-panel-img {
+  object-fit: cover;
+  filter: saturate(0.85) contrast(1.05);
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.ow-service-panel:hover .ow-service-panel-img {
+  transform: scale(1.05);
+}
+
+.ow-service-panel-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    rgba(4, 51, 46, 0.88) 0%,
+    rgba(4, 51, 46, 0.55) 34%,
+    rgba(4, 51, 46, 0) 62%
+  );
+}
+
+.ow-service-panel-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ow-service-panel-title {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 300;
+  font-size: 34px;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.ow-service-panel-desc {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.53;
+  color: rgba(255, 255, 255, 0.82);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 46px;
+}
+
+.ow-service-panel .ow-service-more {
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.ow-services-closing {
+  margin: 0;
+  padding-block: clamp(36px, 4.5vw, 52px);
+}
+
+@media (max-width: 800px) {
+  .ow-services-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ow-service-panel {
+    flex: 0 0 82vw;
+    height: 440px;
+    scroll-snap-align: start;
+  }
+
+  /* The continuous line becomes one segment per panel (same height). */
+  .ow-services-goldline {
+    display: none;
+  }
+
+  .ow-service-panel::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 172px;
+    height: 1px;
+    background: rgba(217, 169, 59, 0.6);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* Static ink progress track under the strip (1 of 4 shown). */
+  .ow-services-closing {
+    position: relative;
+    margin-top: 16px;
+  }
+
+  .ow-services-closing::before {
+    content: "";
+    position: absolute;
+    top: -16px;
+    left: 0;
+    width: 25%;
+    height: 2px;
+    background: var(--color-ink);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Founder — Selah-modelled intro, portrait bleeding off the left edge */
+/* ------------------------------------------------------------------ */
+
+.ow-founder {
+  background: var(--color-stone);
+  display: grid;
+  grid-template-columns: 40vw 1fr;
+  align-items: center;
+  overflow: hidden;
+  padding-block: clamp(72px, 9vw, 128px);
+}
+
+.ow-founder-photo {
+  position: relative;
+}
+
+.ow-founder-frame {
+  position: absolute;
+  inset: 0;
+  transform: translate(12px, 12px);
+  border: 1px solid var(--color-gold);
+  pointer-events: none;
+}
+
+.ow-founder-photo .ow-founder-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 0;
+  /* B&W grade: rich blacks toward ink, whites capped warm. */
+  filter: grayscale(1) contrast(1.08) brightness(1.02) sepia(0.12);
+}
+
+@supports (animation-timeline: view()) {
+  /* On the IMG, not the photo container — a container clip-path would
+     also cut the gold offset frame that protrudes past the edges. */
+  .ow-founder-photo .ow-founder-img {
+    animation: ow-founder-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+
+  @keyframes ow-founder-reveal {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ow-founder-photo .ow-founder-img {
+      animation: none;
+    }
+  }
+}
+
+.ow-founder-copy {
+  padding: 0 clamp(24px, 3vw, 32px) 0 96px;
+  max-width: 780px;
+  color: var(--color-ink);
+}
+
+.ow-founder-greeting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.25;
+  color: var(--color-ink);
+  margin: 0 0 20px;
+}
+
+/* The greeting's dash is a gold hairline, not a glyph. */
+.ow-founder-dash {
+  width: 56px;
+  height: 1px;
+  background: var(--color-gold-decorative);
+  flex: none;
+}
+
+.ow-founder-role {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 300;
+  font-size: clamp(36px, 1rem + 3.6vw, 64px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+  margin: 0 0 36px;
+  max-width: 11em;
+}
+
+.ow-founder-help {
+  font-size: 19px;
+  line-height: 1.68;
+  color: rgba(20, 32, 29, 0.82);
+  max-width: 34em;
+  margin: 0 0 18px;
+}
+
+.ow-founder-bridge {
+  font-size: 17px;
+  line-height: 1.65;
+  color: rgba(20, 32, 29, 0.72);
+  max-width: 34em;
+  margin: 0;
+}
+
+/* The hand-drawn gold underline for the CMS highlight phrase. */
+mark.hl {
+  background: transparent;
+  color: inherit;
+  padding: 0 0.15em;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'><path d='M2 8 C40 3,90 11,140 6 S230 3,298 7' fill='none' stroke='%23A87F14' stroke-width='3.2' stroke-linecap='round'/></svg>");
+  background-repeat: repeat-x;
+  background-size: 100% 0.5em;
+  background-position: 0 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.ow-founder-action {
+  margin: 40px 0 0;
+}
+
+.ow-founder-link {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 8px;
+  transition: color 0.2s ease;
+}
+
+.ow-founder-link:hover {
+  color: var(--teal-dark);
+}
+
+@media (max-width: 860px) {
+  .ow-founder {
+    grid-template-columns: 1fr;
+    padding-block: 0 clamp(56px, 14vw, 72px);
+  }
+
+  .ow-founder-photo {
+    margin-bottom: 44px;
+  }
+
+  .ow-founder-frame {
+    display: none;
+  }
+
+  .ow-founder-copy {
+    padding: 0 24px;
+  }
+
+  .ow-founder-greeting {
+    font-size: 20px;
+  }
+
+  .ow-founder-dash {
+    width: 40px;
+  }
+
+  .ow-founder-role {
+    font-size: 36px;
+  }
+
+  .ow-founder-help {
+    font-size: 17px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Name meaning — the deep-teal band, the compass at scale             */
+/* ------------------------------------------------------------------ */
+
+.ow-name {
+  position: relative;
+  background: var(--teal-dark);
+  color: #f7f4ec;
+  overflow: hidden;
+  padding-block: clamp(80px, 9vw, 128px);
+}
+
+.ow-name-inner {
+  position: relative;
+  z-index: 1;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ow-name-rule {
+  display: block;
+  width: 40px;
+  height: 1px;
+  background: var(--color-gold);
+  margin-bottom: 28px;
+}
+
+.ow-name-title {
+  color: #fff;
+  font-weight: 300;
+  font-size: clamp(44px, 5.6vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  max-width: 12em;
+}
+
+.ow-name-entry {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--color-gold-hi);
+  margin: 18px 0 0;
+}
+
+.ow-name-body {
+  font-size: 18px;
+  line-height: 1.67;
+  color: rgba(247, 244, 236, 0.82);
+  max-width: 520px;
+  margin-top: 20px;
+}
+
+.ow-name-body em {
+  color: var(--color-gold-hi);
+}
+
+.ow-name .ow-quiet-link {
+  color: #f7f4ec;
+  text-decoration-color: rgba(247, 244, 236, 0.4);
+}
+
+.ow-name .ow-quiet-link:hover {
+  color: var(--color-gold-hi);
+}
+
+.ow-name-compass {
+  position: absolute;
+  top: 50%;
+  right: -168px;
+  transform: translateY(-50%);
+  color: var(--color-gold);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .ow-name-compass {
+    opacity: 0.35;
+    right: -220px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Testimonials — white field, asymmetric editorial layout             */
+/* ------------------------------------------------------------------ */
+
+.ow-testimonials {
+  background: #fff;
+}
+
+.ow-testimonial-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px 0;
+}
+
+@media (min-width: 900px) {
+  .ow-testimonial-layout {
+    grid-template-columns: repeat(12, 1fr);
+  }
+
+  .ow-testimonial-lead {
+    grid-column: 1 / 8;
+  }
+
+  .ow-testimonial-side {
+    grid-column: 9 / 13;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.ow-testimonial-mark {
+  display: block;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 44px;
+  line-height: 0.6;
+  height: 26px;
+  color: var(--color-gold-decorative);
+}
+
+.ow-testimonial-lead .ow-testimonial {
+  border-bottom: 0;
+}
+
+.ow-testimonial-lead blockquote {
+  font-weight: 300;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.25;
+  max-width: 22em;
+}
+
+.ow-testimonial-side .ow-testimonial blockquote {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ */
+/* Process — v3 ledger rows + a gold diamond on each step's hairline   */
+/* ------------------------------------------------------------------ */
+
+.ow-process .ow-process-step {
+  position: relative;
+}
+
+.ow-process .ow-process-step::before {
+  content: "";
+  position: absolute;
+  top: -4.5px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
+}
+
+/* ------------------------------------------------------------------ */
+/* FAQ — open state: question + top hairline turn deep teal            */
+/* ------------------------------------------------------------------ */
+
+.public-shell .faq-item.open {
+  background: transparent;
+  border-top: 1px solid var(--teal-dark);
+  margin-top: -1px;
+  position: relative;
+}
+
+.public-shell .faq-item.open button {
+  color: var(--teal-dark);
+}
+
+/* ------------------------------------------------------------------ */
+/* CTA band — second full-bleed photo, fading into the footer          */
+/* ------------------------------------------------------------------ */
+
+.ow-cta-band {
+  position: relative;
+  background: var(--teal-dark);
+  overflow: hidden;
+}
+
+.ow-cta-bg {
+  position: absolute;
+  inset: 0;
+}
+
+.ow-cta-img {
+  object-fit: cover;
+  object-position: center 40%;
+  filter: saturate(0.85) contrast(1.05);
+}
+
+.ow-cta-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      100deg,
+      rgba(4, 51, 46, 0.88) 0%,
+      rgba(7, 91, 82, 0.62) 45%,
+      rgba(7, 91, 82, 0.28) 100%
+    ),
+    linear-gradient(0deg, var(--teal-dark) 0%, rgba(7, 91, 82, 0) 38%);
+}
+
+.ow-cta-inner {
+  min-height: clamp(520px, 72vh, 640px);
+  justify-content: flex-end;
+  padding-block: clamp(72px, 9vw, 120px) clamp(56px, 7vw, 84px);
+  gap: 0;
+}
+
+.ow-cta-rule {
+  display: block;
+  width: 64px;
+  height: 1px;
+  background: var(--color-gold);
+  margin-bottom: 26px;
+}
+
+.ow-cta-inner h2 {
+  font-weight: 300;
+  font-size: clamp(40px, 5.6vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin: 0 0 30px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer — deep teal, top gold hairline, gold compass                 */
+/* ------------------------------------------------------------------ */
+
+.site-footer {
+  background: var(--teal-dark);
+  border-top: 1px solid rgba(217, 169, 59, 0.3);
+}
+
+.site-footer-compass {
+  color: var(--color-gold);
+  flex: none;
+}
+
+.site-footer-col a,
+.site-footer-bottom {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* ------------------------------------------------------------------ */
+/* PageHead — the one V4 detail on subpages: a short gold rule         */
+/* ------------------------------------------------------------------ */
+
+.ow-head-rule {
+  display: block;
+  width: 40px;
+  height: 1px;
+  background: var(--color-gold-decorative);
+  margin-bottom: 18px;
+}
