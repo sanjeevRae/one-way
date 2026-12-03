@@ -105,6 +105,9 @@ export type UiKey =
   | "case.servicesUsed"
   | "sobre.kicker"
   | "sobre.heading"
+  | "sobre.whoHeading"
+  | "sobre.bridgeHeading"
+  | "sobre.processHeading"
   | "sobre.valuesHeading"
   | "sobre.photoAlt"
   | "sobre.photoCaption"
@@ -249,7 +252,10 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "case.servicesUsed": { pt: "Serviços usados", en: "Services used" },
   "sobre.kicker": { pt: "Sobre", en: "About" },
   "sobre.heading": { pt: "Sobre a One Way", en: "About One Way" },
-  "sobre.valuesHeading": { pt: "Os nossos valores", en: "Our values" },
+  "sobre.whoHeading": { pt: "Quem somos", en: "Who we are" },
+  "sobre.bridgeHeading": { pt: "Brasil e Nepal", en: "Brazil and Nepal" },
+  "sobre.processHeading": { pt: "Como trabalhamos", en: "How we work" },
+  "sobre.valuesHeading": { pt: "No que acreditamos", en: "What we believe" },
   "sobre.photoAlt": {
     pt: "Swayambhunath, em Catmandu",
     en: "Swayambhunath, in Kathmandu",
@@ -615,17 +621,17 @@ export function serviceEnByEnSlug(enSlug: string): ServiceEnCopy | undefined {
  * shown in Portuguese.
  */
 export const VALUE_EN: Record<string, { title: string; text: string }> = {
-  "Direção clara": {
+  "Contato direto": {
+    title: "Direct contact",
+    text: "You talk to Matheus from the first conversation to launch, with no middlemen and no account managers.",
+  },
+  "Clareza de direção": {
     title: "Clear direction",
-    text: "Before building, we define together where your business wants to go.",
+    text: "One path, well defined, so everyone knows where the project is heading.",
   },
-  "Feito para vender": {
-    title: "Built to sell",
-    text: "Every page and every chatbot answer exists to turn visits into customers.",
-  },
-  "Parceria de verdade": {
-    title: "A real partnership",
-    text: "After delivery, we stay close to adjust, improve and answer quickly.",
+  "Ao seu lado": {
+    title: "Beside you",
+    text: "Our work does not end at launch. We stay beside you afterward.",
   },
 };
 

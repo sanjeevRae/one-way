@@ -107,7 +107,18 @@
       "founderHelp": "I help small and medium businesses turn visitors into customers with websites, chatbots and a digital presence that builds trust from the first click.",
       "founderHighlight": "",
       "founderBridge": "I'm Brazilian, and I founded One Way Nepal with a team in Nepal. From the first conversation to launch, you talk to me. No middlemen.",
-      "founderStory": "I help small and medium businesses turn visitors into customers with websites, chatbots and a digital presence that builds trust from the first click.\n\nI'm Brazilian, and I founded One Way Nepal with a team in Nepal. From the first conversation to launch, you talk to me. No middlemen."
+      "founderStory": "I help small and medium businesses turn visitors into customers with websites, chatbots and a digital presence that builds trust from the first click.\n\nI'm Brazilian, and I founded One Way Nepal with a team in Nepal. From the first conversation to launch, you talk to me. No middlemen.",
+      "whoWeAre": "One Way Nepal is a studio that builds websites, chatbots, graphic design and apps for small and medium businesses. It was founded by Matheus, a Brazilian, and it has a simple way of working: you talk directly to him, from the first conversation to launch.\n\nAmong our clients is Organoeste, a Brazilian organic fertilizer company whose website we rebuilt. The name One Way means a single path, one direction. Our symbol is a compass and our motto is \"Move Forward.\"",
+      "bridgeText": "Matheus works from Brazil and the team works in Nepal, with the office in Lalitpur, in the Kathmandu valley. For you, that means a direct line to Matheus, with no middlemen, from the first contact to launch, and one team, even with two countries in between.",
+      "aboutSteps.0.title": "First conversation",
+      "aboutSteps.0.text": "We listen first and learn how your business really runs.",
+      "aboutSteps.1.title": "Direction",
+      "aboutSteps.1.text": "Together, we agree on the path forward before anything is built.",
+      "aboutSteps.2.title": "Build",
+      "aboutSteps.2.text": "With the direction set, we build your website, chatbot, design or app.",
+      "aboutSteps.3.title": "Launch and support",
+      "aboutSteps.3.text": "We launch the project and stay beside you after it goes live.",
+      "closingLine": "Ready to move forward? Let's talk on WhatsApp."
     }
   },
   "homeProcess": [
@@ -325,6 +336,7 @@
     }
   ],
   "about": {
+    "whoWeAre": "A One Way Nepal é um estúdio que cria sites, chatbots, design gráfico e aplicativos para pequenas e médias empresas. Foi fundado por Matheus, brasileiro, e tem um jeito simples de trabalhar: você fala direto com ele, do primeiro papo ao lançamento.\n\nEntre nossos clientes está a Organoeste, empresa brasileira de fertilizantes orgânicos, que teve o site reconstruído por nós. O nome One Way quer dizer um só caminho, uma só direção. Nosso símbolo é uma bússola e nosso lema é \"Move Forward\".",
     "founderPhoto": "/images/site/founder-placeholder.jpg",
     "founderGreeting": "Olá, eu sou o Matheus",
     "founderRole": "",
@@ -334,20 +346,40 @@
     "founderStory": "Eu ajudo pequenas e médias empresas a transformar visitantes em clientes com websites, chatbots e uma presença digital que passa confiança desde o primeiro clique.\n\nSou brasileiro e fundei a One Way Nepal com uma equipa no Nepal. Da primeira conversa ao lançamento, você fala comigo. Sem intermediários.",
     "nameTitle": "One Way",
     "nameText": "one way · inglês: um único caminho, uma só direção. Uma bússola não promete um caminho fácil. Ela indica a direção e nunca perde o norte. Trabalhamos assim: ouvimos, entendemos o seu negócio e ajudamos você a manter o rumo. Move Forward.",
+    "bridgeText": "Matheus trabalha do Brasil e a equipe trabalha no Nepal, com escritório em Lalitpur, no vale de Kathmandu. Para você, isso significa uma conversa direta com Matheus, sem intermediários, desde o primeiro contato até o lançamento, e um time só, mesmo com dois países no meio.",
+    "steps": [
+      {
+        "title": "Primeira conversa",
+        "text": "Ouvimos primeiro e entendemos como o seu negócio funciona de verdade."
+      },
+      {
+        "title": "Direção",
+        "text": "Definimos juntos o caminho a seguir, antes de construir qualquer coisa."
+      },
+      {
+        "title": "Construção",
+        "text": "Com a direção combinada, criamos o seu site, chatbot, design ou aplicativo."
+      },
+      {
+        "title": "Lançamento e suporte",
+        "text": "Lançamos o projeto e continuamos ao seu lado depois que ele vai ao ar."
+      }
+    ],
     "values": [
       {
-        "title": "Direção clara",
-        "text": "Antes de construir, definimos juntos para onde a sua empresa quer ir."
+        "title": "Contato direto",
+        "text": "Você fala com Matheus desde a primeira conversa até o lançamento, sem intermediários nem gerentes de conta."
       },
       {
-        "title": "Feito para vender",
-        "text": "Cada página e cada resposta do chatbot existem para transformar visitas em clientes."
+        "title": "Clareza de direção",
+        "text": "Um só caminho, bem definido, para que todos saibam para onde o projeto está indo."
       },
       {
-        "title": "Parceria de verdade",
-        "text": "Depois da entrega, seguimos por perto para ajustar, melhorar e responder rápido."
+        "title": "Ao seu lado",
+        "text": "Nosso trabalho não termina no lançamento: seguimos ao seu lado depois."
       }
-    ]
+    ],
+    "closingLine": "Pronto para seguir em frente? Vamos conversar pelo WhatsApp."
   },
   "faqs": [
     {

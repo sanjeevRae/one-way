@@ -35,6 +35,7 @@ type Status = { kind: "success" | "error"; message: string } | null;
 
 // Local copy of the empty About block (content.ts itself is server-only).
 const EMPTY_ABOUT: AboutContent = {
+  whoWeAre: "",
   founderPhoto: "",
   founderGreeting: "",
   founderRole: "",
@@ -44,7 +45,10 @@ const EMPTY_ABOUT: AboutContent = {
   founderStory: "",
   nameTitle: "",
   nameText: "",
+  bridgeText: "",
+  steps: [],
   values: [],
+  closingLine: "",
 };
 
 const EMPTY_CONTENT: SiteContent = {
@@ -258,8 +262,13 @@ export default function AdminPanel() {
           clients: Array.isArray(clean.clients) ? clean.clients : [],
           about:
             clean.about && typeof clean.about === "object"
-              ? { ...EMPTY_ABOUT, ...clean.about, values: Array.isArray(clean.about.values) ? clean.about.values : [] }
-              : { ...EMPTY_ABOUT, values: [] },
+              ? {
+                  ...EMPTY_ABOUT,
+                  ...clean.about,
+                  steps: Array.isArray(clean.about.steps) ? clean.about.steps : [],
+                  values: Array.isArray(clean.about.values) ? clean.about.values : [],
+                }
+              : { ...EMPTY_ABOUT, steps: [], values: [] },
           homeProcess: Array.isArray(clean.homeProcess) ? clean.homeProcess : [],
           introKicker: typeof clean.introKicker === "string" ? clean.introKicker : "",
           introHeading: typeof clean.introHeading === "string" ? clean.introHeading : "",
@@ -367,6 +376,7 @@ export default function AdminPanel() {
         setAboutDraft(
           clean.about && typeof clean.about === "object"
             ? {
+                whoWeAre: String(clean.about.whoWeAre ?? ""),
                 founderPhoto: String(clean.about.founderPhoto ?? ""),
                 founderGreeting: String(clean.about.founderGreeting ?? ""),
                 founderRole: String(clean.about.founderRole ?? ""),
@@ -376,14 +386,22 @@ export default function AdminPanel() {
                 founderStory: String(clean.about.founderStory ?? ""),
                 nameTitle: String(clean.about.nameTitle ?? ""),
                 nameText: String(clean.about.nameText ?? ""),
+                bridgeText: String(clean.about.bridgeText ?? ""),
+                steps: Array.isArray(clean.about.steps)
+                  ? clean.about.steps.map((s) => ({
+                      title: String(s?.title ?? ""),
+                      text: String(s?.text ?? ""),
+                    }))
+                  : [],
                 values: Array.isArray(clean.about.values)
                   ? clean.about.values.map((v) => ({
                       title: String(v?.title ?? ""),
                       text: String(v?.text ?? ""),
                     }))
                   : [],
+                closingLine: String(clean.about.closingLine ?? ""),
               }
-            : { ...EMPTY_ABOUT, values: [] }
+            : { ...EMPTY_ABOUT, steps: [], values: [] }
         );
         setPricingHeroDraft(typeof clean.pricingHero === "string" ? clean.pricingHero : "");
         setPricingNoteHeadingDraft(typeof clean.pricingNoteHeading === "string" ? clean.pricingNoteHeading : "");
@@ -1025,6 +1043,7 @@ export default function AdminPanel() {
     persist({
       ...content,
       about: {
+        whoWeAre: aboutDraft.whoWeAre.trim(),
         founderPhoto: aboutDraft.founderPhoto.trim(),
         founderGreeting: aboutDraft.founderGreeting.trim(),
         founderRole: aboutDraft.founderRole.trim(),
@@ -1034,12 +1053,36 @@ export default function AdminPanel() {
         founderStory: aboutDraft.founderStory.trim(),
         nameTitle: aboutDraft.nameTitle.trim(),
         nameText: aboutDraft.nameText.trim(),
+        bridgeText: aboutDraft.bridgeText.trim(),
+        steps: aboutDraft.steps.map((s) => ({
+          title: s.title.trim(),
+          text: s.text.trim(),
+        })),
         values: aboutDraft.values.map((v) => ({
           title: v.title.trim(),
           text: v.text.trim(),
         })),
+        closingLine: aboutDraft.closingLine.trim(),
       },
     });
+  }
+
+  function updateAboutStep(index: number, patch: Partial<{ title: string; text: string }>) {
+    setAboutDraft((prev) => ({
+      ...prev,
+      steps: prev.steps.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+    }));
+  }
+
+  function addAboutStep() {
+    setAboutDraft((prev) => ({ ...prev, steps: [...prev.steps, { title: "", text: "" }] }));
+  }
+
+  function removeAboutStep(index: number) {
+    setAboutDraft((prev) => ({
+      ...prev,
+      steps: prev.steps.filter((_, i) => i !== index),
+    }));
   }
 
   function updateAboutValue(index: number, patch: Partial<{ title: string; text: string }>) {
@@ -2868,6 +2911,16 @@ export default function AdminPanel() {
         </div>
         <div className="admin-form">
           <div className="admin-field">
+            <label>Who we are (top of the About page)</label>
+            <textarea
+              className="admin-input"
+              rows={5}
+              value={aboutDraft.whoWeAre}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, whoWeAre: e.target.value })}
+              placeholder="Dois parágrafos sobre o estúdio, separados por uma linha em branco…"
+            />
+          </div>
+          <div className="admin-field">
             <label>Founder photo (black &amp; white looks best)</label>
             <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               {aboutDraft.founderPhoto && (
@@ -2992,6 +3045,62 @@ export default function AdminPanel() {
               value={aboutDraft.nameText}
               onChange={(e) => setAboutDraft({ ...aboutDraft, nameText: e.target.value })}
               placeholder="one way · inglês — caminho único, uma só direção…"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Brazil &amp; Nepal (paragraph after the name meaning)</label>
+            <textarea
+              className="admin-input"
+              rows={3}
+              value={aboutDraft.bridgeText}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, bridgeText: e.target.value })}
+              placeholder="Matheus trabalha do Brasil e a equipe trabalha no Nepal…"
+            />
+          </div>
+          <div className="admin-field">
+            <label>How we work — steps</label>
+            {aboutDraft.steps.length === 0 && (
+              <p className="admin-hint">No steps yet — add one below.</p>
+            )}
+            {aboutDraft.steps.map((s, i) => (
+              <div
+                key={i}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 8 }}
+              >
+                <input
+                  className="admin-input"
+                  style={{ width: 220, flex: "none" }}
+                  value={s.title}
+                  onChange={(e) => updateAboutStep(i, { title: e.target.value })}
+                  placeholder="Step title"
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={s.text}
+                  onChange={(e) => updateAboutStep(i, { text: e.target.value })}
+                  placeholder="One line about this step"
+                />
+                <button
+                  className="admin-btn admin-btn-danger"
+                  onClick={() => removeAboutStep(i)}
+                  aria-label={`Remove step ${s.title || i + 1}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+            <button className="admin-btn" onClick={addAboutStep}>
+              <Plus size={14} /> Add step
+            </button>
+          </div>
+          <div className="admin-field">
+            <label>Closing line (just above the final CTA band)</label>
+            <input
+              className="admin-input"
+              value={aboutDraft.closingLine}
+              onChange={(e) => setAboutDraft({ ...aboutDraft, closingLine: e.target.value })}
+              placeholder="Pronto para seguir em frente? Vamos conversar pelo WhatsApp."
             />
           </div>
           <div className="admin-field">

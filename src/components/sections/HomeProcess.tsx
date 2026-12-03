@@ -12,14 +12,14 @@ import { t, tr, type Locale } from "@/lib/i18n";
  * homeProcess.{i}.title / .text from the translations map. Hides when
  * there are no steps. Service pages keep their own ledger process.
  */
-const STEP_PHOTOS = [
+export const STEP_PHOTOS = [
   "/images/site/process-conversa.jpg",
   "/images/site/process-direcao.jpg",
   "/images/site/page-websites.jpg",
   "/images/site/process-lancamento.jpg",
 ];
 
-const STEP_TINTS = ["#EAE5DA", "#E2ECE9", "#D5E4E0", "#E6E1D4"];
+export const STEP_TINTS = ["#EAE5DA", "#E2ECE9", "#D5E4E0", "#E6E1D4"];
 
 export default function HomeProcess({
   content,

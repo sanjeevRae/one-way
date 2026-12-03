@@ -47,8 +47,11 @@ export interface ClientItem {
   caseSlug?: string;
 }
 
-/** The /sobre page content: founder block + name meaning + values. */
+/** The /sobre page content: intro, founder block, name meaning,
+ *  Brazil & Nepal note, process steps, values and the closing line. */
 export interface AboutContent {
+  /** "Quem somos" paragraphs, separated by a blank line. */
+  whoWeAre: string;
   founderPhoto: string;
   founderGreeting: string;
   founderRole: string;
@@ -59,10 +62,17 @@ export interface AboutContent {
   founderStory: string;
   nameTitle: string;
   nameText: string;
+  /** "Brasil e Nepal" paragraph. */
+  bridgeText: string;
+  /** "Como trabalhamos" steps, in the homepage capsule style. */
+  steps: { title: string; text: string }[];
   values: { title: string; text: string }[];
+  /** One line directly above the closing CTA band. */
+  closingLine: string;
 }
 
 export const EMPTY_ABOUT: AboutContent = {
+  whoWeAre: "",
   founderPhoto: "",
   founderGreeting: "",
   founderRole: "",
@@ -72,7 +82,10 @@ export const EMPTY_ABOUT: AboutContent = {
   founderStory: "",
   nameTitle: "",
   nameText: "",
+  bridgeText: "",
+  steps: [],
   values: [],
+  closingLine: "",
 };
 
 export interface Faq {
@@ -252,6 +265,7 @@ export function normalizeClients(value: unknown): ClientItem[] {
 export function normalizeAbout(value: unknown): AboutContent {
   const a = (value ?? {}) as Partial<AboutContent>;
   return {
+    whoWeAre: str(a.whoWeAre),
     founderPhoto: str(a.founderPhoto),
     founderGreeting: str(a.founderGreeting),
     founderRole: str(a.founderRole),
@@ -261,9 +275,14 @@ export function normalizeAbout(value: unknown): AboutContent {
     founderStory: str(a.founderStory),
     nameTitle: str(a.nameTitle),
     nameText: str(a.nameText),
+    bridgeText: str(a.bridgeText),
+    steps: Array.isArray(a.steps)
+      ? a.steps.map((s: any) => ({ title: str(s?.title), text: str(s?.text) }))
+      : [],
     values: Array.isArray(a.values)
       ? a.values.map((v: any) => ({ title: str(v?.title), text: str(v?.text) }))
       : [],
+    closingLine: str(a.closingLine),
   };
 }
 

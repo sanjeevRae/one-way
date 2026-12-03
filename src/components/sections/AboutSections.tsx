@@ -2,6 +2,7 @@ import Image from "next/image";
 import NameMeaning from "./NameMeaning";
 import CtaBand from "./CtaBand";
 import PageHead from "./PageHead";
+import { STEP_PHOTOS, STEP_TINTS } from "./HomeProcess";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, valueEn, type Locale } from "@/lib/i18n";
@@ -11,11 +12,14 @@ import JsonLd from "@/components/JsonLd";
 import Link from "next/link";
 
 /**
- * /sobre body, shared by the PT page and its EN twin. Ships with the
- * name meaning, the values and the full founder block (seeded with a
- * placeholder portrait/copy until Matheus's real photo and story
- * replace them in the CMS). On EN, values without a
- * dictionary translation are omitted rather than shown in Portuguese.
+ * /sobre body, shared by the PT page and its EN twin. Order: the
+ * "Quem somos" intro, the Kathmandu photo, the founder block, the name
+ * meaning, the "Brasil e Nepal" note, the "Como trabalhamos" steps
+ * (homepage capsule style), the values and a closing line above the
+ * CTA band. Ships with the founder block seeded with a placeholder
+ * portrait/copy until Matheus's real photo and story replace them in
+ * the CMS. On EN, values without a dictionary translation are omitted
+ * rather than shown in Portuguese.
  */
 export default function AboutSections({
   content,
@@ -27,6 +31,17 @@ export default function AboutSections({
   const about = content.about;
   const hasFounder = Boolean(
     about?.founderPhoto.trim() && about?.founderGreeting.trim()
+  );
+
+  const whoWeAre = tr(locale, about?.whoWeAre ?? "", content.translations, "whoWeAre")
+    .split(/\n{2,}/)
+    .map((para) => para.trim())
+    .filter(Boolean);
+  const bridgeText = tr(locale, about?.bridgeText ?? "", content.translations, "bridgeText");
+  const closingLine = tr(locale, about?.closingLine ?? "", content.translations, "closingLine");
+
+  const steps = (about?.steps ?? []).filter(
+    (step) => step.title.trim() !== "" || step.text.trim() !== ""
   );
 
   const values = (about?.values ?? [])
@@ -54,6 +69,21 @@ export default function AboutSections({
         eyebrow={t(locale, "sobre.kicker")}
         title={t(locale, "sobre.heading")}
       />
+
+      {whoWeAre.length > 0 && (
+        <section className="ow-about-text ow-about-text--first">
+          <div className="ow-wrap">
+            <div className="ow-section-head" data-reveal>
+              <h2>{t(locale, "sobre.whoHeading")}</h2>
+            </div>
+            <div className="ow-about-prose" data-reveal>
+              {whoWeAre.map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="ow-about-photo">
         <div className="ow-wrap">
@@ -114,6 +144,62 @@ export default function AboutSections({
 
       <NameMeaning content={content} locale={locale} full />
 
+      {bridgeText.trim() && (
+        <section className="ow-about-text">
+          <div className="ow-wrap">
+            <div className="ow-section-head" data-reveal>
+              <h2>{t(locale, "sobre.bridgeHeading")}</h2>
+            </div>
+            <div className="ow-about-prose" data-reveal>
+              <p>{bridgeText}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {steps.length > 0 && (
+        <section className="ow-process ow-process-capsules ow-about-process">
+          <div className="ow-wrap">
+            <div className="ow-section-head" data-reveal>
+              <h2>{t(locale, "sobre.processHeading")}</h2>
+            </div>
+            <ol className="ow-process-rows" data-reveal-group>
+              {steps.map((step, i) => (
+                <li className="ow-process-row" key={`${step.title}-${i}`} data-reveal>
+                  <div className="ow-process-text">
+                    <p className="ow-process-label">
+                      {t(locale, "process.step")} {i + 1}
+                    </p>
+                    <h3>
+                      {tr(locale, step.title, content.translations, `aboutSteps.${i}.title`)}
+                      <span className="ow-process-arrow" aria-hidden="true">
+                        ↗
+                      </span>
+                    </h3>
+                    <p className="ow-process-desc">
+                      {tr(locale, step.text, content.translations, `aboutSteps.${i}.text`)}
+                    </p>
+                  </div>
+                  <div
+                    className="ow-process-capsule"
+                    style={{ background: STEP_TINTS[i % STEP_TINTS.length] }}
+                  >
+                    <span className="ow-process-photo">
+                      <Image
+                        src={STEP_PHOTOS[i % STEP_PHOTOS.length]}
+                        alt=""
+                        fill
+                        sizes="(max-width: 900px) 100vw, 58vw"
+                      />
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+
       {values.length > 0 && (
         <section className="ow-values">
           <div className="ow-wrap">
@@ -139,6 +225,15 @@ export default function AboutSections({
                 {t(locale, "hero.seeWork")}
               </Link>
             </p>
+          </div>
+        </section>
+      )}
+
+      {closingLine.trim() && (
+        <section className="ow-about-closing">
+          <div className="ow-wrap" data-reveal>
+            <span className="ow-about-closing-rule" aria-hidden="true" />
+            <p>{closingLine}</p>
           </div>
         </section>
       )}

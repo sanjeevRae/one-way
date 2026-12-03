@@ -8290,6 +8290,67 @@ html {
   font-weight: 500;
 }
 
+/* Sobre — text sections (Quem somos / Brasil e Nepal) + closing line */
+
+.ow-about-text {
+  padding-block: clamp(36px, 5vw, 56px) clamp(8px, 1.5vw, 14px);
+}
+
+.ow-about-text--first {
+  padding-top: clamp(30px, 4vw, 44px);
+}
+
+.ow-about-prose {
+  max-width: 720px;
+}
+
+.ow-about-prose p {
+  font-size: clamp(16px, 1.6vw, 18.5px);
+  line-height: 1.65;
+  color: #43504c;
+  margin: 0 0 18px;
+}
+
+.ow-about-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.ow-about-closing {
+  padding-block: clamp(44px, 6vw, 72px);
+  text-align: center;
+}
+
+.ow-about-closing-rule {
+  display: block;
+  width: 64px;
+  height: 1px;
+  background: var(--color-gold);
+  margin: 0 auto 26px;
+}
+
+.ow-about-closing p {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: clamp(21px, 2.6vw, 28px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--foreground);
+  margin: 0;
+}
+
+/* About founder (full variant): the homepage teaser section is a bare
+   grid with direct photo/copy children, but the About block wraps its
+   own grid in .ow-wrap — undo the teaser section grid and copy inset
+   here so the wrapped grid lays out at full width. */
+.ow-founder.ow-founder-full {
+  display: block;
+  padding-inline: 0;
+}
+
+.ow-founder-full .ow-founder-copy {
+  padding: 0;
+  max-width: none;
+}
+
 /* ------------------------------------------------------------------ */
 /* Pricing — white canvas, hairline plan blocks, plain note            */
 /* ------------------------------------------------------------------ */
