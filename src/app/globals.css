@@ -8690,10 +8690,10 @@ html {
   line-height: 1.53;
   color: rgba(255, 255, 255, 0.82);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 46px;
+  min-height: 69px;
 }
 
 .ow-service-panel .ow-service-more {
