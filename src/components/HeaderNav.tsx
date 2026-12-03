@@ -361,14 +361,10 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
               </div>
             </div>
 
-            {/* Right: one tall photo, the Organoeste case. */}
-            <Link
-              href={pathFor("case", "pt", { slug: "organoeste" }) ?? "/trabalhos/organoeste"}
-              className="site-services-photo"
-              onClick={closePanel}
-            >
-              <img src="/images/site/case-organoeste.jpg" alt="" />
-            </Link>
+            {/* Right: one tall photo (OLAM logistics truck, plain imagery). */}
+            <div className="site-services-photo">
+              <img src="/images/site/menu-truck.jpg" alt="Caminhão de logística" />
+            </div>
           </div>
 
           {/* Bottom: a slim help strip for visitors who do not know
