@@ -42,7 +42,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
 
   const headerRef = useRef<HTMLElement | null>(null);
   /* Which service row is hovered in the mega menu — drives the
-   * collage's large photo. Reset to the first service on each open. */
+   * panel's left photo. Reset to the first service on each open. */
   const [activeService, setActiveService] = useState(0);
   const hoverTimer = useRef<number | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -223,12 +223,10 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
   const overHero = isHome && !scrolled && !panelOpen && !drawerOpen;
 
   /* Mega menu photography: each service maps to the same photo its
-   * service page uses; the collage's two small stills are always the
-   * Design Gráfico and Aplicativos photos. */
+   * service page uses; the panel's single left photo crossfades
+   * between them as rows are hovered. */
   const fallbackPhoto = "/images/site/service-websites.jpg";
   const photoOf = (slug: string) => serviceImage(slug) ?? fallbackPhoto;
-  const designPhoto = photoOf("design-grafico");
-  const appsPhoto = photoOf("apps");
   const activeIndex = Math.min(activeService, Math.max(services.length - 1, 0));
   // EN pages exist only for the core slugs (full EN copy in the
   // dictionary); other services link to their Portuguese page instead
@@ -326,24 +324,17 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
           onMouseLeave={closeOnLeave}
         >
           <div className="site-services-inner">
-            {/* Left: photo collage in a hairline box. The large photo
-                crossfades to the hovered service's photo; the two
-                small stills below it never change. */}
-            <div className="site-services-collage" aria-hidden="true">
-              <div className="site-services-collage-top">
-                {services.map((service, i) => (
-                  <img
-                    key={service.id}
-                    src={photoOf(service.slug)}
-                    alt=""
-                    className={i === activeIndex ? "is-active" : ""}
-                  />
-                ))}
-              </div>
-              <div className="site-services-collage-bottom">
-                <img src={designPhoto} alt="" />
-                <img src={appsPhoto} alt="" />
-              </div>
+            {/* Left: one full-height photo in a hairline box,
+                crossfading to the hovered service's photo. */}
+            <div className="site-services-image" aria-hidden="true">
+              {services.map((service, i) => (
+                <img
+                  key={service.id}
+                  src={photoOf(service.slug)}
+                  alt=""
+                  className={i === activeIndex ? "is-active" : ""}
+                />
+              ))}
             </div>
 
             {/* Middle: the services as large-type rows. */}
@@ -378,6 +369,23 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
             >
               <img src="/images/site/case-organoeste.jpg" alt="" />
             </Link>
+          </div>
+
+          {/* Bottom: a slim help strip for visitors who do not know
+              which service they need — straight to WhatsApp. */}
+          <div className="site-services-help">
+            <p className="site-services-help-text">
+              {t(locale, "services.notSure")}{" "}
+              <WhatsAppButton
+                phone={phone}
+                message={message}
+                placement="mega-menu"
+                variant="quiet"
+                className="site-services-help-link"
+              >
+                {t(locale, "nav.talkToUs")}
+              </WhatsAppButton>
+            </p>
           </div>
         </div>
       )}

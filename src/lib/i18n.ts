@@ -39,6 +39,7 @@ export type UiKey =
   | "nav.careers"
   | "nav.seeWork"
   | "nav.whatWeDo"
+  | "nav.talkToUs"
   | "nav.openMenu"
   | "nav.closeMenu"
   | "cta.contact"
@@ -124,6 +125,7 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "nav.careers": { pt: "Carreiras", en: "Careers" },
   "nav.seeWork": { pt: "ver trabalhos →", en: "see our work →" },
   "nav.whatWeDo": { pt: "O QUE FAZEMOS", en: "WHAT WE DO" },
+  "nav.talkToUs": { pt: "Fale com a gente →", en: "Talk to us →" },
   "nav.openMenu": { pt: "Abrir menu", en: "Open menu" },
   "nav.closeMenu": { pt: "Fechar menu", en: "Close menu" },
   "cta.contact": { pt: "Fale conosco", en: "Talk to us" },

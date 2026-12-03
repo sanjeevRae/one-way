@@ -4649,10 +4649,11 @@ html {
 }
 
 /* Services mega menu (reference pattern): a full-width white panel
-   hanging flush under the header — a photo collage in a hairline box
-   on the left, the services as large-type rows in the middle, and one
-   tall case photo on the right. No floating card, no radius, no
-   footer strip. */
+   hanging flush under the header — one tall photo on the left that
+   crossfades with the hovered service, the services as large-type
+   rows in the middle, one tall case photo on the right, and a slim
+   help strip along the bottom. No floating card, no radius. All
+   three zones share one height so they align top and bottom. */
 .site-services-panel {
   position: absolute;
   top: 100%;
@@ -4669,26 +4670,19 @@ html {
   gap: clamp(28px, 3.5vw, 52px);
   max-width: 1200px;
   margin-inline: auto;
-  padding: 30px clamp(16px, 3vw, 32px) 34px;
+  padding: 20px clamp(16px, 3vw, 32px);
 }
 
-/* Left: collage — one large photo (crossfades to the hovered
-   service's photo) over two smaller stills, all flush. */
-.site-services-collage {
-  display: grid;
-  grid-template-rows: 60% 40%;
-  height: 372px;
+/* Left: one full-height photo in a hairline box. Every service's
+   photo is stacked in the box; the hovered service's fades in. */
+.site-services-image {
+  position: relative;
+  height: 296px;
   border: 1px solid #e4e8e6;
   overflow: hidden;
 }
 
-.site-services-collage-top {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.site-services-collage-top img {
+.site-services-image img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -4698,29 +4692,16 @@ html {
   transition: opacity 0.25s ease;
 }
 
-.site-services-collage-top img.is-active {
+.site-services-image img.is-active {
   opacity: 1;
 }
 
-.site-services-collage-bottom {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 0;
-}
-
-.site-services-collage-bottom img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 /* Middle: label over large-type rows split by hairlines. The rows
-   stretch to fill the collage's height. */
+   share the list evenly so the column matches the photos' height. */
 .site-services-main {
   display: flex;
   flex-direction: column;
-  height: 372px;
+  height: 296px;
   min-width: 0;
 }
 
@@ -4743,7 +4724,7 @@ html {
 
 .site-services-row {
   flex: 1;
-  min-height: 62px;
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4782,7 +4763,7 @@ html {
 /* Right: one tall photo filling the panel's content height. */
 .site-services-photo {
   display: block;
-  height: 372px;
+  height: 296px;
   overflow: hidden;
 }
 
@@ -4791,6 +4772,37 @@ html {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Bottom: a slim help strip — muted prompt, teal WhatsApp link —
+   for visitors who do not know which service they need. */
+.site-services-help {
+  border-top: 1px solid #e7ebe9;
+  background: #faf8f4;
+}
+
+.site-services-help-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 1200px;
+  height: 48px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 3vw, 32px);
+  font-size: 14px;
+  color: #5e6e6b;
+}
+
+.site-services-help-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal);
+  text-decoration: none;
+}
+
+.site-services-help-link:hover {
+  color: var(--teal-dark);
+  text-decoration: none;
 }
 
 @media (max-width: 1150px) {
