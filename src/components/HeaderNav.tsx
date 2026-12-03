@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -32,6 +31,7 @@ import {
 } from "@/lib/i18n";
 import { pathFor, twinPath } from "@/lib/routes";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import CompassRose from "@/components/visual/CompassRose";
 
 export interface HeaderService {
   id: string;
@@ -64,7 +64,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   UsersRound,
 };
 
-export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
+export default function HeaderNav({ phone, services }: HeaderNavProps) {
   const pathname = usePathname() ?? "/";
   const locale: Locale = localeFromPath(pathname);
   const otherLocale: Locale = locale === "pt" ? "en" : "pt";
@@ -252,14 +252,14 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
     >
       <div className="site-header-bar">
         <Link href={pathFor("home", locale) ?? "/"} className="site-brand">
-          <Image
-            src={logo}
-            alt="One Way Nepal"
-            width={132}
-            height={44}
-            priority
-            unoptimized
-          />
+          {/* The mark is the CompassRose as inline SVG painted
+              currentColor — NOT the white logo artwork, which vanished
+              on the scrolled stone bar. CSS turns it deep teal on the
+              solid bar and white over the hero; same 36px in both
+              states. (The CMS `logo` prop is no longer rendered.) */}
+          <span className="site-brand-mark" aria-hidden="true">
+            <CompassRose size={36} />
+          </span>
           <span>One Way Nepal</span>
         </Link>
 
@@ -291,43 +291,46 @@ export default function HeaderNav({ phone, logo, services }: HeaderNavProps) {
 
             {panelOpen && (
               <div className="site-services-panel" role="group" aria-label={t(locale, "nav.services")}>
-                {services.map((service) => {
-                  const oneLiner = serviceOneLiner(locale, service);
-                  const Icon = ICON_MAP[service.icon] ?? Code2;
-                  // EN pages exist only for the core slugs (full EN
-                  // copy in the dictionary); other services link to
-                  // their Portuguese page instead of a 404.
-                  const href =
-                    (locale === "en" && serviceEnSlug(service.slug)
-                      ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
-                      : null) ??
-                    pathFor("service", "pt", { slug: service.slug }) ??
-                    servicosHref;
-                  return (
-                    <Link
-                      key={service.id}
-                      href={href}
-                      className="site-services-item"
-                      onClick={closePanel}
-                    >
-                      <span className="site-services-glyph" aria-hidden="true">
-                        <Icon size={20} strokeWidth={2.2} />
-                      </span>
-                      <span>
-                        <span className="site-services-name">{service.label}</span>
-                        {oneLiner && (
-                          <span className="site-services-line">{oneLiner}</span>
-                        )}
-                      </span>
-                    </Link>
-                  );
-                })}
+                <div className="site-services-grid">
+                  {services.map((service) => {
+                    const oneLiner = serviceOneLiner(locale, service);
+                    const Icon = ICON_MAP[service.icon] ?? Code2;
+                    // EN pages exist only for the core slugs (full EN
+                    // copy in the dictionary); other services link to
+                    // their Portuguese page instead of a 404.
+                    const href =
+                      (locale === "en" && serviceEnSlug(service.slug)
+                        ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
+                        : null) ??
+                      pathFor("service", "pt", { slug: service.slug }) ??
+                      servicosHref;
+                    return (
+                      <Link
+                        key={service.id}
+                        href={href}
+                        className="site-services-item"
+                        onClick={closePanel}
+                      >
+                        <span className="site-services-glyph" aria-hidden="true">
+                          <Icon size={22} strokeWidth={2.2} />
+                        </span>
+                        <span>
+                          <span className="site-services-name">{service.label}</span>
+                          {oneLiner && (
+                            <span className="site-services-line">{oneLiner}</span>
+                          )}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
                 <Link
                   href={pathFor("trabalhos", locale) ?? "/trabalhos"}
                   className="site-services-work"
                   onClick={closePanel}
                 >
-                  {t(locale, "nav.seeWork")}
+                  <span>{t(locale, "nav.seeWork").replace(/\s*→\s*$/, "")}</span>
+                  <span aria-hidden="true">→</span>
                 </Link>
               </div>
             )}
