@@ -20,10 +20,11 @@ import {
  * social-visibility switches. WhatsApp and email are PLAIN links here —
  * the filled CTA lives only in the header, hero and final band. The
  * footer is a deep-teal field (V4) whose brand area carries a
- * HORIZONTAL lockup assembled from the real artwork — the compass and
- * "One way" script bands cropped from public/logo-lockup.png — with
- * "Technology Pvt. Ltd." and the "Move Forward" strapline as live
- * text under it. (The artwork is logo.png's white linework with its
+ * HORIZONTAL lockup: the original compass artwork (the compass band
+ * cropped from public/logo-lockup.png) beside the "One Way" wordmark
+ * set as live text, with "Technology Pvt. Ltd." under it and the
+ * "Move Forward" strapline directly below the whole lockup. (The
+ * artwork is logo.png's white linework with its
  * baked-in teal background, #125D59, keyed out to transparency so it
  * sits cleanly on the footer.)
  * The locale follows the x-locale header the proxy stamps from the
@@ -139,11 +140,10 @@ export default async function Footer() {
             className="site-footer-logo"
             aria-label="One Way Nepal"
           >
-            {/* Horizontal lockup assembled from the real artwork:
-                the compass band and the "One way" script band cropped
-                out of logo-lockup.png (public/logo-compass.png,
-                public/logo-script.png); the company line and the
-                strapline are live text, not artwork. */}
+            {/* Horizontal lockup: the original compass artwork
+                (public/logo-compass.png) beside the wordmark set as
+                live text; the company line is live text too, and the
+                strapline sits directly below the whole lockup. */}
             <Image
               src="/logo-compass.png"
               alt=""
@@ -153,14 +153,7 @@ export default async function Footer() {
               className="site-footer-logo-compass"
             />
             <span className="site-footer-logo-side">
-              <Image
-                src="/logo-script.png"
-                alt="One Way"
-                width={754}
-                height={181}
-                unoptimized
-                className="site-footer-logo-script"
-              />
+              <span className="site-footer-logo-wordmark">One Way</span>
               <span className="site-footer-logo-sub">Technology Pvt. Ltd.</span>
             </span>
           </Link>

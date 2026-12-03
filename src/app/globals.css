@@ -5055,7 +5055,7 @@ html {
   max-width: 1200px;
   margin-inline: auto;
   padding: 16px clamp(16px, 3vw, 32px) 22px;
-  border-top: 1px solid rgba(216, 237, 233, 0.16);
+  border-top: 1px solid rgba(244, 241, 234, 0.2);
   font-size: 13px;
   color: #9db8b2;
 }
@@ -9405,7 +9405,21 @@ mark.hl {
   font-size: clamp(40px, 5.6vw, 72px);
   line-height: 1.02;
   letter-spacing: -0.02em;
+  margin: 0 0 20px;
+}
+
+.ow-cta-line {
+  font-size: 17px;
+  line-height: 1.55;
+  color: rgba(244, 241, 234, 0.9);
+  max-width: 580px;
   margin: 0 0 30px;
+}
+
+@media (max-width: 700px) {
+  .ow-cta-line {
+    font-size: 16px;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -9422,12 +9436,13 @@ mark.hl {
   flex: none;
 }
 
-/* The horizontal lockup (V5.1): compass band + script band cropped
-   from the real artwork, company line and strapline as live text.
-   Replaces the stacked square lockup, which read as a smudge at any
-   footer-friendly height. */
+/* The horizontal lockup (V5.1): the original compass artwork beside
+   the wordmark set as live text, company line as live text, and the
+   strapline directly under the whole lockup. Replaces the stacked
+   square lockup, which read as a smudge at any footer-friendly
+   height. */
 .site-footer-logo {
-  gap: 18px;
+  gap: 16px;
   margin-bottom: 0;
 }
 
@@ -9440,40 +9455,46 @@ mark.hl {
 .site-footer-logo-side {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
-.site-footer-logo-script {
+.site-footer-logo-wordmark {
   display: block;
-  height: 36px;
-  width: auto;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #f4f1ea;
 }
 
 .site-footer-logo-sub {
   font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
   font-weight: 500;
   font-size: 11px;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(244, 241, 234, 0.8);
+  color: rgba(244, 241, 234, 0.75);
 }
 
+/* The strapline sits directly below the whole lockup, aligned with
+   the compass's left edge; contact lines follow ~30px under it. */
 .site-footer-tagline {
   font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
   font-weight: 300;
   font-style: italic;
   font-size: 14px;
   color: var(--color-gold-hi);
-  margin: 14px 0 30px;
+  margin: 18px 0 30px;
 }
 
 @media (max-width: 700px) {
   .site-footer-logo-compass {
-    height: 52px;
+    height: 54px;
   }
 
-  .site-footer-logo-script {
-    height: 30px;
+  .site-footer-logo-wordmark {
+    font-size: 32px;
   }
 }
 

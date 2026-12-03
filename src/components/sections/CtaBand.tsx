@@ -43,6 +43,7 @@ export default function CtaBand({
       <div className="ow-wrap ow-cta-inner" data-reveal>
         <span className="ow-cta-rule" aria-hidden="true" />
         <h2>{t(locale, "cta.bandHeading")}</h2>
+        <p className="ow-cta-line">{t(locale, "cta.bandLine")}</p>
         <div className="ow-cta-actions">
           <WhatsAppButton
             phone={phone}

@@ -72,6 +72,7 @@ export type UiKey =
   | "faq.helpHeading"
   | "faq.helpLine"
   | "cta.bandHeading"
+  | "cta.bandLine"
   | "servicos.kicker"
   | "servicos.heading"
   | "servicos.intro"
@@ -184,6 +185,10 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "cta.bandHeading": {
     pt: "Pronto para dar o próximo passo?",
     en: "Ready to take the next step?",
+  },
+  "cta.bandLine": {
+    pt: "Conte o que o seu negócio precisa. A primeira conversa é sem compromisso, e você fala direto com o fundador.",
+    en: "Tell us what your business needs. The first conversation is no-obligation, and you talk straight to the founder.",
   },
   "servicos.kicker": { pt: "Serviços", en: "Services" },
   "servicos.heading": {
