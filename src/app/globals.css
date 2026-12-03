@@ -4648,74 +4648,155 @@ html {
   border-radius: 8px;
 }
 
+/* Services mega menu (reference pattern): a full-width white panel
+   hanging flush under the header — a photo collage in a hairline box
+   on the left, the services as large-type rows in the middle, and one
+   tall case photo on the right. No floating card, no radius, no
+   footer strip. */
 .site-services-panel {
   position: absolute;
-  top: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 340px;
-  max-width: 86vw;
+  top: 100%;
+  left: 0;
+  right: 0;
   background: #fff;
-  border: 1px solid var(--color-hairline);
-  border-radius: 14px;
-  box-shadow: 0 18px 44px rgba(4, 61, 55, 0.16);
-  padding: 10px;
+  border-bottom: 1px solid #e4e8e6;
+  box-shadow: 0 28px 36px -28px rgba(7, 40, 36, 0.25);
+}
+
+.site-services-inner {
+  display: grid;
+  grid-template-columns: 30fr 32fr 30fr;
+  gap: clamp(28px, 3.5vw, 52px);
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 30px clamp(16px, 3vw, 32px) 34px;
+}
+
+/* Left: collage — one large photo (crossfades to the hovered
+   service's photo) over two smaller stills, all flush. */
+.site-services-collage {
+  display: grid;
+  grid-template-rows: 60% 40%;
+  height: 372px;
+  border: 1px solid #e4e8e6;
+  overflow: hidden;
+}
+
+.site-services-collage-top {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.site-services-collage-top img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.site-services-collage-top img.is-active {
+  opacity: 1;
+}
+
+.site-services-collage-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+}
+
+.site-services-collage-bottom img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Middle: label over large-type rows split by hairlines. The rows
+   stretch to fill the collage's height. */
+.site-services-main {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  height: 372px;
+  min-width: 0;
 }
 
-.site-services-item {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 10px;
-  border-radius: 10px;
-  text-decoration: none;
-  color: var(--foreground);
-}
-
-.site-services-item:hover {
-  background: var(--color-stone);
-}
-
-.site-services-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex: none;
-  border-radius: 10px;
-  background: var(--color-mist);
-  color: var(--teal-dark);
-}
-
-.site-services-name {
-  display: block;
+.site-services-label {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 11px;
   font-weight: 600;
-  font-size: 14.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5e6e6b;
+  margin: 0 0 18px;
 }
 
-.site-services-line {
-  display: block;
-  font-family: var(--font-inter), sans-serif;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--muted);
-  margin-top: 2px;
+.site-services-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #e7ebe9;
 }
 
-.site-services-work {
-  display: block;
-  padding: 10px;
-  font-size: 13.5px;
+.site-services-row {
+  flex: 1;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #e7ebe9;
+  text-decoration: none;
+}
+
+.site-services-row-name {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 22px;
   font-weight: 500;
-  color: var(--teal-dark);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  border-top: 1px solid var(--color-hairline);
-  margin-top: 4px;
+  color: var(--color-ink);
+  transition: color 0.16s ease;
+}
+
+.site-services-row-arrow {
+  flex: none;
+  color: #9aa8a4;
+  transition:
+    color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.site-services-row:hover .site-services-row-name,
+.site-services-row:focus-visible .site-services-row-name {
+  color: var(--teal);
+}
+
+.site-services-row:hover .site-services-row-arrow,
+.site-services-row:focus-visible .site-services-row-arrow {
+  color: var(--teal);
+  transform: translate(2px, -2px);
+}
+
+/* Right: one tall photo filling the panel's content height. */
+.site-services-photo {
+  display: block;
+  height: 372px;
+  overflow: hidden;
+}
+
+.site-services-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 1150px) {
+  .site-services-row-name {
+    font-size: 20px;
+  }
 }
 
 .site-header-actions {
@@ -7225,18 +7306,6 @@ html {
 }
 
 /* ------------------------------------------------------------------ */
-/* Header — flatten the services panel (no shadow, no glyph tiles)     */
-/* ------------------------------------------------------------------ */
-
-.site-services-panel {
-  box-shadow: none;
-}
-
-.site-services-glyph {
-  background: transparent;
-}
-
-/* ------------------------------------------------------------------ */
 /* Footer — plain near-black field, no compass watermark               */
 /* ------------------------------------------------------------------ */
 
@@ -8392,10 +8461,9 @@ html {
 /* the white original over the hero, and a deep-teal recolour of the  */
 /* same artwork on the solid bar (where pure white vanished). CSS     */
 /* toggles their opacity with the header state; both are 36px, so     */
-/* there is no size jump. The services panel is a wide mega menu      */
-/* hanging from the Services nav item itself; HeaderNav measures the  */
-/* item and sets the panel's inline `left` so it never overflows the  */
-/* viewport's right edge.                                             */
+/* there is no size jump. The services panel is a full-width mega    */
+/* menu hanging flush under the whole header; its styles live with    */
+/* the base header rules above.                                       */
 /* ------------------------------------------------------------------ */
 
 .site-header-bar {
@@ -8432,205 +8500,6 @@ html {
 
 .site-header.is-over-hero .site-brand-mark-teal {
   opacity: 0;
-}
-
-.site-services-panel {
-  top: calc(100% + 10px);
-  left: -4px;
-  transform: none;
-  width: min(1000px, calc(100vw - 40px));
-  max-width: none;
-  background: #fff;
-  border: 1px solid rgba(7, 91, 82, 0.1);
-  border-radius: 18px;
-  box-shadow: 0 24px 48px -12px rgba(7, 40, 36, 0.18);
-  padding: 0;
-  display: block;
-}
-
-.site-services-body {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 28px;
-  padding: 28px;
-}
-
-.site-services-label {
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #5e6e6b;
-  margin: 0 0 16px;
-}
-
-/* Hover bridge: an invisible strip above the panel so the pointer can
-   travel from the nav item down into the panel without the leave
-   timer closing it first. */
-.site-services-panel::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -12px;
-  height: 12px;
-}
-
-.site-services-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding: 0;
-}
-
-.site-services-item {
-  gap: 14px;
-  padding: 14px;
-  border-radius: 12px;
-  transition: background 0.16s ease;
-}
-
-.site-services-item:hover {
-  background: #f0f7f6;
-}
-
-.site-services-glyph {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: #e6f2f0;
-  color: var(--teal);
-  transition:
-    background 0.16s ease,
-    color 0.16s ease;
-}
-
-.site-services-item:hover .site-services-glyph {
-  background: var(--teal);
-  color: #fff;
-}
-
-.site-services-name {
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-ink);
-  transition: color 0.16s ease;
-}
-
-.site-services-item:hover .site-services-name {
-  color: var(--teal-dark);
-}
-
-.site-services-line {
-  display: block;
-  font-size: 13px;
-  line-height: 1.5;
-  color: rgba(20, 32, 29, 0.7);
-  margin-top: 4px;
-}
-
-.site-services-rail {
-  display: flex;
-  flex-direction: column;
-  background: var(--color-stone);
-  border-radius: 16px;
-  overflow: hidden;
-  text-decoration: none;
-}
-
-.site-services-rail-photo {
-  display: block;
-  height: 150px;
-  overflow: hidden;
-  flex: none;
-}
-
-.site-services-rail-photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.site-services-rail:hover .site-services-rail-photo img {
-  transform: scale(1.03);
-}
-
-.site-services-rail-body {
-  display: flex;
-  flex-direction: column;
-  padding: 16px 18px;
-}
-
-.site-services-rail-eyebrow {
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--teal);
-}
-
-.site-services-rail-title {
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--color-ink);
-  margin-top: 6px;
-}
-
-.site-services-rail-text {
-  font-size: 13px;
-  line-height: 1.5;
-  color: rgba(20, 32, 29, 0.7);
-  margin-top: 6px;
-}
-
-.site-services-rail-link {
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--teal);
-  margin-top: 12px;
-  transition: color 0.16s ease;
-}
-
-.site-services-rail:hover .site-services-rail-link {
-  color: var(--teal-dark);
-}
-
-.site-services-work {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 28px;
-  margin-top: 0;
-  background: var(--color-stone);
-  border-top: 1px solid rgba(7, 91, 82, 0.08);
-  border-radius: 0 0 18px 18px;
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--teal);
-  text-decoration: none;
-}
-
-.site-services-work:hover {
-  color: var(--teal-dark);
-}
-
-@media (max-width: 1150px) {
-  .site-services-body {
-    grid-template-columns: 1fr 260px;
-    padding: 22px;
-  }
-
-  .site-services-work {
-    padding: 16px 22px;
-  }
 }
 
 /* ------------------------------------------------------------------ */

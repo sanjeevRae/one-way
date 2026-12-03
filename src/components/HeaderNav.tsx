@@ -3,32 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, Menu, X } from "lucide-react";
-import {
-  Bot,
-  Cloud,
-  Code2,
-  Database,
-  Gem,
-  Globe,
-  LineChart,
-  Megaphone,
-  Palette,
-  PenTool,
-  Search,
-  ShieldCheck,
-  Smartphone,
-  UsersRound,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import {
   localeFromPath,
   serviceEnSlug,
-  serviceOneLiner,
   t,
   whatsAppMessage,
   type Locale,
 } from "@/lib/i18n";
+import { serviceImage } from "@/lib/serviceImages";
 import { pathFor, twinPath } from "@/lib/routes";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
@@ -45,24 +28,6 @@ interface HeaderNavProps {
   services: HeaderService[];
 }
 
-/** CMS services store a Lucide icon name (see SERVICE_ICONS in lib/sections). */
-const ICON_MAP: Record<string, LucideIcon> = {
-  Code2,
-  Smartphone,
-  Bot,
-  PenTool,
-  Palette,
-  Gem,
-  Megaphone,
-  Globe,
-  Cloud,
-  Database,
-  LineChart,
-  ShieldCheck,
-  Search,
-  UsersRound,
-};
-
 export default function HeaderNav({ phone, services }: HeaderNavProps) {
   const pathname = usePathname() ?? "/";
   const locale: Locale = localeFromPath(pathname);
@@ -76,8 +41,9 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
 
   const headerRef = useRef<HTMLElement | null>(null);
-  const servicesRef = useRef<HTMLDivElement | null>(null);
-  const [panelLeft, setPanelLeft] = useState(-4);
+  /* Which service row is hovered in the mega menu — drives the
+   * collage's large photo. Reset to the first service on each open. */
+  const [activeService, setActiveService] = useState(0);
   const hoverTimer = useRef<number | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const lastScrollY = useRef(0);
@@ -186,32 +152,11 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
     };
   }, [drawerOpen]);
 
-  /* The mega menu hangs from the Services item itself: its left edge
-   * sits a few px left of the item's left edge, shifted further left
-   * only as much as needed to keep the panel 16px off the viewport's
-   * right edge (and never past the left edge either). Measured from
-   * the live trigger rect — CSS alone cannot know where the item is. */
-  const measurePanelLeft = useCallback(() => {
-    const el = servicesRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const panelW = Math.min(1000, window.innerWidth - 40);
-    setPanelLeft(
-      Math.max(
-        16 - rect.left,
-        Math.min(-4, window.innerWidth - 16 - panelW - rect.left)
-      )
-    );
-  }, []);
-
   useEffect(() => {
-    if (!panelOpen) return;
-    window.addEventListener("resize", measurePanelLeft);
-    return () => window.removeEventListener("resize", measurePanelLeft);
-  }, [panelOpen, measurePanelLeft]);
+    if (panelOpen) setActiveService(0);
+  }, [panelOpen]);
 
   const openOnHover = () => {
-    measurePanelLeft();
     if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
     hoverTimer.current = window.setTimeout(() => setPanelOpen(true), 120);
   };
@@ -221,11 +166,16 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
       hoverTimer.current = window.setTimeout(() => setPanelOpen(false), 160);
     }
   };
+  /* The panel hangs flush under the whole header (not inside the
+   * Services item), so it carries its own hover handlers: entering it
+   * cancels a pending close, leaving it closes like the trigger does. */
+  const keepPanelOpen = () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+  };
   const togglePin = () => {
     if (panelOpen && panelPinned) {
       closePanel();
     } else {
-      measurePanelLeft();
       setPanelOpen(true);
       setPanelPinned(true);
     }
@@ -272,6 +222,24 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
   const isHome = pathname === "/" || pathname === "/en" || pathname === "/en/";
   const overHero = isHome && !scrolled && !panelOpen && !drawerOpen;
 
+  /* Mega menu photography: each service maps to the same photo its
+   * service page uses; the collage's two small stills are always the
+   * Design Gráfico and Aplicativos photos. */
+  const fallbackPhoto = "/images/site/service-websites.jpg";
+  const photoOf = (slug: string) => serviceImage(slug) ?? fallbackPhoto;
+  const designPhoto = photoOf("design-grafico");
+  const appsPhoto = photoOf("apps");
+  const activeIndex = Math.min(activeService, Math.max(services.length - 1, 0));
+  // EN pages exist only for the core slugs (full EN copy in the
+  // dictionary); other services link to their Portuguese page instead
+  // of a 404.
+  const serviceHref = (service: HeaderService) =>
+    (locale === "en" && serviceEnSlug(service.slug)
+      ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
+      : null) ??
+    pathFor("service", "pt", { slug: service.slug }) ??
+    servicosHref;
+
   return (
     <header
       ref={headerRef}
@@ -300,7 +268,6 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
           </Link>
 
           <div
-            ref={servicesRef}
             className="site-nav-services"
             onMouseEnter={openOnHover}
             onMouseLeave={closeOnLeave}
@@ -320,72 +287,6 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
                 <ChevronDown size={15} />
               </button>
             </span>
-
-            {panelOpen && (
-              <div className="site-services-panel" role="group" aria-label={t(locale, "nav.services")} style={{ left: panelLeft }}>
-                <div className="site-services-body">
-                  <div className="site-services-main">
-                    <p className="site-services-label">{t(locale, "nav.whatWeDo")}</p>
-                    <div className="site-services-grid">
-                      {services.map((service) => {
-                        const oneLiner = serviceOneLiner(locale, service);
-                        const Icon = ICON_MAP[service.icon] ?? Code2;
-                        // EN pages exist only for the core slugs (full EN
-                        // copy in the dictionary); other services link to
-                        // their Portuguese page instead of a 404.
-                        const href =
-                          (locale === "en" && serviceEnSlug(service.slug)
-                            ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
-                            : null) ??
-                          pathFor("service", "pt", { slug: service.slug }) ??
-                          servicosHref;
-                        return (
-                          <Link
-                            key={service.id}
-                            href={href}
-                            className="site-services-item"
-                            onClick={closePanel}
-                          >
-                            <span className="site-services-glyph" aria-hidden="true">
-                              <Icon size={20} strokeWidth={2.2} />
-                            </span>
-                            <span>
-                              <span className="site-services-name">{service.label}</span>
-                              {oneLiner && (
-                                <span className="site-services-line">{oneLiner}</span>
-                              )}
-                            </span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <Link
-                    href={pathFor("case", "pt", { slug: "organoeste" }) ?? "/trabalhos/organoeste"}
-                    className="site-services-rail"
-                    onClick={closePanel}
-                  >
-                    <span className="site-services-rail-photo">
-                      <img src="/images/site/case-organoeste.jpg" alt="" />
-                    </span>
-                    <span className="site-services-rail-body">
-                      <span className="site-services-rail-eyebrow">{t(locale, "nav.featuredWork")}</span>
-                      <span className="site-services-rail-title">Organoeste</span>
-                      <span className="site-services-rail-text">{t(locale, "nav.featuredText")}</span>
-                      <span className="site-services-rail-link">{t(locale, "nav.viewProject")}</span>
-                    </span>
-                  </Link>
-                </div>
-                <Link
-                  href={pathFor("trabalhos", locale) ?? "/trabalhos"}
-                  className="site-services-work"
-                  onClick={closePanel}
-                >
-                  <span>{t(locale, "nav.seeWork").replace(/\s*→\s*$/, "")}</span>
-                  <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            )}
           </div>
 
           {navLink("trabalhos", "nav.work")}
@@ -415,6 +316,71 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
           </button>
         </div>
       </div>
+
+      {panelOpen && (
+        <div
+          className="site-services-panel"
+          role="group"
+          aria-label={t(locale, "nav.services")}
+          onMouseEnter={keepPanelOpen}
+          onMouseLeave={closeOnLeave}
+        >
+          <div className="site-services-inner">
+            {/* Left: photo collage in a hairline box. The large photo
+                crossfades to the hovered service's photo; the two
+                small stills below it never change. */}
+            <div className="site-services-collage" aria-hidden="true">
+              <div className="site-services-collage-top">
+                {services.map((service, i) => (
+                  <img
+                    key={service.id}
+                    src={photoOf(service.slug)}
+                    alt=""
+                    className={i === activeIndex ? "is-active" : ""}
+                  />
+                ))}
+              </div>
+              <div className="site-services-collage-bottom">
+                <img src={designPhoto} alt="" />
+                <img src={appsPhoto} alt="" />
+              </div>
+            </div>
+
+            {/* Middle: the services as large-type rows. */}
+            <div className="site-services-main">
+              <p className="site-services-label">{t(locale, "nav.whatWeDo")}</p>
+              <div className="site-services-list">
+                {services.map((service, i) => (
+                  <Link
+                    key={service.id}
+                    href={serviceHref(service)}
+                    className="site-services-row"
+                    onClick={closePanel}
+                    onMouseEnter={() => setActiveService(i)}
+                    onFocus={() => setActiveService(i)}
+                  >
+                    <span className="site-services-row-name">{service.label}</span>
+                    <ArrowUpRight
+                      className="site-services-row-arrow"
+                      size={20}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: one tall photo, the Organoeste case. */}
+            <Link
+              href={pathFor("case", "pt", { slug: "organoeste" }) ?? "/trabalhos/organoeste"}
+              className="site-services-photo"
+              onClick={closePanel}
+            >
+              <img src="/images/site/case-organoeste.jpg" alt="" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {drawerOpen && (
         <div className="site-drawer-overlay" onClick={() => setDrawerOpen(false)}>

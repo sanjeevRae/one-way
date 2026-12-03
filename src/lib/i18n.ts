@@ -39,9 +39,6 @@ export type UiKey =
   | "nav.careers"
   | "nav.seeWork"
   | "nav.whatWeDo"
-  | "nav.featuredWork"
-  | "nav.featuredText"
-  | "nav.viewProject"
   | "nav.openMenu"
   | "nav.closeMenu"
   | "cta.contact"
@@ -127,12 +124,6 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "nav.careers": { pt: "Carreiras", en: "Careers" },
   "nav.seeWork": { pt: "ver trabalhos →", en: "see our work →" },
   "nav.whatWeDo": { pt: "O QUE FAZEMOS", en: "WHAT WE DO" },
-  "nav.featuredWork": { pt: "CASO EM DESTAQUE", en: "FEATURED WORK" },
-  "nav.featuredText": {
-    pt: "Reconstruímos o site da Organoeste, com páginas de produtos e contato direto pelo WhatsApp.",
-    en: "We rebuilt Organoeste's website, with product pages and direct WhatsApp contact.",
-  },
-  "nav.viewProject": { pt: "Ver o projeto →", en: "View the project →" },
   "nav.openMenu": { pt: "Abrir menu", en: "Open menu" },
   "nav.closeMenu": { pt: "Fechar menu", en: "Close menu" },
   "cta.contact": { pt: "Fale conosco", en: "Talk to us" },
