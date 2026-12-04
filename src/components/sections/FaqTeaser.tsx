@@ -5,10 +5,11 @@ import { t, tr, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
- * First few FAQs as an accordion teaser: a sticky heading column with
- * the contact block (heading, one line, the teal WhatsApp pill) under
- * a hairline beside the accordion itself (V5). Hides when the CMS
- * carries no FAQs.
+ * FAQ section, V7 (Untitled UI pattern Meena supplied): a heading row
+ * — "Perguntas frequentes" at the left, the teal WhatsApp pill at the
+ * right — a grey subline folding in the old help block's meaning, then
+ * every FAQ visible at once in an icon grid. No accordion, no sidebar.
+ * Hides when the CMS carries no FAQs.
  */
 export default function FaqTeaser({
   content,
@@ -34,25 +35,21 @@ export default function FaqTeaser({
 
   return (
     <section className="ow-faq">
-      <div className="ow-wrap ow-faq-layout">
-        <div className="ow-faq-intro" data-reveal>
-          <div className="ow-section-head">
-            <p className="ow-kicker">{t(locale, "faq.kicker")}</p>
-            <h2>{t(locale, "faq.heading")}</h2>
-          </div>
-          <div className="ow-faq-help">
-            <h3>{t(locale, "faq.helpHeading")}</h3>
-            <p>{t(locale, "faq.helpLine")}</p>
-            <WhatsAppButton
-              phone={phone}
-              message={whatsAppMessage(locale, "home")}
-              placement="faq"
-              variant="primary"
-            >
-              {t(locale, "cta.contact")}
-            </WhatsAppButton>
-          </div>
+      <div className="ow-wrap">
+        <div className="ow-faq-head" data-reveal>
+          <h2>{t(locale, "faq.heading")}</h2>
+          <WhatsAppButton
+            phone={phone}
+            message={whatsAppMessage(locale, "home")}
+            placement="faq"
+            variant="primary"
+          >
+            {t(locale, "cta.contact")}
+          </WhatsAppButton>
         </div>
+        <p className="ow-faq-subline" data-reveal>
+          {t(locale, "faq.subline")}
+        </p>
         <FaqList faqs={faqs.slice(0, limit)} />
       </div>
     </section>

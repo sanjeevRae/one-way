@@ -11447,3 +11447,118 @@ h3[id] {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   FAQ V7 — static icon grid (2026-12)
+   Meena rejected the sidebar + accordion outright and supplied an
+   Untitled UI reference: heading row with the WhatsApp pill at the
+   right, a grey subline, then every question AND answer visible at
+   once in a 2-column grid — small line icon in a thin-outlined rounded
+   box at each item's left, question semibold beside it, answer muted
+   underneath. No accordion, no chevrons, no open state. The V6 classes
+   (.ow-faq-layout / .ow-faq-intro / .ow-faq-help / .faq-list) are no
+   longer rendered; this block styles the new markup and resets the
+   section rhythm.
+   ========================================================================== */
+
+.ow-faq {
+  padding-block: 100px;
+}
+
+/* --- Heading row: title left, WhatsApp pill right ---------------------- */
+
+.ow-faq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  flex-wrap: wrap;
+}
+
+.ow-faq-head h2 {
+  margin: 0;
+  font-size: clamp(30px, 3.4vw, 40px);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--color-ink);
+}
+
+.ow-faq-head .whatsapp-btn-primary {
+  flex: none;
+}
+
+.ow-faq-subline {
+  margin: 18px 0 0;
+  max-width: 640px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--color-muted-ink);
+}
+
+/* --- Item grid ---------------------------------------------------------- */
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  row-gap: 44px;
+  margin-top: 56px;
+}
+
+.faq-grid-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.faq-icon-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 10px;
+  color: var(--teal-dark);
+  background: #fff;
+}
+
+.faq-icon-box svg {
+  display: block;
+}
+
+.faq-grid-body {
+  min-width: 0;
+}
+
+/* The 8px offset centres the question's first line on the 40px box. */
+.faq-grid-q {
+  margin: 8px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+
+.faq-grid-a {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--color-muted-ink);
+}
+
+/* --- Mobile: single column ---------------------------------------------- */
+
+@media (max-width: 767px) {
+  .ow-faq {
+    padding-block: 72px;
+  }
+
+  .faq-grid {
+    grid-template-columns: 1fr;
+    row-gap: 36px;
+    margin-top: 40px;
+  }
+}
