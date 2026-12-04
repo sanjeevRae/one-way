@@ -123,6 +123,18 @@ export type UiKey =
   | "chat.bot"
   | "chat.pill"
   | "chat.telemetry"
+  | "chat.panelName"
+  | "chat.live"
+  | "chat.ask"
+  | "chat.send"
+  | "chat.panelOpener"
+  | "chat.panelUser"
+  | "chat.panelReply"
+  | "chat.fieldName"
+  | "chat.fieldDate"
+  | "chat.fieldTime"
+  | "chat.fieldContact"
+  | "chat.panelClose"
   | "faq.prompt";
 
 const UI: Record<UiKey, Record<Locale, string>> = {
@@ -302,6 +314,33 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "chat.telemetry": {
     pt: "27.7172° N · 85.3240° E — Kathmandu // PT • EN",
     en: "27.7172° N · 85.3240° E — Kathmandu // PT • EN",
+  },
+  "chat.panelName": { pt: "One Way Bot", en: "One Way Bot" },
+  "chat.live": { pt: "Ao vivo", en: "Live" },
+  "chat.ask": { pt: "Escreva sua pergunta...", en: "Ask a question..." },
+  "chat.send": { pt: "Enviar", en: "Send" },
+  "chat.panelOpener": {
+    pt: "Se quiser mais detalhes sobre algum destes pontos, é só me dizer!",
+    en: "If you'd like more details on any of these, just let me know!",
+  },
+  "chat.panelUser": {
+    pt: "Posso agendar uma conversa?",
+    en: "Can I book an appointment?",
+  },
+  "chat.panelReply": {
+    pt: "Claro! Posso agendar para você. Pode me dizer:",
+    en: "Sure! I can set that up for you. Could you please let me know:",
+  },
+  "chat.fieldName": { pt: "Seu nome", en: "Your name" },
+  "chat.fieldDate": { pt: "O melhor dia para você", en: "Preferred date" },
+  "chat.fieldTime": { pt: "O melhor horário", en: "Preferred time" },
+  "chat.fieldContact": {
+    pt: "Seu WhatsApp ou e-mail para a confirmação",
+    en: "Phone number or email for the confirmation",
+  },
+  "chat.panelClose": {
+    pt: "Com esses dados, confirmo o agendamento para você.",
+    en: "Once I have those details, I'll confirm the appointment for you.",
   },
   "faq.prompt": {
     pt: "Prefere perguntar diretamente?",

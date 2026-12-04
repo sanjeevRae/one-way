@@ -1,25 +1,48 @@
 import { t, type Locale } from "@/lib/i18n";
 
 /**
- * The WhatsApp chat window from the hero composition, standing alone
- * (Redesign R2, chatbots page): white card, teal header with the live
- * status dot, the same three dictionary bubbles and the quick-reply
- * pill. Reuses the hero chat styles; the .chat-mock wrapper resets
- * the hero's overlap positioning so the card sits naturally in flow.
- * Purely illustrative — the working demo is the site's chat bubble.
+ * Realistic chat panel mock for the chatbots page (Meena's reference,
+ * 2026-12-04): light header with the bot avatar, the name "One Way
+ * Bot" and a Live status, a natural conversation (bot text plain on
+ * white, the visitor in a filled teal bubble) and the familiar input
+ * row with a Send action. Purely illustrative and non-interactive —
+ * the working demo is the site's chat bubble; the caption under each
+ * placement says the conversation is a sample.
  */
 export default function ChatMock({ locale }: { locale: Locale }) {
+  const fields = [
+    t(locale, "chat.fieldName"),
+    t(locale, "chat.fieldDate"),
+    t(locale, "chat.fieldTime"),
+    t(locale, "chat.fieldContact"),
+  ];
   return (
     <div className="chat-mock" aria-hidden="true">
-      <div className="hero-chat">
-        <div className="hero-chat-head">
-          <span className="hero-chat-dot" />
-          <span>{t(locale, "chat.botName")}</span>
+      <div className="chat-panel">
+        <div className="chat-panel-head">
+          <span className="chat-panel-avatar">O</span>
+          <span className="chat-panel-name">{t(locale, "chat.panelName")}</span>
+          <span className="chat-panel-live">
+            <span className="chat-panel-live-dot" />
+            {t(locale, "chat.live")}
+          </span>
         </div>
-        <div className="hero-chat-body">
-          <p className="hero-chat-bubble is-visitor">{t(locale, "chat.visitor")}</p>
-          <p className="hero-chat-bubble is-bot">{t(locale, "chat.bot")}</p>
-          <span className="hero-chat-pill">{t(locale, "chat.pill")}</span>
+        <div className="chat-panel-body">
+          <p className="chat-panel-msg is-bot">{t(locale, "chat.panelOpener")}</p>
+          <p className="chat-panel-msg is-user">{t(locale, "chat.panelUser")}</p>
+          <div className="chat-panel-msg is-bot">
+            <p>{t(locale, "chat.panelReply")}</p>
+            <ul className="chat-panel-fields">
+              {fields.map((field) => (
+                <li key={field}>{field}</li>
+              ))}
+            </ul>
+            <p>{t(locale, "chat.panelClose")}</p>
+          </div>
+        </div>
+        <div className="chat-panel-input">
+          <span className="chat-panel-placeholder">{t(locale, "chat.ask")}</span>
+          <span className="chat-panel-send">{t(locale, "chat.send")}</span>
         </div>
       </div>
     </div>

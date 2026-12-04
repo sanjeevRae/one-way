@@ -7194,10 +7194,146 @@ html {
   }
 }
 
-/* The standalone chat card: same skin as the hero's, in normal flow. */
-.chat-mock .hero-chat {
+/* The standalone chat panel (chatbots page): a realistic chat window
+   in the reference's skin — light header with avatar, name and Live
+   status, plain bot text, a filled teal visitor bubble and the
+   familiar input row. Illustrative only; the live demo is the chat
+   bubble. */
+.chat-panel {
   width: 100%;
+  background: #fff;
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+  box-shadow:
+    0 18px 40px rgba(4, 61, 55, 0.1),
+    0 2px 8px rgba(4, 61, 55, 0.06);
+  overflow: hidden;
+  text-align: left;
+}
+
+.chat-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.chat-panel-avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chat-panel-name {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.chat-panel-live {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.chat-panel-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22b573;
+  flex: none;
+  animation: hero-chat-pulse 2.2s ease-in-out infinite;
+}
+
+.chat-panel-body {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chat-panel-msg {
   margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--foreground);
+}
+
+.chat-panel-msg p {
+  margin: 0;
+}
+
+.chat-panel-msg.is-user {
+  align-self: flex-end;
+  max-width: 85%;
+  background: var(--teal);
+  color: #fff;
+  padding: 11px 16px;
+  border-radius: 16px;
+  border-bottom-right-radius: 5px;
+}
+
+.chat-panel-fields {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.chat-panel-fields li {
+  padding-left: 16px;
+  position: relative;
+}
+
+.chat-panel-fields li::before {
+  content: "•";
+  position: absolute;
+  left: 2px;
+  color: var(--color-muted-ink);
+}
+
+.chat-panel-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.chat-panel-placeholder {
+  font-size: 14.5px;
+  color: #98a29e;
+}
+
+.chat-panel-send {
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+@media (max-width: 560px) {
+  .chat-panel-body {
+    padding: 16px 16px 18px;
+  }
 }
 
 .ow-chatbots-side h2 {
@@ -8281,12 +8417,9 @@ html {
   }
 }
 
-/* The chat card is the site's only UI visual: hairline frame, no
-   hard offset shadow, capped at the plan's 520px. */
-.ow-chatbots-visual .hero-chat {
-  box-shadow: none;
-  border: 1px solid var(--color-hairline);
-  border-radius: 10px;
+/* The chat panel is the site's only UI visual: capped at the
+   plan's 520px in the chatbots visual section. */
+.ow-chatbots-visual .chat-panel {
   max-width: 520px;
 }
 
