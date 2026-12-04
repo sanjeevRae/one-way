@@ -24,8 +24,9 @@ import {
  * HORIZONTAL lockup: the original compass artwork (the compass band
  * cropped from public/logo-lockup.png) beside the "One Way" wordmark
  * set as live text, with "Technology Pvt. Ltd." under it and the
- * "Move Forward" strapline on that same row, after a short gold
- * rule. (The
+ * "Move Forward" strapline on its own third row below that: a gold
+ * rule then the words in italic serif gold, the group inset a touch
+ * from the stack's left edge, exactly as in Meena's artwork. (The
  * artwork is logo.png's white linework with its
  * baked-in teal background, #125D59, keyed out to transparency so it
  * sits cleanly on the footer.)
@@ -149,8 +150,10 @@ export default async function Footer() {
             {/* Horizontal lockup: the original compass artwork
                 (public/logo-compass.png) beside the wordmark set as
                 live text; the company line is live text too, and the
-                strapline rides on the company line's row, set off by
-                a short gold rule (it wraps under the stack, as one
+                strapline forms a third row under the company line —
+                a gold rule then the words in italic serif gold, the
+                group inset slightly from the stack's left edge, as
+                in Meena's artwork (it wraps under the stack, as one
                 unit, when the row cannot fit). */}
             <Image
               src="/logo-compass.png"
@@ -162,12 +165,10 @@ export default async function Footer() {
             />
             <span className="site-footer-logo-side">
               <span className="site-footer-logo-wordmark">One Way</span>
-              <span className="site-footer-logo-subrow">
-                <span className="site-footer-logo-sub">Technology Pvt. Ltd.</span>
-                <span className="site-footer-tagline">
-                  <span className="site-footer-tagline-rule" aria-hidden="true" />
-                  Move Forward
-                </span>
+              <span className="site-footer-logo-sub">Technology Pvt. Ltd.</span>
+              <span className="site-footer-tagline">
+                <span className="site-footer-tagline-rule" aria-hidden="true" />
+                <span className="site-footer-tagline-text">Move Forward</span>
               </span>
             </span>
           </Link>

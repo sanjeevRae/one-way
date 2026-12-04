@@ -5064,10 +5064,7 @@ html {
 
 @media (min-width: 820px) {
   .site-footer-grid {
-    /* The brand column is wider than the link columns so the full
-       lockup row (compass + wordmark stack + gold rule + strapline)
-       fits on one line at desktop widths. */
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
   }
 }
 
@@ -9985,13 +9982,18 @@ mark.hl {
 
 /* The horizontal lockup (V5.1): the original compass artwork beside
    the wordmark set as live text, company line as live text, and the
-   strapline on the company line's row after a short gold rule.
-   Replaces the stacked square lockup, which read as a smudge at any
-   footer-friendly height. The margin below now comes from the logo
-   itself (the strapline used to carry it). */
+   strapline on its own third row under the company line, exactly as
+   in Meena's artwork. Replaces the stacked square lockup, which read
+   as a smudge at any footer-friendly height. The margin below comes
+   from the logo itself. */
 .site-footer-logo {
   gap: 16px;
   margin-bottom: 28px;
+  /* The compass aligns with the wordmark + company rows (its top a
+     touch above the wordmark's caps, its foot a touch below the
+     company line, as in the artwork); the strapline row hangs below
+     it. Centring it on the whole three-row stack pushed it too low. */
+  align-items: flex-start;
 }
 
 .site-footer-logo-compass {
@@ -10007,18 +10009,6 @@ mark.hl {
   min-width: 0;
 }
 
-/* Company line + strapline share one row, centred on each other.
-   When the row cannot fit, the strapline group (rule + text, kept
-   together by its own nowrap inline-flex) wraps under the stack as
-   one unit, still aligned with the text stack's left edge. */
-.site-footer-logo-subrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  column-gap: 16px;
-  row-gap: 8px;
-}
-
 .site-footer-logo-wordmark {
   display: block;
   font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
@@ -10030,37 +10020,48 @@ mark.hl {
 }
 
 .site-footer-logo-sub {
+  display: block;
   font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
   font-weight: 500;
   font-size: 11px;
+  line-height: 1.2;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(244, 241, 234, 0.75);
 }
 
-/* The strapline sits to the right of the company line, centred on
-   its row: a short gold rule, then the words in the same gold, set
-   upright and a touch larger than the company line. The rule and
-   the words form one nowrap unit so wrapping never splits them. */
+/* The strapline is the lockup's third row, under the company line —
+   measured from Meena's artwork: the group starts ~2% of the lockup
+   width in from the stack's left edge, the gold rule runs ~25% of
+   the lockup width, a ~3% gap, then the words; the group ends ~9%
+   short of the wordmark's right edge. The rule sits on the words'
+   baseline (its centre ~half a glyph height below the glyph centre),
+   so it is pushed down from the flex centre. The rule and the words
+   form one nowrap unit so wrapping never splits them; on narrow
+   screens the whole group wraps under the stack as one piece. */
 .site-footer-tagline {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   white-space: nowrap;
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  margin-top: 7px;
+  margin-left: 5px;
+  font-family: Georgia, "Times New Roman", Times, serif;
   font-weight: 400;
-  font-style: normal;
-  font-size: 13px;
-  letter-spacing: 0.06em;
+  font-style: italic;
+  font-size: 12px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
   color: var(--color-gold-hi);
 }
 
 .site-footer-tagline-rule {
   display: block;
   flex: none;
-  width: 52px;
+  width: 59px;
   height: 2px;
   background: var(--color-gold-hi);
+  transform: translateY(3px);
 }
 
 @media (max-width: 700px) {
@@ -10070,6 +10071,15 @@ mark.hl {
 
   .site-footer-logo-wordmark {
     font-size: 32px;
+  }
+
+  .site-footer-tagline {
+    font-size: 11px;
+    margin-left: 4px;
+  }
+
+  .site-footer-tagline-rule {
+    width: 52px;
   }
 }
 
