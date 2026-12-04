@@ -5064,7 +5064,10 @@ html {
 
 @media (min-width: 820px) {
   .site-footer-grid {
-    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    /* The brand column is wider than the link columns so the full
+       lockup row (compass + wordmark stack + gold rule + strapline)
+       fits on one line at desktop widths. */
+    grid-template-columns: 2fr 1fr 1fr 1fr;
   }
 }
 
@@ -9982,12 +9985,13 @@ mark.hl {
 
 /* The horizontal lockup (V5.1): the original compass artwork beside
    the wordmark set as live text, company line as live text, and the
-   strapline directly under the whole lockup. Replaces the stacked
-   square lockup, which read as a smudge at any footer-friendly
-   height. */
+   strapline on the company line's row after a short gold rule.
+   Replaces the stacked square lockup, which read as a smudge at any
+   footer-friendly height. The margin below now comes from the logo
+   itself (the strapline used to carry it). */
 .site-footer-logo {
   gap: 16px;
-  margin-bottom: 0;
+  margin-bottom: 28px;
 }
 
 .site-footer-logo-compass {
@@ -10000,6 +10004,19 @@ mark.hl {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+}
+
+/* Company line + strapline share one row, centred on each other.
+   When the row cannot fit, the strapline group (rule + text, kept
+   together by its own nowrap inline-flex) wraps under the stack as
+   one unit, still aligned with the text stack's left edge. */
+.site-footer-logo-subrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 8px;
 }
 
 .site-footer-logo-wordmark {
@@ -10021,15 +10038,29 @@ mark.hl {
   color: rgba(244, 241, 234, 0.75);
 }
 
-/* The strapline sits directly below the whole lockup, aligned with
-   the compass's left edge; contact lines follow ~30px under it. */
+/* The strapline sits to the right of the company line, centred on
+   its row: a short gold rule, then the words in the same gold, set
+   upright and a touch larger than the company line. The rule and
+   the words form one nowrap unit so wrapping never splits them. */
 .site-footer-tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
   font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-weight: 300;
-  font-style: italic;
-  font-size: 14px;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 13px;
+  letter-spacing: 0.06em;
   color: var(--color-gold-hi);
-  margin: 18px 0 30px;
+}
+
+.site-footer-tagline-rule {
+  display: block;
+  flex: none;
+  width: 52px;
+  height: 2px;
+  background: var(--color-gold-hi);
 }
 
 @media (max-width: 700px) {

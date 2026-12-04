@@ -24,7 +24,8 @@ import {
  * HORIZONTAL lockup: the original compass artwork (the compass band
  * cropped from public/logo-lockup.png) beside the "One Way" wordmark
  * set as live text, with "Technology Pvt. Ltd." under it and the
- * "Move Forward" strapline directly below the whole lockup. (The
+ * "Move Forward" strapline on that same row, after a short gold
+ * rule. (The
  * artwork is logo.png's white linework with its
  * baked-in teal background, #125D59, keyed out to transparency so it
  * sits cleanly on the footer.)
@@ -148,7 +149,9 @@ export default async function Footer() {
             {/* Horizontal lockup: the original compass artwork
                 (public/logo-compass.png) beside the wordmark set as
                 live text; the company line is live text too, and the
-                strapline sits directly below the whole lockup. */}
+                strapline rides on the company line's row, set off by
+                a short gold rule (it wraps under the stack, as one
+                unit, when the row cannot fit). */}
             <Image
               src="/logo-compass.png"
               alt=""
@@ -159,10 +162,15 @@ export default async function Footer() {
             />
             <span className="site-footer-logo-side">
               <span className="site-footer-logo-wordmark">One Way</span>
-              <span className="site-footer-logo-sub">Technology Pvt. Ltd.</span>
+              <span className="site-footer-logo-subrow">
+                <span className="site-footer-logo-sub">Technology Pvt. Ltd.</span>
+                <span className="site-footer-tagline">
+                  <span className="site-footer-tagline-rule" aria-hidden="true" />
+                  Move Forward
+                </span>
+              </span>
             </span>
           </Link>
-          <p className="site-footer-tagline">Move Forward</p>
           <div className="site-footer-contact">
             <p>
               <MapPin size={15} />
