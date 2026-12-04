@@ -11116,3 +11116,293 @@ h3[id] {
   transform: none;
   transition: none;
 }
+
+/* ==========================================================================
+   FAQ V6 — editorial hairline accordion (2026-12)
+   Meena rejected the V5 numbered rows + mist card + circled toggle as
+   compressed and boxy. V6: an airy two-column editorial split — sticky
+   intro (gold-ruled eyebrow, 44px heading, help block under a hairline)
+   beside flat hairline rows with a bare chevron; the open row takes a
+   whisper tint and a 3px gold bar at its left edge. No numbers, no
+   cards, no circles. Appended last so it wins over every earlier
+   generation of .faq-* / .ow-faq rules.
+   ========================================================================== */
+
+:root {
+  --color-whisper: #f7fafa;
+  --color-line-soft: #e4e9ec;
+}
+
+/* --- Section rhythm + split ------------------------------------------ */
+
+.ow-faq {
+  padding-block: clamp(80px, 9vw, 120px);
+}
+
+.ow-faq-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(30px, 4vw, 44px);
+}
+
+@media (min-width: 1024px) {
+  .ow-faq-layout {
+    grid-template-columns: minmax(340px, 372px) minmax(0, 1fr);
+    gap: clamp(64px, 7vw, 96px);
+    align-items: start;
+  }
+}
+
+/* Sticky intro, on the site's shared sticky terms. */
+@media (min-width: 1024px) and (min-height: 640px) {
+  .ow-faq-intro {
+    position: sticky;
+    top: var(--ow-sticky-top);
+    align-self: start;
+  }
+}
+
+/* --- Intro column ----------------------------------------------------- */
+
+/* Eyebrow: 11px letterspaced label led by a short gold rule. */
+.ow-faq .ow-kicker {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  margin: 0;
+}
+
+.ow-faq .ow-kicker::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 1.5px;
+  background: var(--color-gold);
+}
+
+.ow-faq-intro .ow-section-head {
+  margin-bottom: 0;
+}
+
+.ow-faq .ow-section-head h2 {
+  font-size: clamp(32px, 3.6vw, 44px);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 18px 0 0;
+}
+
+/* Help block: hairline above, generous air around it. */
+.ow-faq-help {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--color-line-soft);
+}
+
+/* --- Accordion rows ---------------------------------------------------- */
+
+.ow-faq .faq-list {
+  max-width: none;
+  margin: 0;
+  border-top: 1px solid var(--color-line-soft);
+  counter-reset: none;
+}
+
+.ow-faq .faq-item {
+  position: relative;
+  border: 0;
+  border-bottom: 1px solid var(--color-line-soft);
+  border-radius: 0;
+  counter-increment: none;
+  background: transparent;
+  transition: background-color 0.24s ease;
+}
+
+/* Open row: flat whisper tint + 3px gold bar down the left edge.
+   The bar is an inset shadow so it never disturbs the hairlines. */
+.ow-faq .faq-item.open {
+  background: var(--color-whisper);
+  border-top: 0;
+  border-bottom: 1px solid var(--color-line-soft);
+  margin-top: 0;
+  box-shadow: inset 3px 0 0 var(--color-gold);
+}
+
+/* The V5 gold dot is gone — the bar replaces it. */
+.ow-faq .faq-item.open::before {
+  content: none;
+}
+
+.ow-faq .faq-heading {
+  margin: 0;
+  font: inherit;
+}
+
+.ow-faq .faq-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 32px;
+  width: 100%;
+  padding: 28px 16px 28px 20px;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+/* Open: the gold bar takes 3px, so the text column gives it back. */
+.ow-faq .faq-item.open button {
+  padding-left: 17px;
+  color: var(--teal-dark);
+}
+
+.ow-faq .faq-item.open .faq-q {
+  font-weight: 600;
+  color: var(--teal-dark);
+}
+
+.ow-faq .faq-list button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.ow-faq .faq-chevron {
+  flex: none;
+  color: var(--color-muted-ink);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
+    color 0.2s ease;
+}
+
+.ow-faq .faq-item.open .faq-chevron {
+  transform: rotate(180deg);
+  color: var(--teal-dark);
+}
+
+@media (hover: hover) and (min-width: 768px) {
+  .ow-faq .faq-list button:hover {
+    color: var(--teal-dark);
+  }
+
+  .ow-faq .faq-list button:hover .faq-chevron {
+    color: var(--teal-dark);
+  }
+}
+
+/* Answer: grid-rows animation; the text fades in as the row opens and
+   aligns with the question's left edge (no number indent any more). */
+.ow-faq .faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  max-height: none;
+  opacity: 1;
+  overflow: hidden;
+  transition: grid-template-rows 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.ow-faq .faq-item.open .faq-answer {
+  grid-template-rows: 1fr;
+  max-height: none;
+}
+
+.ow-faq .faq-answer-inner {
+  overflow: hidden;
+  min-height: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.ow-faq .faq-item.open .faq-answer-inner {
+  opacity: 1;
+}
+
+.ow-faq .faq-answer p {
+  margin: 0;
+  padding: 14px 16px 28px 20px;
+  max-width: 56ch;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.72;
+  color: var(--color-muted-ink);
+  text-align: left;
+}
+
+.ow-faq .faq-item.open .faq-answer p {
+  padding-left: 17px;
+}
+
+/* --- Mobile: heading, accordion, then the help block ------------------ */
+
+@media (max-width: 1023.98px) {
+  /* Single column: display:contents lets the help block order after
+     the accordion while staying one DOM instance. */
+  .ow-faq-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .ow-faq-intro {
+    display: contents;
+    position: static;
+  }
+
+  .ow-faq .ow-section-head h2 {
+    font-size: 32px;
+  }
+
+  .ow-faq .faq-list {
+    order: 1;
+    margin-top: 36px;
+  }
+
+  .ow-faq-help {
+    order: 2;
+    margin-top: 40px;
+    padding-top: 28px;
+  }
+
+  .ow-faq-help .whatsapp-btn-primary {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ow-faq .faq-list button {
+    padding: 22px 16px 22px 20px;
+    font-size: 16px;
+    column-gap: 20px;
+  }
+
+  .ow-faq .faq-item.open button {
+    padding-left: 17px;
+  }
+
+  .ow-faq .faq-answer p {
+    padding: 12px 16px 24px 20px;
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+
+  .ow-faq .faq-item.open .faq-answer p {
+    padding-left: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-faq .faq-item,
+  .ow-faq .faq-answer,
+  .ow-faq .faq-answer-inner,
+  .ow-faq .faq-chevron,
+  .ow-faq .faq-list button {
+    transition: none;
+  }
+}
