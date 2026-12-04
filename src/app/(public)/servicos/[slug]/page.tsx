@@ -51,8 +51,16 @@ export default async function ServiceDetailPage({
       display={{
         pageTitle: service.pageTitle ?? "",
         summary: service.summary ?? "",
+        includesTitle: service.includesTitle ?? "",
         includes: service.includes ?? [],
         processSteps: service.processSteps ?? [],
+        audienceTitle: service.audienceTitle ?? "",
+        audience: service.audience ?? [],
+        audienceNote: service.audienceNote ?? "",
+        audienceImage: service.audienceImage ?? "",
+        extras: service.extras ?? [],
+        workStyle: service.workStyle ?? [],
+        workImage: service.workImage ?? "",
       }}
     />
   );

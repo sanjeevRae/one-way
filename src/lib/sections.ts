@@ -4,6 +4,29 @@ export interface ProcessStep {
   text: string;
 }
 
+/** One titled line inside a service page's extra section. */
+export interface ServiceExtraItem {
+  title: string;
+  text: string;
+}
+
+/**
+ * A service-specific extra section on the service page (site types,
+ * chatbot capabilities, design deliverables, app kinds...). Rendered
+ * between the includes and the process when it carries any content.
+ */
+export interface ServiceExtra {
+  heading: string;
+  intro: string;
+  items: ServiceExtraItem[];
+  /** Closing honest line under the items (optional). */
+  note: string;
+  /** Photo path (public/images/site/...), optional. */
+  image: string;
+  /** Side visual instead of a photo: "chat" renders the chat mock. */
+  visual: string;
+}
+
 export interface ServiceItem {
   id: string;
   label: string;
@@ -14,10 +37,28 @@ export interface ServiceItem {
   pageTitle?: string;
   /** One-line summary shown on cards and in the nav panel. */
   summary?: string;
+  /** Optional replacement heading for the includes list. */
+  includesTitle?: string;
   /** "What's included" bullet list on the service page. */
   includes?: string[];
   /** Service-specific process steps on the service page. */
   processSteps?: ProcessStep[];
+  /** "Who this is for" section heading (service page). */
+  audienceTitle?: string;
+  /** First-person situation lines shown as cards in that section. */
+  audience?: string[];
+  /** Honest closing line under the situation cards (optional). */
+  audienceNote?: string;
+  /** Photo for the audience section (public/images/site/...). */
+  audienceImage?: string;
+  /** Service-specific extra sections, in order. */
+  extras?: ServiceExtra[];
+  /** "Working with us" columns ({title, text} x3) after the process. */
+  workStyle?: ProcessStep[];
+  /** Photo for the working-with-us section. */
+  workImage?: string;
+  /** Situation line for this service on the /servicos "which fits" rows. */
+  fitLine?: string;
 }
 
 export interface CaseStat {

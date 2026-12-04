@@ -187,8 +187,17 @@ CREATE TABLE IF NOT EXISTS services (
   slug       VARCHAR(200) NOT NULL DEFAULT '',   -- service page URL slug (derived from label when empty)
   page_title VARCHAR(300) NOT NULL DEFAULT '',   -- heading on the service's own page
   summary    TEXT,                               -- one-line summary (cards + nav panel)
+  includes_title VARCHAR(300) NOT NULL DEFAULT '', -- optional includes heading override
   includes   TEXT,                               -- JSON array of "what's included" strings
   process_steps TEXT,                            -- JSON array of {title, text} steps
+  audience_title VARCHAR(300) NOT NULL DEFAULT '', -- "who this is for" heading
+  audience   TEXT,                               -- JSON array of situation lines
+  audience_note TEXT,                            -- honest line under the situation cards
+  audience_image VARCHAR(300) NOT NULL DEFAULT '', -- audience section photo path
+  extras     TEXT,                               -- JSON array of extra sections
+  work_style TEXT,                               -- JSON array of {title, text} columns
+  work_image VARCHAR(300) NOT NULL DEFAULT '',   -- working-with-us photo path
+  fit_line   VARCHAR(300) NOT NULL DEFAULT '',   -- situation line on /servicos
   sort_order INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -298,6 +307,15 @@ ALTER TABLE services ADD COLUMN page_title VARCHAR(300) NOT NULL DEFAULT '';
 ALTER TABLE services ADD COLUMN summary TEXT;
 ALTER TABLE services ADD COLUMN includes TEXT;
 ALTER TABLE services ADD COLUMN process_steps TEXT;
+ALTER TABLE services ADD COLUMN includes_title VARCHAR(300) NOT NULL DEFAULT '';
+ALTER TABLE services ADD COLUMN audience_title VARCHAR(300) NOT NULL DEFAULT '';
+ALTER TABLE services ADD COLUMN audience TEXT;
+ALTER TABLE services ADD COLUMN audience_note TEXT;
+ALTER TABLE services ADD COLUMN audience_image VARCHAR(300) NOT NULL DEFAULT '';
+ALTER TABLE services ADD COLUMN extras TEXT;
+ALTER TABLE services ADD COLUMN work_style TEXT;
+ALTER TABLE services ADD COLUMN work_image VARCHAR(300) NOT NULL DEFAULT '';
+ALTER TABLE services ADD COLUMN fit_line VARCHAR(300) NOT NULL DEFAULT '';
 ALTER TABLE works ADD COLUMN slug VARCHAR(200) NOT NULL DEFAULT '';
 ALTER TABLE works ADD COLUMN case_problem TEXT;
 ALTER TABLE works ADD COLUMN case_solution TEXT;

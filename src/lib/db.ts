@@ -288,8 +288,17 @@ export async function getContentStore(): Promise<SiteContent> {
           slug: String(row.slug ?? ""),
           pageTitle: String(row.page_title ?? ""),
           summary: String(row.summary ?? ""),
+          includesTitle: String(row.includes_title ?? ""),
           includes: parseJsonArray(row.includes),
           processSteps: parseJsonArray(row.process_steps),
+          audienceTitle: String(row.audience_title ?? ""),
+          audience: parseJsonArray(row.audience),
+          audienceNote: String(row.audience_note ?? ""),
+          audienceImage: String(row.audience_image ?? ""),
+          extras: parseJsonArray(row.extras),
+          workStyle: parseJsonArray(row.work_style),
+          workImage: String(row.work_image ?? ""),
+          fitLine: String(row.fit_line ?? ""),
         },
         i
       )
@@ -807,15 +816,24 @@ export async function saveContentStore(
     for (let i = 0; i < content.services.length; i++) {
       const srv = content.services[i];
       await conn.query(
-        "INSERT INTO services (label, icon, slug, page_title, summary, includes, process_steps, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO services (label, icon, slug, page_title, summary, includes_title, includes, process_steps, audience_title, audience, audience_note, audience_image, extras, work_style, work_image, fit_line, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           String(srv.label ?? ""),
           String(srv.icon ?? "Code2"),
           String(srv.slug ?? ""),
           String(srv.pageTitle ?? ""),
           String(srv.summary ?? ""),
+          String(srv.includesTitle ?? ""),
           JSON.stringify(srv.includes ?? []),
           JSON.stringify(srv.processSteps ?? []),
+          String(srv.audienceTitle ?? ""),
+          JSON.stringify(srv.audience ?? []),
+          String(srv.audienceNote ?? ""),
+          String(srv.audienceImage ?? ""),
+          JSON.stringify(srv.extras ?? []),
+          JSON.stringify(srv.workStyle ?? []),
+          String(srv.workImage ?? ""),
+          String(srv.fitLine ?? ""),
           i,
         ]
       );

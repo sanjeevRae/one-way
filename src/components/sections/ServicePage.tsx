@@ -9,7 +9,6 @@ import {
   Send,
   type LucideIcon,
 } from "lucide-react";
-import FaqTeaser from "./FaqTeaser";
 import CtaBand from "./CtaBand";
 import PageHead from "./PageHead";
 import ScrollSpy from "@/components/ScrollSpy";
@@ -17,7 +16,7 @@ import ChatMock from "@/components/visual/ChatMock";
 import { workHasCase } from "./LogoStrip";
 import { caseImage, serviceImage } from "@/lib/serviceImages";
 import type { SiteContent } from "@/lib/content";
-import type { ProcessStep, ServiceItem } from "@/lib/sections";
+import type { ProcessStep, ServiceExtra, ServiceItem } from "@/lib/sections";
 import { serviceEnSlug, serviceLabel, t, tr, whatsAppMessageFor, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema, serviceSchema } from "@/lib/seo";
@@ -27,8 +26,16 @@ import JsonLd from "@/components/JsonLd";
 export interface ServiceDisplay {
   pageTitle: string;
   summary: string;
+  includesTitle: string;
   includes: string[];
   processSteps: ProcessStep[];
+  audienceTitle: string;
+  audience: string[];
+  audienceNote: string;
+  audienceImage: string;
+  extras: ServiceExtra[];
+  workStyle: ProcessStep[];
+  workImage: string;
 }
 
 /** The channels the One Way chatbot answers on (chatbots page). */
@@ -58,12 +65,14 @@ function IncludeItem({ item }: { item: string }) {
 /**
  * The one service-page template (Design V3): a light PageHead carries
  * the breadcrumb and title with the service's photograph (4:5) in a
- * right-hand column; then the includes as two-column hairline rows,
- * the service's own process as hairline ledger rows, a related case
- * as a quiet photo row, the FAQ teaser and the final band whose
- * WhatsApp prefill names this service. The chatbots page additionally
- * shows the channels row and the framed chat-window visual; the site's
- * own chat bubble is called out as the live demo it is.
+ * right-hand column; then the "who this is for" situation cards, the
+ * includes as two-column hairline rows, the service's own extra
+ * sections, the process as hairline ledger rows with a sticky step
+ * number, the working-with-us columns, a related case as a quiet
+ * photo row and the final band whose WhatsApp prefill names this
+ * service. The chatbots page additionally shows the channels row and
+ * the framed chat-window visual; the site's own chat bubble is called
+ * out as the live demo it is.
  */
 export default function ServicePage({
   content,
@@ -89,6 +98,13 @@ export default function ServicePage({
     : null;
   const steps = display.processSteps.filter(
     (s) => s.title.trim() !== "" || s.text.trim() !== ""
+  );
+  const audience = display.audience.filter((line) => line.trim() !== "");
+  const extras = display.extras.filter(
+    (x) => x.heading.trim() !== "" || x.items.length > 0
+  );
+  const workCols = display.workStyle.filter(
+    (c) => c.title.trim() !== "" || c.text.trim() !== ""
   );
   const servicePath =
     pathFor("service", locale, { slug: urlSlug }) ?? `/servicos/${slug}`;
@@ -169,9 +185,45 @@ export default function ServicePage({
       )}
 
       <div className="ow-wrap">
+        {audience.length > 0 && (
+          <section className="ow-audience">
+            {display.audienceTitle.trim() && (
+              <h2 data-reveal>{display.audienceTitle}</h2>
+            )}
+            <div className="ow-audience-layout">
+              <div className="ow-audience-main">
+                <ul className="ow-situation-grid" data-reveal-group>
+                  {audience.map((line) => (
+                    <li className="ow-situation-card" data-reveal="small" key={line}>
+                      &ldquo;{line}&rdquo;
+                    </li>
+                  ))}
+                </ul>
+                {display.audienceNote.trim() && (
+                  <p className="ow-audience-note" data-reveal>
+                    {display.audienceNote}
+                  </p>
+                )}
+              </div>
+              {display.audienceImage.trim() && (
+                <div className="ow-audience-media" data-reveal="fade">
+                  <Image
+                    src={display.audienceImage}
+                    alt={display.audienceTitle || display.pageTitle}
+                    width={880}
+                    height={880}
+                    unoptimized
+                    className="ph"
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         {display.includes.length > 0 && (
           <section className="ow-includes" data-reveal>
-            <h2>{t(locale, "service.includes")}</h2>
+            <h2>{display.includesTitle.trim() || t(locale, "service.includes")}</h2>
             <ul>
               {display.includes.map((item) => (
                 <li key={item}>
@@ -181,6 +233,57 @@ export default function ServicePage({
             </ul>
           </section>
         )}
+
+        {extras.map((extra) => (
+          <section className="ow-extra" key={extra.heading}>
+            {extra.heading.trim() && <h2 data-reveal>{extra.heading}</h2>}
+            {extra.intro.trim() && (
+              <p className="ow-extra-intro" data-reveal>
+                {extra.intro}
+              </p>
+            )}
+            <div
+              className={
+                extra.image.trim() || extra.visual === "chat"
+                  ? "ow-extra-layout"
+                  : undefined
+              }
+            >
+              {extra.items.length > 0 && (
+                <ul className="ow-extra-list" data-reveal-group>
+                  {extra.items.map((item) => (
+                    <li data-reveal="small" key={item.title}>
+                      <h3>{item.title}</h3>
+                      {item.text.trim() && <p>{item.text}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {extra.visual === "chat" ? (
+                <div className="ow-extra-visual" data-reveal="fade">
+                  <ChatMock locale={locale} />
+                  <p className="ow-mock-note">{t(locale, "service.mockNote")}</p>
+                </div>
+              ) : extra.image.trim() ? (
+                <div className="ow-extra-media" data-reveal="fade">
+                  <Image
+                    src={extra.image}
+                    alt={extra.heading}
+                    width={880}
+                    height={880}
+                    unoptimized
+                    className="ph"
+                  />
+                </div>
+              ) : null}
+            </div>
+            {extra.note.trim() && (
+              <p className="ow-extra-note" data-reveal>
+                {extra.note}
+              </p>
+            )}
+          </section>
+        ))}
 
         {steps.length > 0 && (
           <section className="ow-service-process">
@@ -213,6 +316,32 @@ export default function ServicePage({
           </section>
         )}
 
+        {workCols.length > 0 && (
+          <section className="ow-workstyle">
+            <h2 data-reveal>{t(locale, "service.workWithUs")}</h2>
+            {display.workImage.trim() && (
+              <div className="ow-workstyle-media" data-reveal="fade">
+                <Image
+                  src={display.workImage}
+                  alt={t(locale, "service.workWithUs")}
+                  width={1440}
+                  height={620}
+                  unoptimized
+                  className="ph"
+                />
+              </div>
+            )}
+            <div className="ow-workstyle-cols" data-reveal-group>
+              {workCols.map((col) => (
+                <div className="ow-workstyle-col" data-reveal="small" key={col.title}>
+                  <h3>{col.title}</h3>
+                  {col.text.trim() && <p>{col.text}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {related && relatedHref && (
           <section className="ow-related-case">
             <p className="ow-kicker">{t(locale, "service.relatedCase")}</p>
@@ -241,7 +370,6 @@ export default function ServicePage({
         )}
       </div>
 
-      <FaqTeaser content={content} locale={locale} />
       <CtaBand
         content={content}
         locale={locale}

@@ -83,6 +83,10 @@ export type UiKey =
   | "service.relatedCase"
   | "service.chatbotsDemo"
   | "service.channels"
+  | "service.workWithUs"
+  | "service.mockNote"
+  | "servicos.fitHeading"
+  | "servicos.pairHeading"
   | "case.client"
   | "case.sector"
   | "case.site"
@@ -219,6 +223,22 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "service.channels": {
     pt: "Atende nos canais que os seus clientes já usam",
     en: "Available on the channels your customers already use",
+  },
+  "service.workWithUs": {
+    pt: "Como é trabalhar com a gente",
+    en: "What working with us is like",
+  },
+  "service.mockNote": {
+    pt: "Conversa de exemplo, só para ilustrar.",
+    en: "Sample conversation, for illustration only.",
+  },
+  "servicos.fitHeading": {
+    pt: "Qual serviço combina com você?",
+    en: "Which service fits you?",
+  },
+  "servicos.pairHeading": {
+    pt: "Os serviços se encaixam",
+    en: "The services fit together",
   },
   "case.client": { pt: "Cliente", en: "Client" },
   "case.sector": { pt: "Setor", en: "Sector" },
@@ -466,21 +486,57 @@ export interface ServiceEnCopy {
   label: string;
   pageTitle: string;
   summary: string;
+  includesTitle: string;
   includes: string[];
   processSteps: Array<{ title: string; text: string }>;
+  audienceTitle: string;
+  audience: string[];
+  audienceNote: string;
+  audienceImage: string;
+  extras: Array<{
+    heading: string;
+    intro: string;
+    items: Array<{ title: string; text: string }>;
+    note: string;
+    image: string;
+    visual: string;
+  }>;
+  workStyle: Array<{ title: string; text: string }>;
+  workImage: string;
+  fitLine: string;
 }
+
+/**
+ * Natural service pairings for the /servicos overview, one line each.
+ * No bundles, no discounts: just how the services combine in practice.
+ */
+export const SERVICE_PAIRINGS: Array<{ pt: string; en: string }> = [
+  {
+    pt: "Site + chatbot: o site apresenta o seu negócio e o chatbot atende quem chega, a qualquer hora.",
+    en: "Website + chatbot: the website presents your business and the chatbot answers whoever arrives, at any hour.",
+  },
+  {
+    pt: "Marca + site: a identidade visual nova aplicada em um site com a mesma cara.",
+    en: "Brand + website: your new visual identity applied to a website with the same look.",
+  },
+  {
+    pt: "Site + app: o site traz clientes novos e o app cuida de quem já é cliente.",
+    en: "Website + app: the website brings new customers and the app takes care of the ones you already have.",
+  },
+];
 
 export const SERVICE_EN: Record<string, ServiceEnCopy> = {
   websites: {
     label: "Websites",
     pageTitle: "Websites that turn visits into customers",
     summary: "Fast, professional websites that turn visits into quote requests.",
+    includesTitle: "What's included, with no fine print",
     includes: [
-      "Professional design with your company's identity",
-      "Fast and optimised for mobile",
-      "WhatsApp button on every page",
-      "Optimised for Google (basic SEO)",
-      "Website published and ready to receive customers",
+      "Professional design with your company's identity: your colours, logo and style applied on every page, so the site looks like your business.",
+      "Fast and optimised for mobile: pages load quickly and work well on phones, which is where most customers will see your site.",
+      "WhatsApp button on every page: visitors reach you in one tap, without hunting for your number.",
+      "Optimised for Google (basic SEO): titles, descriptions and structure prepared so the site can be found in searches.",
+      "Website published and ready to receive customers: we put the site online and hand over all the access details to you.",
     ],
     processSteps: [
       {
@@ -500,12 +556,69 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
         text: "We publish the website and hand everything over, with the access details in your hands.",
       },
     ],
+    audienceTitle: "A website for people who want to be found",
+    audience: [
+      "My business only shows up on Instagram.",
+      "My old website does not work well on phones.",
+      "I am just starting out and have no online presence.",
+      "I need to explain my products properly.",
+    ],
+    audienceNote: "",
+    audienceImage: "/images/site/svc-web-audience.jpg",
+    extras: [
+      {
+        heading: "What kind of website makes sense for you?",
+        intro: "Not every business needs the same website. These are the formats we build most:",
+        items: [
+          {
+            title: "Company website",
+            text: "Presents your business, your services and your contacts. It is the base of your online presence.",
+          },
+          {
+            title: "Product catalogue",
+            text: "Shows your products with photos and descriptions, and each item takes the customer straight to WhatsApp.",
+          },
+          {
+            title: "One-page website",
+            text: "Everything on a single page: who you are, what you do and how to reach you. Simple and direct.",
+          },
+          {
+            title: "Campaign landing page",
+            text: "A page made for one specific promotion, such as a launch or a special offer.",
+          },
+          {
+            title: "Rebuild of an existing website",
+            text: "Your current site, remade with a fresh look, faster and working well on phones.",
+          },
+        ],
+        note: "",
+        image: "/images/site/svc-web-types.jpg",
+        visual: "",
+      },
+    ],
+    workStyle: [
+      {
+        title: "What we do",
+        text: "We design and build the website, take care of the technical side and put everything online.",
+      },
+      {
+        title: "What we ask from you",
+        text: "Your business texts, photos and logo, if you already have them. If not, we help you organise them. If the domain is already yours, we ask for access to it.",
+      },
+      {
+        title: "After delivery",
+        text: "You keep all the access details and can ask for content updates whenever you need them. Small fixes and adjustments are arranged with us, with no fuss.",
+      },
+    ],
+    workImage: "/images/site/svc-web-work.jpg",
+    fitLine: "My business only shows up on Instagram",
   },
   chatbots: {
     label: "Chatbots",
     pageTitle: "Chatbots that answer 24 hours a day",
     summary:
       "Automatic support on your website and WhatsApp, 24 hours a day, so you never miss a customer.",
+    includesTitle: "",
     includes: [
       "Automatic support on your website and WhatsApp",
       "Answers with your company's information",
@@ -531,12 +644,87 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
         text: "We activate the chatbot and keep adjusting it based on real use.",
       },
     ],
+    audienceTitle: "Who a chatbot helps",
+    audience: [
+      "I answer the same questions every day.",
+      "Messages arrive at night and I only see them the next day.",
+      "I serve customers at the counter and cannot stop to answer my phone.",
+      "I lose orders because I took too long to reply.",
+    ],
+    audienceNote: "",
+    audienceImage: "/images/site/svc-bot-audience.jpg",
+    extras: [
+      {
+        heading: "What a chatbot can do for you",
+        intro: "The chatbot handles the repeated everyday conversations:",
+        items: [
+          {
+            title: "Answer frequent questions",
+            text: "Opening hours, address, products and services. The answers are your company's own information.",
+          },
+          {
+            title: "Collect the details of a quote request",
+            text: "The chatbot asks what you need to know and hands the request to your team, organised.",
+          },
+          {
+            title: "Show an options menu",
+            text: "The customer picks the topic and goes straight to the point, without getting lost in the conversation.",
+          },
+          {
+            title: "Hand the conversation to a person",
+            text: "When the topic needs a human, the chatbot brings in your team and passes on the context.",
+          },
+        ],
+        note: "And when a conversation goes beyond what it knows, the chatbot does not make things up: it hands the conversation to a person on your team.",
+        image: "",
+        visual: "chat",
+      },
+      {
+        heading: "On your website, on WhatsApp, or both",
+        intro:
+          "The same chatbot can answer in both places. The difference is how the customer reaches it:",
+        items: [
+          {
+            title: "On your website",
+            text: "Visitors find the chatbot right there and get answers without leaving the page. Good for people who found you on Google.",
+          },
+          {
+            title: "On WhatsApp",
+            text: "The customer talks in the app they already use every day, at any hour. Good for people who already message you.",
+          },
+          {
+            title: "On both",
+            text: "The service stays the same on both channels, with the same answers and the same care.",
+          },
+        ],
+        note: "",
+        image: "/images/site/svc-bot-channels.jpg",
+        visual: "",
+      },
+    ],
+    workStyle: [
+      {
+        title: "What we do",
+        text: "We set up the chatbot with your company's information, test the conversations with you and switch it on.",
+      },
+      {
+        title: "What we ask from you",
+        text: "The right answers from your business: the questions customers ask most, your opening hours, and the rules for when a conversation should go to a person. You know the answers, we organise them.",
+      },
+      {
+        title: "After delivery",
+        text: "When your business changes, such as hours or products, the chatbot needs updating, and we adjust it with you. The chatbot supports your team, it does not replace human service.",
+      },
+    ],
+    workImage: "/images/site/svc-bot-work.jpg",
+    fitLine: "I answer the same questions all day on WhatsApp",
   },
   "design-grafico": {
     label: "Graphic Design",
     pageTitle: "Graphic Design",
     summary:
       "Visual identity, logos and materials that make your business look as professional as it is.",
+    includesTitle: "",
     includes: [
       "Logo and visual identity",
       "Social media materials",
@@ -550,12 +738,90 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
       { title: "Refinement with you", text: "" },
       { title: "Delivery of the final files", text: "" },
     ],
+    audienceTitle: "Design for anyone who wants a brand that looks the part",
+    audience: [
+      "My brand is just a name, it has no face.",
+      "Every material I make comes out looking different.",
+      "My old logo no longer fits my business.",
+      "I want materials that match the quality of my work.",
+    ],
+    audienceNote: "",
+    audienceImage: "/images/site/svc-design-audience.jpg",
+    extras: [
+      {
+        heading: "From the logo to printed materials",
+        intro: "We work on projects of different sizes, from a first logo to a complete brand:",
+        items: [
+          {
+            title: "Logo",
+            text: "Your business's main mark, made to be recognised anywhere.",
+          },
+          {
+            title: "Complete visual identity",
+            text: "Logo, colours, typography and usage rules, so everything comes out with the same face.",
+          },
+          {
+            title: "Brand refresh",
+            text: "Your current brand, carefully updated, without losing what customers already recognise.",
+          },
+          {
+            title: "Everyday materials",
+            text: "Business cards, social media posts, flyers and leaflets, always in the brand's identity.",
+          },
+        ],
+        note: "",
+        image: "",
+        visual: "",
+      },
+      {
+        heading: "What you receive at the end",
+        intro: "",
+        items: [
+          {
+            title: "Logo versions",
+            text: "For light and dark backgrounds, and a version to use as a profile picture on social media.",
+          },
+          {
+            title: "Colour palette and typography",
+            text: "Your brand's colours and typefaces, defined and written down so you always use them the same way.",
+          },
+          {
+            title: "Ready-to-use files",
+            text: "Files for social media (PNG) and for print (vector and PDF), ready to send to the printer or publish.",
+          },
+          {
+            title: "An organised folder",
+            text: "Everything delivered in one organised folder, with a simple brand usage guide.",
+          },
+        ],
+        note: "",
+        image: "/images/site/svc-design-deliverables.jpg",
+        visual: "",
+      },
+    ],
+    workStyle: [
+      {
+        title: "What we do",
+        text: "We create the concepts, refine the chosen direction with you and prepare all the final files.",
+      },
+      {
+        title: "What we ask from you",
+        text: "References of what you like and what you do not like, the materials you already use, and the places where the brand will appear.",
+      },
+      {
+        title: "After delivery",
+        text: "You receive everything organised in one folder, ready to use. When you need new materials in the same identity, just call us.",
+      },
+    ],
+    workImage: "/images/site/svc-design-work.jpg",
+    fitLine: "My brand does not have a defined look",
   },
   apps: {
     label: "Apps",
     pageTitle: "Mobile Apps",
     summary:
       "Android and iOS apps for your business to sell, serve customers and organise day-to-day work.",
+    includesTitle: "",
     includes: [
       "Android and iOS app",
       "Screen design and user experience",
@@ -569,6 +835,81 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
       { title: "Development and testing", text: "" },
       { title: "Publishing and follow-up", text: "" },
     ],
+    audienceTitle: "Who an app is for",
+    audience: [
+      "My customers use my service on their phones every day.",
+      "I receive orders and bookings in scattered messages and lose track of them.",
+      "My team works out in the field and needs to record everything on their phones.",
+      "I want a space of my own for my customers, without depending on social media.",
+    ],
+    audienceNote:
+      "And an honest note: not every business needs an app. Below, we explain when a website or a chatbot is the better answer.",
+    audienceImage: "/images/site/svc-apps-audience.jpg",
+    extras: [
+      {
+        heading: "What kind of app?",
+        intro: "The right kind depends on what your customers and your team do every day:",
+        items: [
+          {
+            title: "Catalogue and orders",
+            text: "Customers see your products and place orders in the app, without relying on scattered messages.",
+          },
+          {
+            title: "Bookings and reservations",
+            text: "Schedules organised in the app, with customers booking on their own and your team just following along.",
+          },
+          {
+            title: "Customer area",
+            text: "A logged-in space where customers follow orders, documents or the progress of a service.",
+          },
+          {
+            title: "Internal team tool",
+            text: "An app for staff working in the field or at the counter to record visits, deliveries and tasks.",
+          },
+        ],
+        note: "",
+        image: "/images/site/svc-apps-types.jpg",
+        visual: "",
+      },
+      {
+        heading: "An app, a website, or both?",
+        intro:
+          "Being honest here saves time and money: sometimes a website or a chatbot is the faster, simpler answer.",
+        items: [
+          {
+            title: "A website is enough when",
+            text: "The goal is to be found, present the business and receive enquiries. It opens on any phone, with nothing to install.",
+          },
+          {
+            title: "An app makes sense when",
+            text: "Customers come back often, use the service frequently and benefit from an icon on the home screen and quick access.",
+          },
+          {
+            title: "Android, iOS or both",
+            text: "The choice depends on who your customers are and the phones they use. We talk it through with you before deciding.",
+          },
+        ],
+        note: "",
+        image: "/images/site/svc-apps-choice.jpg",
+        visual: "",
+      },
+    ],
+    workStyle: [
+      {
+        title: "What we do",
+        text: "We design the screens, build the app, test it with you and take care of publishing it on the stores.",
+      },
+      {
+        title: "What we ask from you",
+        text: "To define with us the main actions users will take in the app, and which platforms it needs to be on.",
+      },
+      {
+        title: "After delivery",
+        text: "The store accounts stay in your own name, and the store fees are paid separately, directly to the stores. Updates after launch are arranged with us.",
+      },
+    ],
+    workImage: "/images/site/svc-apps-work.jpg",
+    fitLine: "My customers would use my service on their phones every day",
   },
 };
 

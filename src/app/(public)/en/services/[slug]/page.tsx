@@ -63,8 +63,16 @@ export default async function EnglishServiceDetailPage({
         display={{
           pageTitle: en.pageTitle,
           summary: en.summary,
+          includesTitle: en.includesTitle,
           includes: en.includes,
           processSteps: en.processSteps,
+          audienceTitle: en.audienceTitle,
+          audience: en.audience,
+          audienceNote: en.audienceNote,
+          audienceImage: en.audienceImage,
+          extras: en.extras,
+          workStyle: en.workStyle,
+          workImage: en.workImage,
         }}
       />
     </>

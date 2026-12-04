@@ -106,6 +106,8 @@ import {
   normalizeProcessSteps,
   normalizeStringList,
   type ProcessStep,
+  type ServiceExtra,
+  type ServiceExtraItem,
   type ServiceItem,
   type WorkItem,
 } from "./sections";
@@ -286,6 +288,23 @@ export function normalizeAbout(value: unknown): AboutContent {
   };
 }
 
+/** Normalizes the extra sections of a raw service record. */
+export function normalizeServiceExtras(raw: unknown): ServiceExtra[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((x: any) => ({
+    heading: str(x?.heading),
+    intro: str(x?.intro),
+    items: Array.isArray(x?.items)
+      ? x.items
+          .map((it: any) => ({ title: str(it?.title), text: str(it?.text) }))
+          .filter((it: ServiceExtraItem) => it.title || it.text)
+      : [],
+    note: str(x?.note),
+    image: str(x?.image),
+    visual: str(x?.visual),
+  }));
+}
+
 /** Normalizes one raw service record, filling the page fields + slug. */
 export function normalizeServiceItem(s: any, i: number): ServiceItem {
   const label = str(s?.label);
@@ -295,8 +314,17 @@ export function normalizeServiceItem(s: any, i: number): ServiceItem {
     icon: str(s?.icon) || "Code2",
     pageTitle: str(s?.pageTitle),
     summary: str(s?.summary),
+    includesTitle: str(s?.includesTitle),
     includes: normalizeStringList(s?.includes),
     processSteps: normalizeProcessSteps(s?.processSteps),
+    audienceTitle: str(s?.audienceTitle),
+    audience: normalizeStringList(s?.audience),
+    audienceNote: str(s?.audienceNote),
+    audienceImage: str(s?.audienceImage),
+    extras: normalizeServiceExtras(s?.extras),
+    workStyle: normalizeProcessSteps(s?.workStyle),
+    workImage: str(s?.workImage),
+    fitLine: str(s?.fitLine),
   };
   item.slug = deriveServiceSlug({ slug: s?.slug, label });
   return item;

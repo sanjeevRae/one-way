@@ -4,6 +4,7 @@ import ScrollSpy from "@/components/ScrollSpy";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import type { SiteContent } from "@/lib/content";
 import {
+  SERVICE_PAIRINGS,
   serviceEn,
   serviceEnSlug,
   serviceLabel,
@@ -136,6 +137,51 @@ export default function ServicesOverview({
     </div>
   );
 
+  const fitLineFor = (service: (typeof services)[number]): string => {
+    if (locale === "en") {
+      const en = serviceEn(service.slug ?? "");
+      if (en) return en.fitLine;
+    }
+    return service.fitLine?.trim() ?? "";
+  };
+
+  const fitRows = services
+    .map((service) => ({ service, line: fitLineFor(service), href: hrefFor(service.slug ?? "") }))
+    .filter((row) => row.line !== "" && row.href);
+
+  const fitSection = fitRows.length > 0 && (
+    <div className="ow-wrap">
+      <section className="ow-fit">
+        <h2 data-reveal>{t(locale, "servicos.fitHeading")}</h2>
+        <ul className="ow-fit-list" data-reveal-group>
+          {fitRows.map(({ service, line, href }) => (
+            <li key={service.id} data-reveal="small">
+              <Link className="ow-fit-row" href={href ?? "#"}>
+                <span className="ow-fit-line">&ldquo;{line}&rdquo;</span>
+                <span className="ow-fit-target">
+                  {serviceLabel(locale, service)}
+                  <span className="ow-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="ow-pairings">
+        <h2 data-reveal>{t(locale, "servicos.pairHeading")}</h2>
+        <ul className="ow-pairings-list" data-reveal-group>
+          {SERVICE_PAIRINGS.map((pair) => (
+            <li data-reveal="small" key={pair.pt}>
+              {pair[locale]}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+
   if (variant === "index") {
     return (
       <section className="ow-services ow-services--index" id="servicos">
@@ -192,6 +238,7 @@ export default function ServicesOverview({
             </div>
           </div>
         </div>
+        {fitSection}
         {closing}
         <ScrollSpy />
       </section>

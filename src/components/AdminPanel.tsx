@@ -15,7 +15,7 @@ import type {
   Testimonial,
 } from "@/lib/content";
 import type { IntroStat } from "@/lib/intro";
-import type { ProcessStep, ServiceItem, WorkItem } from "@/lib/sections";
+import type { ProcessStep, ServiceExtra, ServiceItem, WorkItem } from "@/lib/sections";
 import { SERVICE_ICONS } from "@/lib/sections";
 import type { PricingPackage } from "@/lib/pricing";
 import {
@@ -328,6 +328,7 @@ export default function AdminPanel() {
                 slug: String(s.slug ?? ""),
                 pageTitle: String(s.pageTitle ?? ""),
                 summary: String(s.summary ?? ""),
+                includesTitle: String(s.includesTitle ?? ""),
                 includes: Array.isArray(s.includes) ? s.includes.map(String) : [],
                 processSteps: Array.isArray(s.processSteps)
                   ? s.processSteps.map((st) => ({
@@ -335,6 +336,33 @@ export default function AdminPanel() {
                       text: String(st?.text ?? ""),
                     }))
                   : [],
+                audienceTitle: String(s.audienceTitle ?? ""),
+                audience: Array.isArray(s.audience) ? s.audience.map(String) : [],
+                audienceNote: String(s.audienceNote ?? ""),
+                audienceImage: String(s.audienceImage ?? ""),
+                extras: Array.isArray(s.extras)
+                  ? s.extras.map((x) => ({
+                      heading: String(x?.heading ?? ""),
+                      intro: String(x?.intro ?? ""),
+                      items: Array.isArray(x?.items)
+                        ? x.items.map((it) => ({
+                            title: String(it?.title ?? ""),
+                            text: String(it?.text ?? ""),
+                          }))
+                        : [],
+                      note: String(x?.note ?? ""),
+                      image: String(x?.image ?? ""),
+                      visual: String(x?.visual ?? ""),
+                    }))
+                  : [],
+                workStyle: Array.isArray(s.workStyle)
+                  ? s.workStyle.map((st) => ({
+                      title: String(st?.title ?? ""),
+                      text: String(st?.text ?? ""),
+                    }))
+                  : [],
+                workImage: String(s.workImage ?? ""),
+                fitLine: String(s.fitLine ?? ""),
               }))
             : []
         );
@@ -857,11 +885,30 @@ export default function AdminPanel() {
         slug: (s.slug ?? "").trim(),
         pageTitle: (s.pageTitle ?? "").trim(),
         summary: (s.summary ?? "").trim(),
+        includesTitle: (s.includesTitle ?? "").trim(),
         includes: (s.includes ?? []).map((v) => v.trim()).filter(Boolean),
         processSteps: (s.processSteps ?? []).map((st) => ({
           title: st.title.trim(),
           text: st.text.trim(),
         })),
+        audienceTitle: (s.audienceTitle ?? "").trim(),
+        audience: (s.audience ?? []).map((v) => v.trim()).filter(Boolean),
+        audienceNote: (s.audienceNote ?? "").trim(),
+        audienceImage: (s.audienceImage ?? "").trim(),
+        extras: (s.extras ?? []).map((x) => ({
+          heading: x.heading.trim(),
+          intro: x.intro.trim(),
+          items: x.items.map((it) => ({ title: it.title.trim(), text: it.text.trim() })),
+          note: x.note.trim(),
+          image: x.image.trim(),
+          visual: x.visual.trim(),
+        })),
+        workStyle: (s.workStyle ?? []).map((st) => ({
+          title: st.title.trim(),
+          text: st.text.trim(),
+        })),
+        workImage: (s.workImage ?? "").trim(),
+        fitLine: (s.fitLine ?? "").trim(),
       })),
     });
   }
@@ -901,6 +948,135 @@ export default function AdminPanel() {
     );
   }
 
+  function updateServiceWork(id: string, index: number, patch: Partial<ProcessStep>) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              workStyle: (s.workStyle ?? []).map((st, i) =>
+                i === index ? { ...st, ...patch } : st
+              ),
+            }
+          : s
+      )
+    );
+  }
+
+  function addServiceWork(id: string) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id ? { ...s, workStyle: [...(s.workStyle ?? []), { title: "", text: "" }] } : s
+      )
+    );
+  }
+
+  function removeServiceWork(id: string, index: number) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? { ...s, workStyle: (s.workStyle ?? []).filter((_, i) => i !== index) }
+          : s
+      )
+    );
+  }
+
+  function updateServiceExtra(id: string, index: number, patch: Partial<ServiceExtra>) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              extras: (s.extras ?? []).map((x, i) => (i === index ? { ...x, ...patch } : x)),
+            }
+          : s
+      )
+    );
+  }
+
+  function addServiceExtra(id: string) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              extras: [
+                ...(s.extras ?? []),
+                { heading: "", intro: "", items: [], note: "", image: "", visual: "" },
+              ],
+            }
+          : s
+      )
+    );
+  }
+
+  function removeServiceExtra(id: string, index: number) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id ? { ...s, extras: (s.extras ?? []).filter((_, i) => i !== index) } : s
+      )
+    );
+  }
+
+  function updateServiceExtraItem(
+    id: string,
+    extraIndex: number,
+    itemIndex: number,
+    patch: Partial<ProcessStep>
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              extras: (s.extras ?? []).map((x, xi) =>
+                xi === extraIndex
+                  ? {
+                      ...x,
+                      items: x.items.map((it, ii) =>
+                        ii === itemIndex ? { ...it, ...patch } : it
+                      ),
+                    }
+                  : x
+              ),
+            }
+          : s
+      )
+    );
+  }
+
+  function addServiceExtraItem(id: string, extraIndex: number) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              extras: (s.extras ?? []).map((x, xi) =>
+                xi === extraIndex ? { ...x, items: [...x.items, { title: "", text: "" }] } : x
+              ),
+            }
+          : s
+      )
+    );
+  }
+
+  function removeServiceExtraItem(id: string, extraIndex: number, itemIndex: number) {
+    setServicesDraft((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              extras: (s.extras ?? []).map((x, xi) =>
+                xi === extraIndex
+                  ? { ...x, items: x.items.filter((_, ii) => ii !== itemIndex) }
+                  : x
+              ),
+            }
+          : s
+      )
+    );
+  }
+
   function updateService(id: string, patch: Partial<ServiceItem>) {
     setServicesDraft((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   }
@@ -915,8 +1091,17 @@ export default function AdminPanel() {
         slug: "",
         pageTitle: "",
         summary: "",
+        includesTitle: "",
         includes: [],
         processSteps: [],
+        audienceTitle: "",
+        audience: [],
+        audienceNote: "",
+        audienceImage: "",
+        extras: [],
+        workStyle: [],
+        workImage: "",
+        fitLine: "",
       },
     ]);
   }
@@ -1986,6 +2171,20 @@ export default function AdminPanel() {
                   placeholder="One-line summary (cards + menu panel)"
                   style={{ marginBottom: 8 }}
                 />
+                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                  <input
+                    className="admin-input"
+                    value={service.includesTitle ?? ""}
+                    onChange={(e) => updateService(service.id, { includesTitle: e.target.value })}
+                    placeholder="Includes heading override (optional)"
+                  />
+                  <input
+                    className="admin-input"
+                    value={service.fitLine ?? ""}
+                    onChange={(e) => updateService(service.id, { fitLine: e.target.value })}
+                    placeholder="Situation line for /servicos (e.g. My business only shows up on Instagram.)"
+                  />
+                </div>
                 <textarea
                   className="admin-input"
                   rows={4}
@@ -1998,6 +2197,40 @@ export default function AdminPanel() {
                   placeholder={"What's included — one item per line"}
                   style={{ marginBottom: 8 }}
                 />
+                <input
+                  className="admin-input"
+                  value={service.audienceTitle ?? ""}
+                  onChange={(e) => updateService(service.id, { audienceTitle: e.target.value })}
+                  placeholder="“Who this is for” heading (service page)"
+                  style={{ marginBottom: 8 }}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={4}
+                  value={(service.audience ?? []).join("\n")}
+                  onChange={(e) =>
+                    updateService(service.id, {
+                      audience: e.target.value.split("\n"),
+                    })
+                  }
+                  placeholder={"Situation cards — one first-person line per line"}
+                  style={{ marginBottom: 8 }}
+                />
+                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                  <input
+                    className="admin-input"
+                    value={service.audienceNote ?? ""}
+                    onChange={(e) => updateService(service.id, { audienceNote: e.target.value })}
+                    placeholder="Honest line under the cards (optional)"
+                  />
+                  <input
+                    className="admin-input"
+                    style={{ width: 260, flex: "none" }}
+                    value={service.audienceImage ?? ""}
+                    onChange={(e) => updateService(service.id, { audienceImage: e.target.value })}
+                    placeholder="Audience photo path"
+                  />
+                </div>
                 <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
                   Process steps on the service page
                 </label>
@@ -2032,6 +2265,161 @@ export default function AdminPanel() {
                 <button className="admin-btn" onClick={() => addServiceStep(service.id)}>
                   <Plus size={14} /> Add step
                 </button>
+                <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
+                  Extra sections on the service page
+                </label>
+                {(service.extras ?? []).map((extra, xi) => (
+                  <div
+                    key={xi}
+                    style={{
+                      border: "1px solid #e2e6e2",
+                      borderRadius: 8,
+                      padding: 10,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+                      <input
+                        className="admin-input"
+                        value={extra.heading}
+                        onChange={(e) =>
+                          updateServiceExtra(service.id, xi, { heading: e.target.value })
+                        }
+                        placeholder={`Extra section ${xi + 1} heading`}
+                      />
+                      <button
+                        className="admin-btn admin-btn-danger"
+                        onClick={() => removeServiceExtra(service.id, xi)}
+                        aria-label={`Remove extra section ${extra.heading || xi + 1}`}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    <textarea
+                      className="admin-input"
+                      rows={2}
+                      value={extra.intro}
+                      onChange={(e) =>
+                        updateServiceExtra(service.id, xi, { intro: e.target.value })
+                      }
+                      placeholder="Intro line (optional)"
+                      style={{ marginBottom: 6 }}
+                    />
+                    {extra.items.map((item, ii) => (
+                      <div
+                        key={ii}
+                        style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+                      >
+                        <input
+                          className="admin-input"
+                          style={{ width: 200, flex: "none" }}
+                          value={item.title}
+                          onChange={(e) =>
+                            updateServiceExtraItem(service.id, xi, ii, { title: e.target.value })
+                          }
+                          placeholder={`Item ${ii + 1} title`}
+                        />
+                        <textarea
+                          className="admin-input"
+                          rows={2}
+                          value={item.text}
+                          onChange={(e) =>
+                            updateServiceExtraItem(service.id, xi, ii, { text: e.target.value })
+                          }
+                          placeholder="One line about this item"
+                        />
+                        <button
+                          className="admin-btn admin-btn-danger"
+                          onClick={() => removeServiceExtraItem(service.id, xi, ii)}
+                          aria-label={`Remove item ${item.title || ii + 1}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      className="admin-btn"
+                      onClick={() => addServiceExtraItem(service.id, xi)}
+                      style={{ marginBottom: 6 }}
+                    >
+                      <Plus size={14} /> Add item
+                    </button>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input
+                        className="admin-input"
+                        value={extra.note}
+                        onChange={(e) =>
+                          updateServiceExtra(service.id, xi, { note: e.target.value })
+                        }
+                        placeholder="Closing line (optional)"
+                      />
+                      <input
+                        className="admin-input"
+                        style={{ width: 220, flex: "none" }}
+                        value={extra.image}
+                        onChange={(e) =>
+                          updateServiceExtra(service.id, xi, { image: e.target.value })
+                        }
+                        placeholder="Photo path (optional)"
+                      />
+                      <input
+                        className="admin-input"
+                        style={{ width: 130, flex: "none" }}
+                        value={extra.visual}
+                        onChange={(e) =>
+                          updateServiceExtra(service.id, xi, { visual: e.target.value })
+                        }
+                        placeholder="Visual (chat)"
+                      />
+                    </div>
+                  </div>
+                ))}
+                <button className="admin-btn" onClick={() => addServiceExtra(service.id)}>
+                  <Plus size={14} /> Add extra section
+                </button>
+                <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
+                  “Working with us” columns on the service page
+                </label>
+                {(service.workStyle ?? []).map((col, i) => (
+                  <div
+                    key={i}
+                    style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+                  >
+                    <input
+                      className="admin-input"
+                      style={{ width: 200, flex: "none" }}
+                      value={col.title}
+                      onChange={(e) => updateServiceWork(service.id, i, { title: e.target.value })}
+                      placeholder={`Column ${i + 1} title`}
+                    />
+                    <textarea
+                      className="admin-input"
+                      rows={2}
+                      value={col.text}
+                      onChange={(e) => updateServiceWork(service.id, i, { text: e.target.value })}
+                      placeholder="One short paragraph"
+                    />
+                    <button
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => removeServiceWork(service.id, i)}
+                      aria-label={`Remove column ${col.title || i + 1}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <button className="admin-btn" onClick={() => addServiceWork(service.id)}>
+                    <Plus size={14} /> Add column
+                  </button>
+                  <input
+                    className="admin-input"
+                    style={{ width: 260 }}
+                    value={service.workImage ?? ""}
+                    onChange={(e) => updateService(service.id, { workImage: e.target.value })}
+                    placeholder="Working-with-us photo path"
+                  />
+                </div>
               </div>
             ))}
             <button className="admin-btn" onClick={addService}>

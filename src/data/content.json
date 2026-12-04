@@ -154,11 +154,11 @@
       "pageTitle": "Websites que transformam visitas em clientes",
       "summary": "Sites rápidos e profissionais que transformam visitas em pedidos de orçamento.",
       "includes": [
-        "Design profissional com a identidade da sua empresa",
-        "Rápido e otimizado para celular",
-        "Botão de WhatsApp em todas as páginas",
-        "Otimizado para o Google (SEO básico)",
-        "Site publicado e pronto para receber clientes"
+        "Design profissional com a identidade da sua empresa: cores, logotipo e estilo aplicados em todas as páginas, para o site ter a cara do seu negócio.",
+        "Rápido e otimizado para celular: as páginas abrem depressa e funcionam bem no celular, que é onde a maioria dos clientes vai ver o seu site.",
+        "Botão de WhatsApp em todas as páginas: o visitante fala com você em um toque, sem precisar procurar o número.",
+        "Otimizado para o Google (SEO básico): títulos, descrições e estrutura preparados para o site ser encontrado nas pesquisas.",
+        "Site publicado e pronto para receber clientes: nós colocamos o site no ar e você recebe todos os acessos."
       ],
       "processSteps": [
         {
@@ -177,7 +177,64 @@
           "title": "Publicação e entrega",
           "text": "Publicamos o site e entregamos tudo pronto, com os acessos na sua mão."
         }
-      ]
+      ],
+      "includesTitle": "O que está incluído, sem letra miúda",
+      "audienceTitle": "Um site para quem quer ser encontrado",
+      "audience": [
+        "Meu negócio só aparece no Instagram.",
+        "Meu site antigo não funciona bem no celular.",
+        "Estou começando e não tenho presença online.",
+        "Preciso explicar meus produtos direito."
+      ],
+      "audienceNote": "",
+      "audienceImage": "/images/site/svc-web-audience.jpg",
+      "extras": [
+        {
+          "heading": "Que tipo de site faz sentido para você?",
+          "intro": "Nem todo negócio precisa do mesmo site. Estes são os formatos que mais construímos:",
+          "items": [
+            {
+              "title": "Site da empresa",
+              "text": "Apresenta o seu negócio, os serviços e os contatos. É a base da presença online."
+            },
+            {
+              "title": "Catálogo de produtos",
+              "text": "Mostra os seus produtos com fotos e descrições, e cada item leva o cliente direto ao WhatsApp."
+            },
+            {
+              "title": "Página única",
+              "text": "Tudo em uma página só: quem você é, o que faz e como falar com você. Simples e direto."
+            },
+            {
+              "title": "Página de campanha",
+              "text": "Uma página feita para uma divulgação específica, como um lançamento ou uma promoção."
+            },
+            {
+              "title": "Reconstrução de um site existente",
+              "text": "O seu site atual, refeito com visual novo, mais rápido e a funcionar bem no celular."
+            }
+          ],
+          "note": "",
+          "image": "/images/site/svc-web-types.jpg",
+          "visual": ""
+        }
+      ],
+      "workStyle": [
+        {
+          "title": "O que fazemos",
+          "text": "Desenhamos e construímos o site, cuidamos da parte técnica e colocamos tudo no ar."
+        },
+        {
+          "title": "O que pedimos de você",
+          "text": "Os textos, as fotos e o logotipo do seu negócio, se você já tiver. Se não tiver, ajudamos a organizar. Se o domínio já for seu, pedimos o acesso a ele."
+        },
+        {
+          "title": "Depois da entrega",
+          "text": "Você fica com os acessos e pode pedir atualizações de conteúdo quando precisar. Pequenos ajustes e correções são combinados com a gente, sem complicação."
+        }
+      ],
+      "workImage": "/images/site/svc-web-work.jpg",
+      "fitLine": "Meu negócio só aparece no Instagram"
     },
     {
       "id": "srv-chatbots",
@@ -210,7 +267,81 @@
           "title": "Ativação e ajustes",
           "text": "Ativamos o chatbot e seguimos ajustando com o uso real."
         }
-      ]
+      ],
+      "includesTitle": "",
+      "audienceTitle": "Para quem o chatbot ajuda",
+      "audience": [
+        "Respondo as mesmas perguntas todos os dias.",
+        "Chegam mensagens à noite e eu só vejo no dia seguinte.",
+        "Atendo no balcão e não consigo parar para responder o celular.",
+        "Perco pedidos porque demorei a responder."
+      ],
+      "audienceNote": "",
+      "audienceImage": "/images/site/svc-bot-audience.jpg",
+      "extras": [
+        {
+          "heading": "O que um chatbot pode fazer por você",
+          "intro": "O chatbot cuida das conversas repetidas do dia a dia:",
+          "items": [
+            {
+              "title": "Responder às perguntas frequentes",
+              "text": "Horários, endereço, produtos e serviços. As respostas são as informações da sua empresa."
+            },
+            {
+              "title": "Recolher os dados de um pedido de orçamento",
+              "text": "O chatbot pergunta o que você precisa saber e entrega o pedido organizado para a sua equipe."
+            },
+            {
+              "title": "Mostrar um menu de opções",
+              "text": "O cliente escolhe o assunto e vai direto ao ponto, sem se perder na conversa."
+            },
+            {
+              "title": "Passar a conversa para uma pessoa",
+              "text": "Quando o assunto pede atendimento humano, o chatbot chama a sua equipe e passa o contexto."
+            }
+          ],
+          "note": "E quando a conversa sai do que ele sabe responder, o chatbot não inventa: ele passa o atendimento para uma pessoa da sua equipe.",
+          "image": "",
+          "visual": "chat"
+        },
+        {
+          "heading": "No site, no WhatsApp ou nos dois",
+          "intro": "O mesmo chatbot pode atender nos dois lugares. A diferença está em como o cliente chega até ele:",
+          "items": [
+            {
+              "title": "No site",
+              "text": "Quem visita o seu site encontra o chatbot ali mesmo e tira dúvidas sem sair da página. Bom para quem chegou pelo Google."
+            },
+            {
+              "title": "No WhatsApp",
+              "text": "O cliente conversa no aplicativo que já usa todos os dias, a qualquer hora. Bom para quem já fala com você por mensagem."
+            },
+            {
+              "title": "Nos dois",
+              "text": "O atendimento fica igual nos dois canais, com as mesmas respostas e o mesmo cuidado."
+            }
+          ],
+          "note": "",
+          "image": "/images/site/svc-bot-channels.jpg",
+          "visual": ""
+        }
+      ],
+      "workStyle": [
+        {
+          "title": "O que fazemos",
+          "text": "Configuramos o chatbot com as informações da sua empresa, testamos as conversas com você e ativamos o atendimento."
+        },
+        {
+          "title": "O que pedimos de você",
+          "text": "As respostas certas do seu negócio: as perguntas frequentes dos clientes, os horários, e as regras de quando a conversa deve passar para uma pessoa. Você conhece as respostas, nós organizamos tudo."
+        },
+        {
+          "title": "Depois da entrega",
+          "text": "Quando o seu negócio muda, como horários ou produtos, o chatbot precisa ser atualizado, e a gente ajusta com você. O chatbot apoia a sua equipe, ele não substitui o atendimento humano."
+        }
+      ],
+      "workImage": "/images/site/svc-bot-work.jpg",
+      "fitLine": "Respondo as mesmas perguntas toda hora no WhatsApp"
     },
     {
       "id": "srv-design-grafico",
@@ -243,7 +374,85 @@
           "title": "Entrega dos arquivos finais",
           "text": ""
         }
-      ]
+      ],
+      "includesTitle": "",
+      "audienceTitle": "Design para quem quer uma marca com cara de verdade",
+      "audience": [
+        "Minha marca é só um nome, não tem uma cara.",
+        "Cada material meu sai de um jeito diferente.",
+        "Meu logotipo antigo não combina mais com o meu negócio.",
+        "Quero materiais com a mesma qualidade do meu trabalho."
+      ],
+      "audienceNote": "",
+      "audienceImage": "/images/site/svc-design-audience.jpg",
+      "extras": [
+        {
+          "heading": "Do logo ao material impresso",
+          "intro": "Trabalhamos com projetos de tamanhos diferentes, do primeiro logotipo à marca completa:",
+          "items": [
+            {
+              "title": "Logotipo",
+              "text": "A marca principal do seu negócio, criada para ser reconhecida em qualquer lugar."
+            },
+            {
+              "title": "Identidade visual completa",
+              "text": "Logotipo, cores, tipografia e regras de uso, para tudo sair com a mesma cara."
+            },
+            {
+              "title": "Renovação de marca",
+              "text": "A sua marca atual, atualizada com cuidado, sem perder o que os clientes já reconhecem."
+            },
+            {
+              "title": "Materiais do dia a dia",
+              "text": "Cartão de visita, posts para redes sociais, flyers e panfletos, sempre com a identidade da marca."
+            }
+          ],
+          "note": "",
+          "image": "",
+          "visual": ""
+        },
+        {
+          "heading": "O que você recebe no final",
+          "intro": "",
+          "items": [
+            {
+              "title": "Versões do logotipo",
+              "text": "Para fundos claros e escuros, e uma versão para usar como foto de perfil nas redes sociais."
+            },
+            {
+              "title": "Paleta de cores e tipografia",
+              "text": "As cores e as letras da sua marca, definidas e anotadas para usar sempre do mesmo jeito."
+            },
+            {
+              "title": "Arquivos prontos para usar",
+              "text": "Arquivos para as redes sociais (PNG) e para impressão (vetor e PDF), prontos para enviar à gráfica ou publicar."
+            },
+            {
+              "title": "Pasta organizada",
+              "text": "Tudo entregue em uma pasta organizada, com um guia simples de uso da marca."
+            }
+          ],
+          "note": "",
+          "image": "/images/site/svc-design-deliverables.jpg",
+          "visual": ""
+        }
+      ],
+      "workStyle": [
+        {
+          "title": "O que fazemos",
+          "text": "Criamos os conceitos, refinamos a direção escolhida com você e preparamos todos os arquivos finais."
+        },
+        {
+          "title": "O que pedimos de você",
+          "text": "Referências do que você gosta e do que não gosta, os materiais que já usa e os lugares onde a marca vai aparecer."
+        },
+        {
+          "title": "Depois da entrega",
+          "text": "Você recebe tudo organizado em uma pasta, pronto para usar. Quando precisar de materiais novos com a mesma identidade, é só chamar."
+        }
+      ],
+      "workImage": "/images/site/svc-design-work.jpg",
+      "fitLine": "Minha marca não tem uma cara definida"
     },
     {
       "id": "srv-apps",
@@ -276,7 +485,81 @@
           "title": "Publicação e acompanhamento",
           "text": ""
         }
-      ]
+      ],
+      "includesTitle": "",
+      "audienceTitle": "Para quem é um app",
+      "audience": [
+        "Meus clientes usam o meu serviço pelo celular todos os dias.",
+        "Recebo pedidos e reservas por mensagens soltas e me perco nelas.",
+        "Minha equipe trabalha na rua e precisa registrar tudo no celular.",
+        "Quero um espaço próprio para os meus clientes, sem depender de redes sociais."
+      ],
+      "audienceNote": "E um aviso honesto: nem todo negócio precisa de um app. Mais abaixo a gente explica quando um site ou um chatbot resolve melhor.",
+      "audienceImage": "/images/site/svc-apps-audience.jpg",
+      "extras": [
+        {
+          "heading": "Que tipo de app?",
+          "intro": "O tipo certo depende do que os seus clientes e a sua equipe fazem no dia a dia:",
+          "items": [
+            {
+              "title": "Catálogo e pedidos",
+              "text": "Os clientes veem os produtos e fazem pedidos pelo app, sem depender de mensagens soltas."
+            },
+            {
+              "title": "Agendamentos e reservas",
+              "text": "Horários organizados no app, com o cliente marcando sozinho e a sua equipe só acompanhando."
+            },
+            {
+              "title": "Área do cliente",
+              "text": "Um espaço com login onde o cliente acompanha pedidos, documentos ou o andamento de um serviço."
+            },
+            {
+              "title": "Ferramenta interna da equipe",
+              "text": "Um app para quem trabalha na rua ou no balcão registrar atendimentos, entregas e tarefas."
+            }
+          ],
+          "note": "",
+          "image": "/images/site/svc-apps-types.jpg",
+          "visual": ""
+        },
+        {
+          "heading": "App, site ou os dois?",
+          "intro": "Ser honesto aqui poupa tempo e dinheiro: às vezes um site ou um chatbot é a resposta mais rápida e simples.",
+          "items": [
+            {
+              "title": "Um site resolve quando",
+              "text": "O objetivo é ser encontrado, apresentar o negócio e receber contatos. Abre em qualquer celular, sem instalar nada."
+            },
+            {
+              "title": "Um app faz sentido quando",
+              "text": "O cliente volta sempre, usa o serviço com frequência e ganha com um ícone na tela inicial e acesso rápido."
+            },
+            {
+              "title": "Android, iOS ou os dois",
+              "text": "A escolha depende de quem são os seus clientes e do celular que eles usam. A gente conversa sobre isso antes de decidir."
+            }
+          ],
+          "note": "",
+          "image": "/images/site/svc-apps-choice.jpg",
+          "visual": ""
+        }
+      ],
+      "workStyle": [
+        {
+          "title": "O que fazemos",
+          "text": "Desenhamos as telas, construímos o app, testamos com você e cuidamos da publicação nas lojas."
+        },
+        {
+          "title": "O que pedimos de você",
+          "text": "Definir com a gente as ações principais que o usuário vai fazer no app e em quais plataformas ele precisa estar."
+        },
+        {
+          "title": "Depois da entrega",
+          "text": "As contas nas lojas ficam no seu nome, e as taxas das lojas são pagas à parte, direto com elas. Atualizações depois do lançamento são combinadas com a gente."
+        }
+      ],
+      "workImage": "/images/site/svc-apps-work.jpg",
+      "fitLine": "Meus clientes usariam meu serviço no celular todo dia"
     }
   ],
   "clients": [
