@@ -11100,3 +11100,19 @@ h3[id] {
     transition: none;
   }
 }
+
+/* --- Locale-switch bypass --------------------------------------------- */
+/* While a PT<->EN switch is in flight, LocaleSwitchLink sets
+   data-locale-switching on <html>; the incoming page then renders
+   fully formed — every reveal target and chat message pinned to its
+   final state with transitions off — so the switch reads as an
+   in-place translation rather than a replayed page load.
+   LocaleSwitchReset removes the attribute once the new pathname has
+   committed (and a 4s failsafe in the link covers a no-op click), so
+   ordinary scrolling and later navigations animate as before. */
+.reveal-ready[data-locale-switching] [data-reveal],
+.reveal-ready[data-locale-switching] .chat-panel-body > .chat-panel-msg {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}

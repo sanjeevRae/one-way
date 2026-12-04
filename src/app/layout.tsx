@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { headers } from "next/headers";
 import Script from "next/script";
 import RevealObserver from "@/components/RevealObserver";
+import { LocaleSwitchReset } from "@/components/LocaleSwitchLink";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {`document.documentElement.classList.add('reveal-ready')`}
         </Script>
         <RevealObserver />
+        <LocaleSwitchReset />
 
         <Script
           src="https://test.onewaynepal.com/chat-api/widget.js?org=e73e3b3b-220a-4382-81e0-cef2ea63ded5"

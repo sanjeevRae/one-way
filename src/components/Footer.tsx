@@ -5,6 +5,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { getContentStore } from "@/lib/db";
 import { serviceEnSlug, serviceLabel, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import LocaleSwitchLink from "@/components/LocaleSwitchLink";
 import { deriveServiceSlug } from "@/lib/sections";
 import {
   DEFAULT_CONTACT_ADDRESS,
@@ -252,7 +253,7 @@ export default async function Footer() {
               {t(locale, "lang.pt")}
             </span>
           ) : (
-            <Link href={pathFor("home", otherLocale) ?? "/"}>{t(locale, "lang.pt")}</Link>
+            <LocaleSwitchLink href={pathFor("home", otherLocale) ?? "/"}>{t(locale, "lang.pt")}</LocaleSwitchLink>
           )}
           <span aria-hidden="true">/</span>
           {locale === "en" ? (
@@ -260,7 +261,7 @@ export default async function Footer() {
               {t(locale, "lang.en")}
             </span>
           ) : (
-            <Link href={pathFor("home", otherLocale) ?? "/en"}>{t(locale, "lang.en")}</Link>
+            <LocaleSwitchLink href={pathFor("home", otherLocale) ?? "/en"}>{t(locale, "lang.en")}</LocaleSwitchLink>
           )}
         </div>
       </div>

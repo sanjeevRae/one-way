@@ -15,6 +15,7 @@ import {
 import { serviceImage } from "@/lib/serviceImages";
 import { pathFor, twinPath } from "@/lib/routes";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import LocaleSwitchLink from "@/components/LocaleSwitchLink";
 
 export interface HeaderService {
   id: string;
@@ -219,6 +220,9 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
     ) : null;
   };
 
+  /* Twin switches keep the scroll position (the same page, translated);
+   * the fallback target (other locale's home, for PT-only pages) is a
+   * different destination and keeps the default scroll-to-top. */
   const languageSwitch = (extraClass: string) => (
     <div
       className={`site-lang-switch ${extraClass}`.trim()}
@@ -229,14 +233,18 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
         {locale === "pt" ? (
           t(locale, "lang.pt")
         ) : (
-          <Link href={switchHref}>{t(locale, "lang.pt")}</Link>
+          <LocaleSwitchLink href={switchHref} scroll={twin === null}>
+            {t(locale, "lang.pt")}
+          </LocaleSwitchLink>
         )}
       </span>
       <span className={`site-lang-seg${locale === "en" ? " is-active" : ""}`} aria-current={locale === "en" ? "true" : undefined}>
         {locale === "en" ? (
           t(locale, "lang.en")
         ) : (
-          <Link href={switchHref}>{t(locale, "lang.en")}</Link>
+          <LocaleSwitchLink href={switchHref} scroll={twin === null}>
+            {t(locale, "lang.en")}
+          </LocaleSwitchLink>
         )}
       </span>
     </div>

@@ -22,13 +22,39 @@ export default function RevealObserver() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const els = Array.from(
+    let els = Array.from(
       document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-revealed)")
     );
-    const panels = Array.from(
+    let panels = Array.from(
       document.querySelectorAll<HTMLElement>("[data-chat-seq]:not(.is-playing)")
     );
     if (els.length === 0 && panels.length === 0) return;
+
+    /* Locale switch in flight (see LocaleSwitchLink): the incoming
+     * page must arrive fully formed, so anything in or near the
+     * viewport is settled instantly instead of animating in. Elements
+     * further down keep the normal observed reveal for when the
+     * visitor scrolls to them; the CSS bypass covers the rest while
+     * the flag is up, and LocaleSwitchReset lifts it after commit. */
+    if (document.documentElement.hasAttribute("data-locale-switching")) {
+      const vh = window.innerHeight;
+      const nearViewport = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return r.top < vh + 80 && r.bottom > -80;
+      };
+      els = els.filter((el) => {
+        if (!nearViewport(el)) return true;
+        el.classList.add("is-revealed");
+        return false;
+      });
+      panels = panels.filter((el) => {
+        if (!nearViewport(el)) return true;
+        el.classList.add("is-playing");
+        return false;
+      });
+      if (els.length === 0 && panels.length === 0) return;
+    }
+
     if (!("IntersectionObserver" in window)) {
       els.forEach((el) => el.classList.add("is-revealed"));
       panels.forEach((el) => el.classList.add("is-playing"));
