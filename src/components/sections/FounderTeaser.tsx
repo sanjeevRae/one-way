@@ -59,7 +59,7 @@ export default function FounderTeaser({
 
   return (
     <section className="ow-founder ow-founder-bleed">
-      <div className="ow-founder-photo">
+      <div className="ow-founder-photo" data-reveal="fade">
         <Image
           src={about.founderPhoto}
           alt={greetingText}

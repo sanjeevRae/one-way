@@ -10065,28 +10065,53 @@ mark.hl {
 /* script when JS runs), so no-JS visitors always see the content.     */
 /* ------------------------------------------------------------------ */
 
+/* Motion tokens (2026-12 retune): softer and quicker than the first
+   pass, with a smaller set on narrow screens. The observer pairs
+   these with threshold 0.05 and a bottom rootMargin pre-trigger so
+   the motion is already flowing as an element arrives. */
+:root {
+  --reveal-rise: 14px;
+  --reveal-dur: 520ms;
+  --reveal-rise-small: 9px;
+  --reveal-dur-small: 420ms;
+  --reveal-dur-fade: 480ms;
+  --reveal-stagger: 60ms;
+  --reveal-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --reveal-rise: 9px;
+    --reveal-dur: 420ms;
+    --reveal-rise-small: 6px;
+    --reveal-dur-small: 350ms;
+    --reveal-dur-fade: 380ms;
+    --reveal-stagger: 35ms;
+  }
+}
+
 .reveal-ready [data-reveal] {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(var(--reveal-rise));
   transition:
-    opacity 650ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity var(--reveal-dur) var(--reveal-ease),
+    transform var(--reveal-dur) var(--reveal-ease);
 }
 
 /* Small variant: dense-grid cards and list rows move less and settle
-   faster (500ms, 12px rise). */
+   faster. */
 .reveal-ready [data-reveal="small"] {
-  transform: translateY(12px);
+  transform: translateY(var(--reveal-rise-small));
   transition:
-    opacity 500ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity var(--reveal-dur-small) var(--reveal-ease),
+    transform var(--reveal-dur-small) var(--reveal-ease);
 }
 
 /* Fade variant: wide or full-bleed imagery (and the case numbers
    band) cross-fades only, with no rise. */
 .reveal-ready [data-reveal="fade"] {
   transform: none;
-  transition: opacity 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: opacity var(--reveal-dur-fade) var(--reveal-ease);
 }
 
 .reveal-ready [data-reveal].is-revealed {
@@ -10095,20 +10120,22 @@ mark.hl {
 }
 
 /* Group stagger: children of a [data-reveal-group] container step in
-   ~90ms apart, capped at 4 steps (360ms); items past the 4th share
-   the 4th delay. Only the reveal transition is delayed; the hidden
-   state changes no layout. */
+   one interval apart, capped at 4 steps (240ms on desktop); items
+   past the 4th share the 4th delay. Each child is observed on its
+   own, so a group that stacks vertically on mobile still reveals
+   per card as each one approaches. Only the reveal transition is
+   delayed; the hidden state changes no layout. */
 .reveal-ready [data-reveal-group] > [data-reveal]:nth-child(2) {
-  transition-delay: 90ms;
+  transition-delay: var(--reveal-stagger);
 }
 .reveal-ready [data-reveal-group] > [data-reveal]:nth-child(3) {
-  transition-delay: 180ms;
+  transition-delay: calc(var(--reveal-stagger) * 2);
 }
 .reveal-ready [data-reveal-group] > [data-reveal]:nth-child(4) {
-  transition-delay: 270ms;
+  transition-delay: calc(var(--reveal-stagger) * 3);
 }
 .reveal-ready [data-reveal-group] > [data-reveal]:nth-child(n + 5) {
-  transition-delay: 360ms;
+  transition-delay: calc(var(--reveal-stagger) * 4);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -10921,5 +10948,155 @@ body {
 @media (min-width: 1024px) and (max-height: 639px) {
   .ow-faq-intro {
     position: static;
+  }
+}
+
+/* ==========================================================================
+   UX MICRO-INTERACTIONS (2026-12) — calm engagement pass.
+   CSS-first: CTA response, card hovers, linked-image zoom, the chat
+   panel's message sequence, and anchor landing offset. Appended last
+   so it wins over earlier generations of the same selectors.
+   ========================================================================== */
+
+/* Anchored targets land below the sticky header (shared 88px offset;
+   smooth scrolling itself is the global html rule, and the global
+   reduced-motion block already switches it back to auto). */
+section[id],
+article[id],
+h2[id],
+h3[id] {
+  scroll-margin-top: 88px;
+}
+
+/* --- CTA response ---------------------------------------------------- */
+/* The filled WhatsApp pills: a slightly brighter teal and a 1px lift
+   on hover, a small press on active. The dark (stone) pill keeps its
+   established light hover fill and gains the same press. */
+.whatsapp-btn-primary,
+.whatsapp-btn-dark {
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.whatsapp-btn-primary:hover {
+  background: #0a8a74;
+  border-color: #0a8a74;
+  transform: translateY(-1px);
+}
+
+.whatsapp-btn:active {
+  transform: scale(0.98);
+}
+
+/* --- Card hovers (pointer devices only) ------------------------------ */
+@media (hover: hover) and (min-width: 768px) {
+  .ow-situation-card,
+  .ow-pairings-list > li,
+  .pricing-plan,
+  .blog-card {
+    transition:
+      transform 220ms ease,
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+  }
+
+  .ow-situation-card:hover,
+  .reveal-ready [data-reveal].ow-situation-card:hover,
+  .ow-pairings-list > li:hover,
+  .reveal-ready .ow-pairings-list > li[data-reveal]:hover,
+  .pricing-plan:hover,
+  .blog-card:hover,
+  .reveal-ready [data-reveal].blog-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(0, 121, 103, 0.45);
+    box-shadow: 0 14px 30px -18px rgba(3, 38, 34, 0.35);
+    transition:
+      transform 220ms ease,
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+    transition-delay: 0ms;
+  }
+
+  /* Linked-image zoom: the image scales inside its frame over 400ms;
+     the frame and the text stay still. The service panels' existing
+     zoom is retuned to the same values. */
+  .ow-service-panel-img {
+    transition: transform 400ms var(--reveal-ease);
+  }
+
+  .ow-service-panel:hover .ow-service-panel-img {
+    transform: scale(1.03);
+  }
+
+  .ow-work-card.is-linked .ow-work-media {
+    overflow: hidden;
+  }
+
+  .ow-work-card.is-linked .ow-work-media img,
+  .ow-related-media img {
+    transition: transform 400ms var(--reveal-ease);
+  }
+
+  .ow-work-card.is-linked:hover .ow-work-media img,
+  .ow-related-row:hover .ow-related-media img {
+    transform: scale(1.03);
+  }
+
+  .ow-related-media {
+    overflow: hidden;
+  }
+
+  /* Arrows on linked cards/rows nudge 3px right. */
+  .ow-fit-row .ow-arrow {
+    display: inline-block;
+    transition: transform 220ms ease;
+  }
+
+  .ow-service-panel:hover .ow-arrow,
+  .ow-fit-row:hover .ow-arrow {
+    transform: translateX(3px);
+  }
+}
+
+/* --- Chat panel message sequence -------------------------------------- */
+/* When a chat panel scrolls into view, RevealObserver adds .is-playing
+   and the messages step in (fade + small rise, 120ms apart, once).
+   Hidden ONLY under .reveal-ready: no-JS visitors and reduced-motion
+   visitors see the whole conversation immediately. */
+.reveal-ready .chat-panel-body > .chat-panel-msg {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 380ms var(--reveal-ease),
+    transform 380ms var(--reveal-ease);
+}
+
+.reveal-ready .chat-panel.is-playing .chat-panel-body > .chat-panel-msg {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-ready
+  .chat-panel.is-playing
+  .chat-panel-body
+  > .chat-panel-msg:nth-child(2) {
+  transition-delay: 120ms;
+}
+
+.reveal-ready
+  .chat-panel.is-playing
+  .chat-panel-body
+  > .chat-panel-msg:nth-child(3) {
+  transition-delay: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready .chat-panel-body > .chat-panel-msg {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

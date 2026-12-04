@@ -18,7 +18,7 @@ export default function ChatMock({ locale }: { locale: Locale }) {
   ];
   return (
     <div className="chat-mock" aria-hidden="true">
-      <div className="chat-panel">
+      <div className="chat-panel" data-chat-seq>
         <div className="chat-panel-head">
           <span className="chat-panel-avatar">O</span>
           <span className="chat-panel-name">{t(locale, "chat.panelName")}</span>

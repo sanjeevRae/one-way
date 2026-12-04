@@ -191,7 +191,7 @@ export default function CaseStudy({
 
           <div className="ow-case-main">
             {leadPhoto && (
-              <div className="ow-case-media">
+              <div className="ow-case-media" data-reveal="fade">
                 <Image
                   src={leadPhoto}
                   alt={work.title}
@@ -291,7 +291,7 @@ export default function CaseStudy({
               )}
 
               {gallery.length > 0 && (
-                <div className="ow-case-gallery">
+                <div className="ow-case-gallery" data-reveal="fade">
                   {gallery.map((src, i) => (
                     <Image
                       key={`${src}-${i}`}

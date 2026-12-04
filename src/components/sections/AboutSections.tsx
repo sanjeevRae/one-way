@@ -111,7 +111,7 @@ export default function AboutSections({
         return (
         <section className="ow-founder ow-founder-full">
           <div className="ow-wrap ow-founder-grid">
-            <div className="ow-founder-photo">
+            <div className="ow-founder-photo" data-reveal="fade">
               <Image
                 src={about.founderPhoto}
                 alt={fGreeting}
