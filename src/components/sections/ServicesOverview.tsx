@@ -14,7 +14,7 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
-import { serviceImage } from "@/lib/serviceImages";
+import { serviceAudienceImage, serviceImage } from "@/lib/serviceImages";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
@@ -77,7 +77,14 @@ export default function ServicesOverview({
 
   const panelInner = (service: (typeof services)[number]) => {
     const summary = summaryFor(service);
-    const image = serviceImage(service.slug);
+    /* Homepage strip keeps the service photographs; the overview
+     * page's panels use the audience photographs instead, so the
+     * service-*.jpg set is not repeated a third time (premium
+     * polish). */
+    const image =
+      variant === "index"
+        ? serviceAudienceImage(service.slug) ?? serviceImage(service.slug)
+        : serviceImage(service.slug);
     return (
       <>
         {image && (

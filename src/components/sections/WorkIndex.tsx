@@ -57,7 +57,9 @@ export default function WorkIndex({
                         width={880}
                         height={587}
                         unoptimized
-                        className="ph"
+                        className={
+                          work.slug === "onewaychat" ? "ph ph-true" : "ph"
+                        }
                       />
                     </div>
                   )}

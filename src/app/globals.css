@@ -1529,87 +1529,6 @@ button {
   line-height: 1.6;
 }
 
-.faq-list {
-  max-width: 880px;
-  margin: auto;
-  border-top: 1px solid var(--line);
-}
-
-.faq-list button {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 22px 20px;
-  border: 0;
-  background: transparent;
-  color: #202623;
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-  transition: color 180ms ease;
-}
-
-.faq-list button:hover {
-  color: #075b52;
-}
-
-.faq-list svg {
-  flex: 0 0 auto;
-  color: #298dff;
-  transition:
-    color 180ms ease,
-    transform 180ms ease;
-}
-
-.faq-item {
-  border-bottom: 1px solid var(--line);
-  transition:
-    background 180ms ease,
-    border-color 180ms ease;
-}
-
-.faq-item.open {
-  border-color: #dbe9e5;
-  background: #f7fbfa;
-}
-
-.faq-item.open button {
-  color: #075b52;
-}
-
-.faq-item.open svg {
-  color: #075b52;
-  transform: rotate(90deg);
-}
-
-.faq-answer {
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  transition:
-    max-height 240ms ease,
-    opacity 180ms ease;
-}
-
-.faq-answer p {
-  max-width: 760px;
-  margin: 0;
-  padding: 0 64px 24px 20px;
-  color: #68716d;
-  font-size: 14px;
-  line-height: 1.65;
-  text-align: left;
-}
-
-.faq-item.open .faq-answer {
-  max-height: 260px;
-  opacity: 1;
-}
-
 .load-more {
   display: inline-flex;
   gap: 8px;
@@ -6211,107 +6130,6 @@ html {
 }
 
 /* ------------------------------------------------------------------ */
-/* FAQ — sticky intro + accordion with crosshair toggle                */
-/* ------------------------------------------------------------------ */
-
-.ow-faq {
-  padding-block: clamp(56px, 7vw, 88px);
-}
-
-.ow-faq-layout {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: clamp(30px, 4vw, 44px);
-}
-
-@media (min-width: 980px) {
-  .ow-faq-layout {
-    grid-template-columns: minmax(250px, 4fr) 8fr;
-    gap: clamp(44px, 5vw, 76px);
-  }
-
-  .ow-faq-intro {
-    position: sticky;
-    top: 100px;
-    align-self: start;
-  }
-}
-
-.ow-faq-intro .ow-section-head {
-  margin-bottom: 18px;
-}
-
-.ow-faq-prompt {
-  font-size: 15.5px;
-  color: var(--color-muted-ink);
-  margin: 0;
-}
-
-/* Accordion restyle (FaqList renders only inside public sections). */
-.public-shell .faq-list {
-  max-width: none;
-  margin: 0;
-  border-top: 1px solid var(--color-hairline);
-}
-
-.public-shell .faq-item {
-  border-bottom: 1px solid var(--color-hairline);
-}
-
-.public-shell .faq-item.open {
-  background: var(--color-stone);
-  border-color: var(--color-hairline);
-}
-
-.public-shell .faq-list button {
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  padding: 20px 8px;
-  color: var(--foreground);
-}
-
-.public-shell .faq-list button:hover {
-  color: var(--teal-dark);
-}
-
-.public-shell .faq-list svg {
-  color: inherit;
-}
-
-.public-shell .faq-item.open svg {
-  transform: none;
-  color: inherit;
-}
-
-.faq-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  background: var(--color-mist);
-  color: var(--teal-dark);
-  transition:
-    transform 0.25s ease,
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-
-.faq-item.open .faq-toggle {
-  transform: rotate(45deg);
-  background: var(--teal);
-  color: #fff;
-}
-
-.public-shell .faq-answer p {
-  padding: 0 48px 22px 8px;
-  color: var(--color-muted-ink);
-  font-size: 15px;
-}
-
-/* ------------------------------------------------------------------ */
 /* Instagram connect — deep teal band, white-framed embed              */
 /* ------------------------------------------------------------------ */
 
@@ -8141,39 +7959,6 @@ html {
 }
 
 /* ------------------------------------------------------------------ */
-/* FAQ — hairline rows, simple teal "+" toggle                         */
-/* ------------------------------------------------------------------ */
-
-.ow-faq {
-  padding-block: clamp(64px, 8vw, 104px);
-}
-
-.public-shell .faq-item.open {
-  background: transparent;
-}
-
-.public-shell .faq-list button {
-  font-weight: 500;
-}
-
-.faq-toggle {
-  width: auto;
-  height: auto;
-  background: transparent;
-  color: var(--teal);
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.faq-item.open .faq-toggle {
-  background: transparent;
-  color: var(--teal);
-  transform: rotate(45deg);
-}
-
-/* ------------------------------------------------------------------ */
 /* CTA band — THE teal field: deep teal, no compass, no grid           */
 /* ------------------------------------------------------------------ */
 
@@ -9402,12 +9187,12 @@ html {
 
 .ow-service-panel-img {
   object-fit: cover;
-  filter: saturate(0.85) contrast(1.05);
-  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  filter: saturate(0.92) contrast(1.03);
+  transition: transform 400ms var(--reveal-ease);
 }
 
 .ow-service-panel:hover .ow-service-panel-img {
-  transform: scale(1.05);
+  transform: scale(1.03);
 }
 
 .ow-service-panel-wash {
@@ -9895,22 +9680,7 @@ mark.hl {
 }
 
 /* ------------------------------------------------------------------ */
-/* FAQ — open state: question + top hairline turn deep teal            */
-/* ------------------------------------------------------------------ */
-
-.public-shell .faq-item.open {
-  background: transparent;
-  border-top: 1px solid var(--teal-dark);
-  margin-top: -1px;
-  position: relative;
-}
-
-.public-shell .faq-item.open button {
-  color: var(--teal-dark);
-}
-
-/* ------------------------------------------------------------------ */
-/* CTA band — second full-bleed photo, fading into the footer          */
+/* Closing stage — solid deep-teal field, continuous with the footer   */
 /* ------------------------------------------------------------------ */
 
 .ow-cta-band {
@@ -9919,34 +9689,8 @@ mark.hl {
   overflow: hidden;
 }
 
-.ow-cta-bg {
-  position: absolute;
-  inset: 0;
-}
-
-.ow-cta-img {
-  object-fit: cover;
-  object-position: center 40%;
-  filter: saturate(0.85) contrast(1.05);
-}
-
-.ow-cta-wash {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      100deg,
-      rgba(4, 51, 46, 0.52) 0%,
-      rgba(7, 91, 82, 0.3) 45%,
-      rgba(7, 91, 82, 0.1) 100%
-    ),
-    linear-gradient(0deg, rgba(4, 51, 46, 0.45) 0%, rgba(7, 91, 82, 0) 36%);
-}
-
 .ow-cta-inner {
-  min-height: clamp(520px, 72vh, 640px);
-  justify-content: flex-end;
-  padding-block: clamp(72px, 9vw, 120px) clamp(56px, 7vw, 84px);
+  justify-content: flex-start;
   gap: 0;
 }
 
@@ -10131,7 +9875,7 @@ mark.hl {
   --reveal-dur-small: 420ms;
   --reveal-dur-fade: 480ms;
   --reveal-stagger: 60ms;
-  --reveal-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (max-width: 767px) {
@@ -10208,273 +9952,6 @@ mark.hl {
    CTA centred. The hero changes themselves live in the V4 block above
    (edited in place). Appended last so it wins over every earlier
    generation of .faq-* / .ow-process rules.
-   ========================================================================== */
-
-/* ------------------------------------------------------------------ */
-/* FAQ — numbered rows, mist open panel, gold dot                      */
-/* ------------------------------------------------------------------ */
-
-.ow-faq .faq-list {
-  max-width: none;
-  margin: 0;
-  border-top: 0;
-  counter-reset: faq-counter;
-}
-
-.ow-faq .faq-item {
-  position: relative;
-  counter-increment: faq-counter;
-  border-bottom: 0;
-  border-top: 1px solid var(--color-hairline);
-  border-radius: 20px;
-  transition: background 0.25s ease;
-}
-
-.ow-faq .faq-item:last-child {
-  border-bottom: 1px solid var(--color-hairline);
-}
-
-.ow-faq .faq-item.open {
-  background: #e2eeea;
-  border-top-color: transparent;
-}
-
-.ow-faq .faq-item.open + .faq-item {
-  border-top-color: transparent;
-}
-
-.ow-faq .faq-item.open:last-child {
-  border-bottom-color: transparent;
-}
-
-/* The section's one gold element: a 6px dot at the open row's left
-   edge, aligned to the first line of the question. */
-.ow-faq .faq-item.open::before {
-  content: "";
-  position: absolute;
-  left: 9px;
-  top: 39px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-gold);
-}
-
-.ow-faq .faq-list button {
-  display: grid;
-  grid-template-columns: 56px 1fr 36px;
-  align-items: start;
-  gap: 0;
-  width: 100%;
-  padding: 28px 24px;
-  border: 0;
-  background: transparent;
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1.35;
-  color: var(--foreground);
-  text-align: left;
-  cursor: pointer;
-}
-
-.ow-faq .faq-list button:hover {
-  color: var(--foreground);
-}
-
-.ow-faq .faq-num {
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  line-height: 27px;
-  color: #5f6965;
-}
-
-.ow-faq .faq-num::before {
-  content: counter(faq-counter, decimal-leading-zero);
-}
-
-.ow-faq .faq-item.open .faq-num {
-  color: var(--teal);
-}
-
-/* The open question stays ink (the number carries the teal). */
-.ow-faq .faq-item.open button {
-  color: var(--foreground);
-}
-
-/* Circular toggle: deep-teal plus on a hairline ring; open it fills
-   deep teal, the icon turns stone and the vertical bar scales out,
-   leaving a minus. */
-.ow-faq .faq-toggle {
-  position: relative;
-  display: block;
-  width: 36px;
-  height: 36px;
-  margin-top: -5px;
-  border-radius: 50%;
-  border: 1px solid rgba(7, 91, 82, 0.3);
-  background: transparent;
-  transition:
-    background-color 0.24s ease,
-    border-color 0.24s ease;
-}
-
-.ow-faq .faq-toggle::before,
-.ow-faq .faq-toggle::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  background: var(--teal-dark);
-  transition:
-    transform 0.24s ease,
-    background-color 0.24s ease;
-}
-
-.ow-faq .faq-toggle::before {
-  width: 12px;
-  height: 1.5px;
-  transform: translate(-50%, -50%);
-}
-
-.ow-faq .faq-toggle::after {
-  width: 1.5px;
-  height: 12px;
-  transform: translate(-50%, -50%);
-}
-
-.ow-faq .faq-item.open .faq-toggle {
-  transform: none;
-  background: var(--teal-dark);
-  border-color: var(--teal-dark);
-}
-
-.ow-faq .faq-item.open .faq-toggle::before,
-.ow-faq .faq-item.open .faq-toggle::after {
-  background: var(--color-stone);
-}
-
-.ow-faq .faq-item.open .faq-toggle::after {
-  transform: translate(-50%, -50%) scaleY(0);
-}
-
-/* Answer: grid-rows animation, text aligned to the question's edge. */
-.ow-faq .faq-answer {
-  display: grid;
-  grid-template-rows: 0fr;
-  max-height: none;
-  opacity: 1;
-  overflow: hidden;
-  transition: grid-template-rows 0.32s ease;
-}
-
-.ow-faq .faq-item.open .faq-answer {
-  grid-template-rows: 1fr;
-  max-height: none;
-}
-
-.ow-faq .faq-answer-inner {
-  overflow: hidden;
-  min-height: 0;
-}
-
-.ow-faq .faq-answer p {
-  margin: 0;
-  padding: 2px 24px 30px 80px;
-  max-width: 520px;
-  font-size: 16px;
-  line-height: 1.7;
-  color: rgba(20, 32, 29, 0.78);
-  text-align: left;
-}
-
-/* Contact block in the sticky column, under a hairline. */
-.ow-faq-help {
-  margin-top: 40px;
-  padding-top: 32px;
-  border-top: 1px solid var(--color-hairline);
-}
-
-.ow-faq-help h3 {
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-weight: 300;
-  font-size: 22px;
-  line-height: 1.25;
-  color: var(--color-ink);
-  margin: 0 0 8px;
-}
-
-.ow-faq-help p {
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--color-muted-ink);
-  margin: 0 0 20px;
-}
-
-/* FAQ heading runs one step smaller than the shared section-head
-   size (clamp(32px, 4vw, 44px)) — FAQ-scoped only, per owner. */
-.ow-faq .ow-section-head h2 {
-  font-size: clamp(25px, 3.1vw, 34px);
-}
-
-@media (max-width: 979px) {
-  /* Single column: heading, then the list, then the contact block —
-     display:contents lets the help block order after the accordion. */
-  .ow-faq-layout {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .ow-faq-intro {
-    display: contents;
-  }
-
-  .ow-faq .faq-list {
-    order: 1;
-  }
-
-  .ow-faq-help {
-    order: 2;
-  }
-
-  .ow-faq-help .whatsapp-btn-primary {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .ow-faq .faq-list button {
-    grid-template-columns: 40px 1fr 32px;
-    padding: 22px 16px;
-    font-size: 17px;
-  }
-
-  .ow-faq .faq-num {
-    line-height: 23px;
-  }
-
-  .ow-faq .faq-toggle {
-    width: 32px;
-    height: 32px;
-    margin-top: -4px;
-  }
-
-  .ow-faq .faq-item {
-    border-radius: 16px;
-  }
-
-  .ow-faq .faq-item.open::before {
-    top: 30px;
-    left: 5px;
-  }
-
-  .ow-faq .faq-answer p {
-    padding: 2px 16px 24px 56px;
-    font-size: 15px;
-  }
-}
-
 /* ------------------------------------------------------------------ */
 /* Process (home) — tint capsules with real photography                */
 /* ------------------------------------------------------------------ */
@@ -10939,28 +10416,6 @@ body {
 }
 
 /* ------------------------------------------------------------------ */
-/* FAQ — the existing sticky help column takes the shared offset and   */
-/* the shared sticky guard (wide + tall enough), nothing else moves.   */
-/* ------------------------------------------------------------------ */
-
-@media (min-width: 1024px) and (min-height: 640px) {
-  .ow-faq-intro {
-    top: var(--ow-sticky-top);
-  }
-}
-
-@media (min-width: 980px) and (max-width: 1023.98px) {
-  .ow-faq-intro {
-    position: static;
-  }
-}
-
-@media (min-width: 1024px) and (max-height: 639px) {
-  .ow-faq-intro {
-    position: static;
-  }
-}
-
 /* ==========================================================================
    UX MICRO-INTERACTIONS (2026-12) — calm engagement pass.
    CSS-first: CTA response, card hovers, linked-image zoom, the chat
@@ -11020,7 +10475,7 @@ h3[id] {
   .pricing-plan:hover,
   .blog-card:hover,
   .reveal-ready [data-reveal].blog-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     border-color: rgba(0, 121, 103, 0.45);
     box-shadow: 0 14px 30px -18px rgba(3, 38, 34, 0.35);
     transition:
@@ -11125,296 +10580,6 @@ h3[id] {
   opacity: 1;
   transform: none;
   transition: none;
-}
-
-/* ==========================================================================
-   FAQ V6 — editorial hairline accordion (2026-12)
-   Meena rejected the V5 numbered rows + mist card + circled toggle as
-   compressed and boxy. V6: an airy two-column editorial split — sticky
-   intro (gold-ruled eyebrow, 44px heading, help block under a hairline)
-   beside flat hairline rows with a bare chevron; the open row takes a
-   whisper tint and a 3px gold bar at its left edge. No numbers, no
-   cards, no circles. Appended last so it wins over every earlier
-   generation of .faq-* / .ow-faq rules.
-   ========================================================================== */
-
-:root {
-  --color-whisper: #f7fafa;
-  --color-line-soft: #e4e9ec;
-}
-
-/* --- Section rhythm + split ------------------------------------------ */
-
-.ow-faq {
-  padding-block: clamp(80px, 9vw, 120px);
-}
-
-.ow-faq-layout {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: clamp(30px, 4vw, 44px);
-}
-
-@media (min-width: 1024px) {
-  .ow-faq-layout {
-    grid-template-columns: minmax(340px, 372px) minmax(0, 1fr);
-    gap: clamp(64px, 7vw, 96px);
-    align-items: start;
-  }
-}
-
-/* Sticky intro, on the site's shared sticky terms. */
-@media (min-width: 1024px) and (min-height: 640px) {
-  .ow-faq-intro {
-    position: sticky;
-    top: var(--ow-sticky-top);
-    align-self: start;
-  }
-}
-
-/* --- Intro column ----------------------------------------------------- */
-
-/* Eyebrow: 11px letterspaced label led by a short gold rule. */
-.ow-faq .ow-kicker {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  margin: 0;
-}
-
-.ow-faq .ow-kicker::before {
-  content: "";
-  flex: none;
-  width: 20px;
-  height: 1.5px;
-  background: var(--color-gold);
-}
-
-.ow-faq-intro .ow-section-head {
-  margin-bottom: 0;
-}
-
-.ow-faq .ow-section-head h2 {
-  font-size: clamp(32px, 3.6vw, 44px);
-  font-weight: 600;
-  line-height: 1.15;
-  margin: 18px 0 0;
-}
-
-/* Help block: hairline above, generous air around it. */
-.ow-faq-help {
-  margin-top: 48px;
-  padding-top: 32px;
-  border-top: 1px solid var(--color-line-soft);
-}
-
-/* --- Accordion rows ---------------------------------------------------- */
-
-.ow-faq .faq-list {
-  max-width: none;
-  margin: 0;
-  border-top: 1px solid var(--color-line-soft);
-  counter-reset: none;
-}
-
-.ow-faq .faq-item {
-  position: relative;
-  border: 0;
-  border-bottom: 1px solid var(--color-line-soft);
-  border-radius: 0;
-  counter-increment: none;
-  background: transparent;
-  transition: background-color 0.24s ease;
-}
-
-/* Open row: flat whisper tint + 3px gold bar down the left edge.
-   The bar is an inset shadow so it never disturbs the hairlines. */
-.ow-faq .faq-item.open {
-  background: var(--color-whisper);
-  border-top: 0;
-  border-bottom: 1px solid var(--color-line-soft);
-  margin-top: 0;
-  box-shadow: inset 3px 0 0 var(--color-gold);
-}
-
-/* The V5 gold dot is gone — the bar replaces it. */
-.ow-faq .faq-item.open::before {
-  content: none;
-}
-
-.ow-faq .faq-heading {
-  margin: 0;
-  font: inherit;
-}
-
-.ow-faq .faq-list button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 32px;
-  width: 100%;
-  padding: 28px 16px 28px 20px;
-  border: 0;
-  background: transparent;
-  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--color-ink);
-  text-align: left;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-/* Open: the gold bar takes 3px, so the text column gives it back. */
-.ow-faq .faq-item.open button {
-  padding-left: 17px;
-  color: var(--teal-dark);
-}
-
-.ow-faq .faq-item.open .faq-q {
-  font-weight: 600;
-  color: var(--teal-dark);
-}
-
-.ow-faq .faq-list button:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 3px;
-}
-
-.ow-faq .faq-chevron {
-  flex: none;
-  color: var(--color-muted-ink);
-  transition:
-    transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
-    color 0.2s ease;
-}
-
-.ow-faq .faq-item.open .faq-chevron {
-  transform: rotate(180deg);
-  color: var(--teal-dark);
-}
-
-@media (hover: hover) and (min-width: 768px) {
-  .ow-faq .faq-list button:hover {
-    color: var(--teal-dark);
-  }
-
-  .ow-faq .faq-list button:hover .faq-chevron {
-    color: var(--teal-dark);
-  }
-}
-
-/* Answer: grid-rows animation; the text fades in as the row opens and
-   aligns with the question's left edge (no number indent any more). */
-.ow-faq .faq-answer {
-  display: grid;
-  grid-template-rows: 0fr;
-  max-height: none;
-  opacity: 1;
-  overflow: hidden;
-  transition: grid-template-rows 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.ow-faq .faq-item.open .faq-answer {
-  grid-template-rows: 1fr;
-  max-height: none;
-}
-
-.ow-faq .faq-answer-inner {
-  overflow: hidden;
-  min-height: 0;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.ow-faq .faq-item.open .faq-answer-inner {
-  opacity: 1;
-}
-
-.ow-faq .faq-answer p {
-  margin: 0;
-  padding: 14px 16px 28px 20px;
-  max-width: 56ch;
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.72;
-  color: var(--color-muted-ink);
-  text-align: left;
-}
-
-.ow-faq .faq-item.open .faq-answer p {
-  padding-left: 17px;
-}
-
-/* --- Mobile: heading, accordion, then the help block ------------------ */
-
-@media (max-width: 1023.98px) {
-  /* Single column: display:contents lets the help block order after
-     the accordion while staying one DOM instance. */
-  .ow-faq-layout {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .ow-faq-intro {
-    display: contents;
-    position: static;
-  }
-
-  .ow-faq .ow-section-head h2 {
-    font-size: 32px;
-  }
-
-  .ow-faq .faq-list {
-    order: 1;
-    margin-top: 36px;
-  }
-
-  .ow-faq-help {
-    order: 2;
-    margin-top: 40px;
-    padding-top: 28px;
-  }
-
-  .ow-faq-help .whatsapp-btn-primary {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .ow-faq .faq-list button {
-    padding: 22px 16px 22px 20px;
-    font-size: 16px;
-    column-gap: 20px;
-  }
-
-  .ow-faq .faq-item.open button {
-    padding-left: 17px;
-  }
-
-  .ow-faq .faq-answer p {
-    padding: 12px 16px 24px 20px;
-    font-size: 14.5px;
-    line-height: 1.65;
-  }
-
-  .ow-faq .faq-item.open .faq-answer p {
-    padding-left: 17px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ow-faq .faq-item,
-  .ow-faq .faq-answer,
-  .ow-faq .faq-answer-inner,
-  .ow-faq .faq-chevron,
-  .ow-faq .faq-list button {
-    transition: none;
-  }
 }
 
 /* ==========================================================================
@@ -11529,5 +10694,263 @@ h3[id] {
     grid-template-columns: 1fr;
     row-gap: 36px;
     margin-top: 40px;
+  }
+}
+
+/* ==========================================================================
+   PREMIUM POLISH (2026-12) — one rhythm, one grade, one motion language.
+   The merged direction from the three-AI panel, filtered by the locked
+   client brief: discipline the system that exists instead of redesigning.
+   This block is appended last and wins over every earlier generation.
+
+   Tokens: ONE section rhythm (104px desktop / 64px mobile) and ONE
+   compact band rhythm (64 / 48); section H2s cap at 40px and statement
+   titles (name band, closing stage) at 44px, so the 48px page heroes
+   stay the only climax. One media radius (8px), one hairline, one
+   photo grade, one easing — cubic-bezier(0.22, 1, 0.36, 1), the same
+   curve the reveal system runs on (--reveal-ease now matches it).
+
+   De-duplication shipped with this block: the closing stage is a
+   solid teal field (no photograph on 9+ pages), About lost its
+   repeated process + name-meaning sections and gained a unique
+   Boudhanath photograph, the mega menu and the services overview no
+   longer repeat the service-*.jpg set, and the chatbots page shows
+   one chat panel plus use-case rows. The dead FAQ accordion CSS
+   (legacy .faq-* and the V5/V6 generations) is deleted from this
+   file; --color-line-soft is re-homed in the tokens below because
+   the live V7 grid's icon boxes still use it.
+   ========================================================================== */
+
+:root {
+  --ow-section-y: 104px;
+  --ow-section-y-mobile: 64px;
+  --ow-band-y: 64px;
+  --ow-band-y-mobile: 48px;
+  --ow-h2-size: 40px;
+  --ow-statement-size: 44px;
+  --ow-media-radius: 8px;
+  --ow-hairline: #e2e6e4;
+  --ow-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ow-grade: saturate(0.92) contrast(1.03);
+  --color-line-soft: #e4e9ec;
+}
+
+/* --- Section rhythm ---------------------------------------------------- */
+
+.ow-services {
+  padding-block: var(--ow-section-y) 0;
+}
+
+.ow-process,
+.ow-name,
+.ow-testimonials {
+  padding-block: var(--ow-section-y);
+}
+
+.ow-faq {
+  padding-block: var(--ow-section-y);
+}
+
+.ow-clients {
+  padding-block: var(--ow-band-y);
+}
+
+/* Hairline-divided subsections (service detail pages, About values)
+   take the compact band rhythm on both sides of their hairlines. */
+.ow-audience,
+.ow-includes,
+.ow-extra,
+.ow-service-process,
+.ow-workstyle,
+.ow-related-case,
+.ow-chatbots-visual,
+.ow-values {
+  padding-block: var(--ow-band-y);
+}
+
+.ow-about-text {
+  padding-block: var(--ow-band-y) var(--ow-band-y-mobile);
+}
+
+.ow-about-text--first {
+  padding-top: var(--ow-band-y);
+}
+
+.ow-about-photo {
+  padding-top: var(--ow-band-y-mobile);
+}
+
+@media (max-width: 767px) {
+  .ow-services {
+    padding-block: var(--ow-section-y-mobile) 0;
+  }
+
+  .ow-process,
+  .ow-name,
+  .ow-testimonials,
+  .ow-faq {
+    padding-block: var(--ow-section-y-mobile);
+  }
+
+  .ow-clients,
+  .ow-audience,
+  .ow-includes,
+  .ow-extra,
+  .ow-service-process,
+  .ow-workstyle,
+  .ow-related-case,
+  .ow-chatbots-visual,
+  .ow-values {
+    padding-block: var(--ow-band-y-mobile);
+  }
+
+  .ow-about-text {
+    padding-block: var(--ow-band-y-mobile);
+  }
+
+  .ow-about-text--first {
+    padding-top: var(--ow-band-y-mobile);
+  }
+}
+
+/* --- Type discipline ----------------------------------------------------- */
+
+.ow-section-head h2 {
+  font-size: clamp(30px, 3.6vw, var(--ow-h2-size));
+}
+
+.ow-name-title {
+  font-size: clamp(34px, 4.2vw, var(--ow-statement-size));
+}
+
+/* --- Closing stage --------------------------------------------------------- */
+/* Solid deep teal, the footer's own field: band + footer read as one
+   closing stage. The per-page headline caps at the statement size. */
+
+.ow-cta-band {
+  background: var(--teal-dark);
+}
+
+.ow-cta-inner {
+  padding-block: var(--ow-section-y);
+}
+
+.ow-cta-inner h2 {
+  font-size: clamp(32px, 4vw, var(--ow-statement-size));
+  font-weight: 300;
+}
+
+@media (max-width: 767px) {
+  .ow-cta-inner {
+    padding-block: var(--ow-section-y-mobile);
+  }
+}
+
+/* --- One image system ------------------------------------------------------ */
+/* .ph is the shared photograph class: one radius, one grade. The
+   mega-menu imagery, the logos and the founder portrait keep their
+   own treatments (they do not carry .ph). Product-UI screenshots
+   (the OneWayChat case) opt out of the grade via .ph-true so the
+   interface stays pixel-true. */
+
+.ph {
+  border-radius: var(--ow-media-radius);
+  filter: var(--ow-grade);
+}
+
+.ph.ph-true {
+  filter: none;
+}
+
+.ow-case-gallery img,
+.ow-work-card .ow-work-media img {
+  border-radius: var(--ow-media-radius);
+}
+
+/* --- Header, firmer past the first scroll ---------------------------------- */
+
+.site-header {
+  transition:
+    transform 0.28s ease,
+    box-shadow 200ms var(--ow-ease),
+    border-color 200ms var(--ow-ease);
+}
+
+.site-header.is-past-top:not(.is-over-hero) {
+  border-bottom-color: var(--ow-hairline);
+  box-shadow: 0 1px 14px rgba(4, 51, 46, 0.07);
+}
+
+/* Mega-menu hover crossfade on the shared easing, at menu speed. */
+.site-services-image img {
+  transition: opacity 200ms var(--ow-ease);
+}
+
+/* --- Chatbots use-case rows -------------------------------------------------- */
+
+.ow-usecases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ow-usecase {
+  padding-block: 16px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.ow-usecase:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ow-usecase h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--foreground);
+}
+
+.ow-usecase p {
+  margin: 5px 0 0;
+  line-height: 1.6;
+  color: #43504c;
+}
+
+/* --- Page fade ----------------------------------------------------------------- */
+/* Enter-only: the incoming page settles with a short fade + 8px rise.
+   No exit phase, so navigation (and back/forward) starts instantly.
+   Suppressed while a locale switch is in flight — the translated
+   page must arrive fully formed — and under reduced motion. The
+   animation has no fill, so no transform lingers on the wrapper to
+   disturb sticky children once it ends. */
+
+.ow-page-fade {
+  animation: ow-page-in 240ms var(--ow-ease);
+}
+
+@keyframes ow-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html[data-locale-switching] .ow-page-fade {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-page-fade {
+    animation: none;
+  }
+
+  .site-header {
+    transition: none;
   }
 }

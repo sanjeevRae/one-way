@@ -1,9 +1,6 @@
 import Image from "next/image";
-import ScrollSpy from "@/components/ScrollSpy";
-import NameMeaning from "./NameMeaning";
 import CtaBand from "./CtaBand";
 import PageHead from "./PageHead";
-import { STEP_PHOTOS, STEP_TINTS } from "./HomeProcess";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, valueEn, type Locale } from "@/lib/i18n";
@@ -14,13 +11,14 @@ import Link from "next/link";
 
 /**
  * /sobre body, shared by the PT page and its EN twin. Order: the
- * "Quem somos" intro, the Kathmandu photo, the founder block, the name
- * meaning, the "Brasil e Nepal" note, the "Como trabalhamos" steps
- * (homepage capsule style), the values and a closing line above the
- * CTA band. Ships with the founder block seeded with a placeholder
- * portrait/copy until Matheus's real photo and story replace them in
- * the CMS. On EN, values without a dictionary translation are omitted
- * rather than shown in Portuguese.
+ * "Quem somos" intro, the Boudhanath photo, the founder block, the
+ * "Brasil e Nepal" note, the values and a closing line above the
+ * closing stage. The name meaning and the step-by-step process live
+ * ONLY on the homepage (premium polish de-duplication) — About used
+ * to repeat both verbatim. Ships with the founder block seeded with
+ * a placeholder portrait/copy until Matheus's real photo and story
+ * replace them in the CMS. On EN, values without a dictionary
+ * translation are omitted rather than shown in Portuguese.
  */
 export default function AboutSections({
   content,
@@ -40,10 +38,6 @@ export default function AboutSections({
     .filter(Boolean);
   const bridgeText = tr(locale, about?.bridgeText ?? "", content.translations, "bridgeText");
   const closingLine = tr(locale, about?.closingLine ?? "", content.translations, "closingLine");
-
-  const steps = (about?.steps ?? []).filter(
-    (step) => step.title.trim() !== "" || step.text.trim() !== ""
-  );
 
   const values = (about?.values ?? [])
     .map((value) => {
@@ -90,7 +84,7 @@ export default function AboutSections({
         <div className="ow-wrap">
           <figure className="ow-about-figure" data-reveal="fade">
             <Image
-              src="/images/site/about-kathmandu.jpg"
+              src="/images/site/about-main.jpg"
               alt={t(locale, "sobre.photoAlt")}
               width={1440}
               height={960}
@@ -143,8 +137,6 @@ export default function AboutSections({
         );
       })()}
 
-      <NameMeaning content={content} locale={locale} full />
-
       {bridgeText.trim() && (
         <section className="ow-about-text">
           <div className="ow-wrap">
@@ -155,63 +147,6 @@ export default function AboutSections({
               <p>{bridgeText}</p>
             </div>
           </div>
-        </section>
-      )}
-
-      {steps.length > 0 && (
-        <section className="ow-process ow-process-capsules ow-about-process">
-          <div className="ow-wrap">
-            <div className="ow-process-layout">
-              <div className="ow-process-side">
-                <div className="ow-section-head" data-reveal>
-                  <h2>{t(locale, "sobre.processHeading")}</h2>
-                </div>
-                <p className="ow-process-bignum" aria-hidden="true">
-                  <span data-spy-number>01</span>
-                </p>
-              </div>
-              <ol className="ow-process-rows" data-reveal-group>
-                {steps.map((step, i) => (
-                  <li
-                    className="ow-process-row"
-                    key={`${step.title}-${i}`}
-                    data-reveal="small"
-                    data-spy={`about-step-${i + 1}`}
-                    data-spy-num={String(i + 1).padStart(2, "0")}
-                  >
-                    <div className="ow-process-text">
-                      <p className="ow-process-label">
-                        {t(locale, "process.step")} {i + 1}
-                      </p>
-                      <h3>
-                        {tr(locale, step.title, content.translations, `aboutSteps.${i}.title`)}
-                        <span className="ow-process-arrow" aria-hidden="true">
-                          ↗
-                        </span>
-                      </h3>
-                      <p className="ow-process-desc">
-                        {tr(locale, step.text, content.translations, `aboutSteps.${i}.text`)}
-                      </p>
-                    </div>
-                    <div
-                      className="ow-process-capsule"
-                      style={{ background: STEP_TINTS[i % STEP_TINTS.length] }}
-                    >
-                      <span className="ow-process-photo">
-                        <Image
-                          src={STEP_PHOTOS[i % STEP_PHOTOS.length]}
-                          alt=""
-                          fill
-                          sizes="(max-width: 900px) 100vw, 58vw"
-                        />
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-          <ScrollSpy />
         </section>
       )}
 

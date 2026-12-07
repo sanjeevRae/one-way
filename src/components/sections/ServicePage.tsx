@@ -48,6 +48,18 @@ const CHAT_CHANNELS: Array<{ label: string; Icon: LucideIcon }> = [
   { label: "Viber", Icon: Phone },
 ];
 
+/**
+ * The chatbots page's use-case rows (premium polish): they replace
+ * the SECOND sample chat panel the page used to show, so the page
+ * carries exactly one ChatMock. Plain scenarios, no invented
+ * clients or numbers.
+ */
+const USE_CASES = [
+  { title: "usecase.restaurant", line: "usecase.restaurantLine" },
+  { title: "usecase.clinic", line: "usecase.clinicLine" },
+  { title: "usecase.shop", line: "usecase.shopLine" },
+] as const;
+
 /** One includes item: a "Lead: rest" string splits into a bold lead-in. */
 function IncludeItem({ item }: { item: string }) {
   const colon = item.indexOf(":");
@@ -261,8 +273,14 @@ export default function ServicePage({
               )}
               {extra.visual === "chat" ? (
                 <div className="ow-extra-visual" data-reveal="fade">
-                  <ChatMock locale={locale} />
-                  <p className="ow-mock-note">{t(locale, "service.mockNote")}</p>
+                  <ul className="ow-usecases">
+                    {USE_CASES.map((uc) => (
+                      <li key={uc.title} className="ow-usecase">
+                        <h3>{t(locale, uc.title)}</h3>
+                        <p>{t(locale, uc.line)}</p>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ) : extra.image.trim() ? (
                 <div className="ow-extra-media" data-reveal="fade">
@@ -354,7 +372,9 @@ export default function ServicePage({
                     width={520}
                     height={347}
                     unoptimized
-                    className="ph"
+                    className={
+                      related.slug === "onewaychat" ? "ph ph-true" : "ph"
+                    }
                   />
                 </div>
               )}

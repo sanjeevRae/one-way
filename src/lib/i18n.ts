@@ -85,6 +85,12 @@ export type UiKey =
   | "service.channels"
   | "service.workWithUs"
   | "service.mockNote"
+  | "usecase.restaurant"
+  | "usecase.restaurantLine"
+  | "usecase.clinic"
+  | "usecase.clinicLine"
+  | "usecase.shop"
+  | "usecase.shopLine"
   | "servicos.fitHeading"
   | "servicos.pairHeading"
   | "case.client"
@@ -244,6 +250,21 @@ const UI: Record<UiKey, Record<Locale, string>> = {
     pt: "Conversa de exemplo, só para ilustrar.",
     en: "Sample conversation, for illustration only.",
   },
+  "usecase.restaurant": { pt: "Restaurante", en: "Restaurant" },
+  "usecase.restaurantLine": {
+    pt: "Reservas e cardápio respondidos na hora, mesmo fora do horário.",
+    en: "Bookings and menu questions answered right away, even after hours.",
+  },
+  "usecase.clinic": { pt: "Clínica", en: "Clinic" },
+  "usecase.clinicLine": {
+    pt: "Agendamentos e dúvidas sobre consultas respondidos sem deixar o paciente esperando.",
+    en: "Appointments and questions about consultations answered without keeping patients waiting.",
+  },
+  "usecase.shop": { pt: "Loja", en: "Shop" },
+  "usecase.shopLine": {
+    pt: "Preços, disponibilidade e entregas respondidos na hora, para não perder a venda.",
+    en: "Prices, availability and delivery questions answered right away, so the sale is not lost.",
+  },
   "servicos.fitHeading": {
     pt: "Qual serviço combina com você?",
     en: "Which service fits you?",
@@ -284,12 +305,12 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "sobre.processHeading": { pt: "Como trabalhamos", en: "How we work" },
   "sobre.valuesHeading": { pt: "No que acreditamos", en: "What we believe" },
   "sobre.photoAlt": {
-    pt: "Swayambhunath, em Catmandu",
-    en: "Swayambhunath, in Kathmandu",
+    pt: "Boudhanath, em Catmandu",
+    en: "Boudhanath, in Kathmandu",
   },
   "sobre.photoCaption": {
-    pt: "Swayambhunath, Catmandu — foto de Harry Paudyal, CC BY-SA 4.0, via Wikimedia Commons",
-    en: "Swayambhunath, Kathmandu — photo by Harry Paudyal, CC BY-SA 4.0, via Wikimedia Commons",
+    pt: "Boudhanath, Catmandu. Foto de Sunil Nepali, via Pexels",
+    en: "Boudhanath, Kathmandu. Photo by Sunil Nepali, via Pexels",
   },
   "precos.kicker": { pt: "Preços", en: "Pricing" },
   "precos.heading": { pt: "Compare os nossos pacotes", en: "Compare our packages" },

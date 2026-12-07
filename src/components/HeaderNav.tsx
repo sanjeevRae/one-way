@@ -12,7 +12,7 @@ import {
   whatsAppMessage,
   type Locale,
 } from "@/lib/i18n";
-import { serviceImage } from "@/lib/serviceImages";
+import { serviceMenuImage } from "@/lib/serviceImages";
 import { pathFor, twinPath } from "@/lib/routes";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import LocaleSwitchLink from "@/components/LocaleSwitchLink";
@@ -46,6 +46,10 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
 
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  /* Past ~24px of scroll the bar firms up (hairline + a whisper of
+   * shadow, see .is-past-top in globals.css). Height never changes
+   * and this state never hides the header. */
+  const [pastTop, setPastTop] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelPinned, setPanelPinned] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -78,9 +82,11 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
   useEffect(() => {
     lastScrollY.current = window.scrollY;
     setScrolled(window.scrollY > 80);
+    setPastTop(window.scrollY > 24);
     const onScroll = () => {
       const y = window.scrollY;
       setScrolled(y > 80);
+      setPastTop(y > 24);
       const focusInside =
         headerRef.current?.contains(document.activeElement) ?? false;
       if (panelOpen || drawerOpen || focusInside) {
@@ -255,11 +261,13 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
   const isHome = pathname === "/" || pathname === "/en" || pathname === "/en/";
   const overHero = isHome && !scrolled && !panelOpen && !drawerOpen;
 
-  /* Mega menu photography: each service maps to the same photo its
-   * service page uses; the panel's single left photo crossfades
-   * between them as rows are hovered. */
-  const fallbackPhoto = "/images/site/service-websites.jpg";
-  const photoOf = (slug: string) => serviceImage(slug) ?? fallbackPhoto;
+  /* Mega menu photography: each service maps to one of the slide-*
+   * images (menu-only assets); the panel's single left photo
+   * crossfades between them as rows are hovered. The service-*.jpg
+   * photographs themselves stay on the homepage panels and the
+   * detail-page headers only. */
+  const fallbackPhoto = "/images/site/slide-web.jpg";
+  const photoOf = (slug: string) => serviceMenuImage(slug) ?? fallbackPhoto;
   const activeIndex = Math.min(activeService, Math.max(services.length - 1, 0));
   // EN pages exist only for the core slugs (full EN copy in the
   // dictionary); other services link to their Portuguese page instead
@@ -274,7 +282,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
   return (
     <header
       ref={headerRef}
-      className={`site-header${hidden ? " is-hidden" : ""}${isHome ? " is-home" : ""}${overHero ? " is-over-hero" : ""}`}
+      className={`site-header${hidden ? " is-hidden" : ""}${isHome ? " is-home" : ""}${overHero ? " is-over-hero" : ""}${pastTop ? " is-past-top" : ""}`}
     >
       <div className="site-header-bar">
         <Link href={pathFor("home", locale) ?? "/"} className="site-brand">

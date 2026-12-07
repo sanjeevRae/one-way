@@ -17,6 +17,44 @@ export function serviceImage(ptSlug: string | undefined): string | undefined {
 }
 
 /**
+ * Mega-menu photography (premium polish): the menu's left hover panel
+ * uses the slide-*.jpg set (menu-only assets) instead of the service
+ * photographs, so each service-*.jpg keeps only two exposures — the
+ * homepage panels and its own detail-page header.
+ */
+export const SERVICE_MENU_IMAGES: Record<string, string> = {
+  websites: "/images/site/slide-web.jpg",
+  chatbots: "/images/site/slide-pack.jpg",
+  "design-grafico": "/images/site/slide-brand.jpg",
+  apps: "/images/site/slide-app.jpg",
+};
+
+export function serviceMenuImage(ptSlug: string | undefined): string | undefined {
+  if (!ptSlug) return undefined;
+  return SERVICE_MENU_IMAGES[ptSlug];
+}
+
+/**
+ * Services-overview photography (premium polish): the /servicos and
+ * /en/services panels use each service's audience photograph (the
+ * same files the detail pages use in their "who this is for" layout)
+ * instead of repeating the service-*.jpg set a third time.
+ */
+export const SERVICE_AUDIENCE_IMAGES: Record<string, string> = {
+  websites: "/images/site/svc-web-audience.jpg",
+  chatbots: "/images/site/svc-bot-audience.jpg",
+  "design-grafico": "/images/site/svc-design-audience.jpg",
+  apps: "/images/site/svc-apps-audience.jpg",
+};
+
+export function serviceAudienceImage(
+  ptSlug: string | undefined
+): string | undefined {
+  if (!ptSlug) return undefined;
+  return SERVICE_AUDIENCE_IMAGES[ptSlug];
+}
+
+/**
  * Editorial photography for case studies, keyed by the work's slug.
  * Used only when the work carries no image of its own in the CMS.
  */

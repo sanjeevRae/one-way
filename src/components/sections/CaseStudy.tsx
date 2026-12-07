@@ -91,6 +91,10 @@ export default function CaseStudy({
     (d) => d.trim() !== ""
   );
   const breakImage = work.caseBreakImage?.trim() ?? "";
+  /* The OneWayChat case shows product-UI screenshots, not
+   * photographs: they skip the shared photo grade (.ph-true sets
+   * filter: none) so the interface stays pixel-true. */
+  const photoClass = slug === "onewaychat" ? "ph ph-true" : "ph";
 
   return (
     <main className="ow-page ow-page--banner">
@@ -201,7 +205,7 @@ export default function CaseStudy({
                   width={1440}
                   height={960}
                   unoptimized
-                  className="ph"
+                  className={photoClass}
                 />
               </div>
             )}
@@ -239,7 +243,7 @@ export default function CaseStudy({
                   width={1600}
                   height={686}
                   unoptimized
-                  className="ph"
+                  className={photoClass}
                 />
               </figure>
             )}
@@ -309,7 +313,7 @@ export default function CaseStudy({
                       width={880}
                       height={560}
                       unoptimized
-                      className="ph"
+                      className={photoClass}
                     />
                   ))}
                 </div>
