@@ -12,8 +12,8 @@ import Link from "next/link";
 /**
  * /sobre body, shared by the PT page and its EN twin. Order: the
  * "Quem somos" intro, the Boudhanath photo, the founder block, the
- * "Brasil e Nepal" note, the values and a closing line above the
- * closing stage. The name meaning and the step-by-step process live
+ * "Brasil e Nepal" note and the values, then the closing stage.
+ * The name meaning and the step-by-step process live
  * ONLY on the homepage (premium polish de-duplication) — About used
  * to repeat both verbatim. Ships with the founder block seeded with
  * a placeholder portrait/copy until Matheus's real photo and story
@@ -37,7 +37,6 @@ export default function AboutSections({
     .map((para) => para.trim())
     .filter(Boolean);
   const bridgeText = tr(locale, about?.bridgeText ?? "", content.translations, "bridgeText");
-  const closingLine = tr(locale, about?.closingLine ?? "", content.translations, "closingLine");
 
   const values = (about?.values ?? [])
     .map((value) => {
@@ -175,15 +174,6 @@ export default function AboutSections({
                 {t(locale, "hero.seeWork")}
               </Link>
             </p>
-          </div>
-        </section>
-      )}
-
-      {closingLine.trim() && (
-        <section className="ow-about-closing">
-          <div className="ow-wrap" data-reveal>
-            <span className="ow-about-closing-rule" aria-hidden="true" />
-            <p>{closingLine}</p>
           </div>
         </section>
       )}
