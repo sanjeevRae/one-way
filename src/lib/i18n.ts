@@ -72,7 +72,6 @@ export type UiKey =
   | "faq.kicker"
   | "faq.heading"
   | "faq.helpHeading"
-  | "faq.helpLine"
   | "faq.subline"
   | "cta.bandHeading"
   | "cta.bandLine"
@@ -205,10 +204,6 @@ const UI: Record<UiKey, Record<Locale, string>> = {
     en: "Frequently asked questions",
   },
   "faq.helpHeading": { pt: "Ainda tem dúvidas?", en: "Still have questions?" },
-  "faq.helpLine": {
-    pt: "Fale direto com a equipe, em português.",
-    en: "Talk straight to the team.",
-  },
   "faq.subline": {
     pt: "Respostas rápidas para as perguntas mais comuns. Se a sua não estiver aqui, fale direto com a equipe, em português.",
     en: "Quick answers to the most common questions. If yours is not here, talk directly with the team, in English.",

@@ -10678,8 +10678,7 @@ body {
 @media (min-width: 1024px) and (min-height: 640px) {
   .ow-case-rail,
   .ow-services-index,
-  .ow-process-side,
-  .ow-pricing-help {
+  .ow-process-side {
     position: sticky;
     top: var(--ow-sticky-top);
     align-self: start;
@@ -10914,51 +10913,6 @@ body {
     font-weight: 300;
     line-height: 0.95;
     color: var(--teal);
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Pricing — sticky help card beside the plans                         */
-/* ------------------------------------------------------------------ */
-
-.ow-pricing-layout {
-  display: grid;
-  gap: 26px;
-  /* The offset the selector used to carry, so the rail and the
-     plans start together below the banner. */
-  margin-top: clamp(18px, 2.6vw, 32px);
-}
-
-.ow-pricing-plans .pricing-selector {
-  margin-top: 0;
-}
-
-.ow-pricing-help {
-  background: #fff;
-  border: 1px solid var(--color-hairline);
-  border-radius: 4px;
-  padding: clamp(20px, 2.6vw, 28px);
-}
-
-.ow-pricing-help h2 {
-  font-size: clamp(19px, 2vw, 22px);
-  font-weight: 500;
-  margin: 0 0 8px;
-  color: var(--foreground);
-}
-
-.ow-pricing-help p {
-  margin: 0 0 18px;
-  font-size: 15.5px;
-  line-height: 1.55;
-  color: var(--color-muted-ink);
-}
-
-@media (min-width: 1024px) {
-  .ow-pricing-layout {
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: clamp(32px, 3.5vw, 48px);
-    align-items: start;
   }
 }
 

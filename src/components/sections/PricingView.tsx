@@ -1,6 +1,5 @@
 import Image from "next/image";
 import PricingSelector from "@/components/PricingSelector";
-import WhatsAppButton from "@/components/WhatsAppButton";
 import PageHead from "@/components/sections/PageHead";
 import { getContentStore } from "@/lib/db";
 import { DEFAULT_PRICING_PACKAGES } from "@/lib/pricing";
@@ -79,28 +78,12 @@ export default async function PricingView({ locale }: { locale: Locale }) {
           </div>
         )}
 
-        <div className="ow-pricing-layout">
-          <aside className="ow-pricing-help" data-reveal>
-            <h2>{t(locale, "services.notSure")}</h2>
-            <p>{t(locale, "faq.helpLine")}</p>
-            <WhatsAppButton
-              phone={phone}
-              message={whatsAppMessage(locale, "precos")}
-              placement="pricing-help"
-              variant="primary"
-            >
-              {t(locale, "nav.talkToUs")}
-            </WhatsAppButton>
-          </aside>
-          <div className="ow-pricing-plans">
-            <PricingSelector
-              packages={pricingPackages}
-              phone={phone}
-              message={whatsAppMessage(locale, "precos")}
-              ctaLabel={t(locale, "cta.contact")}
-            />
-          </div>
-        </div>
+        <PricingSelector
+          packages={pricingPackages}
+          phone={phone}
+          message={whatsAppMessage(locale, "precos")}
+          ctaLabel={t(locale, "cta.contact")}
+        />
 
         <section className="pricing-note" data-reveal>
           <h2>{pricingNoteHeading}</h2>
