@@ -64,8 +64,15 @@ export default function WorkIndex({
                   <div className="ow-work-body">
                     {work.tags.length > 0 && (
                       <p className="ow-work-tags">
-                        {work.tags.map((tag) => (
-                          <span key={tag}>{tag}</span>
+                        {work.tags.map((tag, j) => (
+                          <span key={tag}>
+                            {tr(
+                              locale,
+                              tag,
+                              content.translations,
+                              `works.${i}.tags.${j}`
+                            )}
+                          </span>
                         ))}
                       </p>
                     )}

@@ -8538,6 +8538,17 @@ html {
   padding-block: clamp(22px, 3vw, 34px);
   border-top: 1px solid var(--color-hairline);
   margin-top: clamp(22px, 3vw, 34px);
+  /* The band spans the full layout width, so it must paint over
+     the sticky facts rail as it scrolls past it. */
+  position: relative;
+  z-index: 1;
+  background: var(--background);
+}
+
+/* As a direct row of the case layout grid, the layout's own row
+   gap provides the spacing above the band. */
+.ow-case-layout > .ow-case-stats {
+  margin-top: 0;
 }
 
 .ow-case-stats h2 {
@@ -8552,7 +8563,9 @@ html {
   gap: 26px 24px;
 }
 
-@media (min-width: 860px) {
+/* Four across only once the band spans the full layout width
+   (desktop rail layout); below that, a tidy two-by-two. */
+@media (min-width: 1024px) {
   .ow-case-stats-grid {
     grid-template-columns: repeat(4, 1fr);
   }
@@ -8565,9 +8578,10 @@ html {
 
 .ow-case-stat-value {
   font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
-  font-size: clamp(28px, 3.2vw, 40px);
+  font-size: clamp(22px, 2.6vw, 33px);
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.12;
+  text-wrap: balance;
   color: var(--teal-dark);
   margin: 0;
 }
@@ -10737,16 +10751,17 @@ body {
     margin-top: 0;
   }
 
-  /* The figures band lives in the narrower story column now: two
-     up until the viewport is wide enough for four again. */
-  .ow-case-main .ow-case-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+  /* The figures band leaves the story column and spans the full
+     layout width below the split (the four figures cannot sit
+     four-across in the narrower column at a readable size without
+     breaking mid-phrase); the closing sections return to the
+     story column beneath it. */
+  .ow-case-layout > .ow-case-stats {
+    grid-column: 1 / -1;
   }
-}
 
-@media (min-width: 1440px) {
-  .ow-case-main .ow-case-stats-grid {
-    grid-template-columns: repeat(4, 1fr);
+  .ow-case-main--tail {
+    grid-column: 2;
   }
 }
 

@@ -124,7 +124,19 @@
       "works.0.caseStats.0.value": "5,000 t/month",
       "works.0.caseStats.1.value": "500 t/month",
       "works.0.caseStats.2.value": "100,000 t",
-      "works.0.caseStats.3.value": "up to 10 days"
+      "works.0.caseStats.3.value": "up to 10 days",
+      "works.1.text": "AI chat platform that answers customers using the business's own knowledge, on its website and through a direct chat link.",
+      "works.1.tags.0": "AI chatbot",
+      "works.1.caseProblem": "Small and medium businesses receive the same questions every day, across several channels, and there is not always someone available to answer straight away. A visitor who does not get a quick answer often goes looking elsewhere.",
+      "works.1.caseSolution": "We built OneWayChat: an AI assistant that learns from each business's website, documents and FAQs and answers customers in seconds, at any hour, on the website itself or through a direct chat link.",
+      "works.1.caseClient.0": "OneWayChat is One Way Nepal's own product, built for small and medium businesses that want to answer customers better without growing the team. Instead of a generic assistant, each bot is trained on the business's own knowledge: its website, documents, FAQs and service information.",
+      "works.1.caseClient.1": "Each business manages everything in its own dashboard: it trains the assistant, follows conversations, appointments and inquiries, and puts the chat on its website with a simple widget or shares a direct chat link.",
+      "works.1.caseDeliverables.0": "AI assistant trained on the business's website, documents and FAQs",
+      "works.1.caseDeliverables.1": "Embeddable chat widget for any website",
+      "works.1.caseDeliverables.2": "Hosted chat page with a direct link to share with customers",
+      "works.1.caseDeliverables.3": "Dashboard to manage the assistant, conversations, appointments and inquiries",
+      "works.1.caseDeliverables.4": "Instant answers for customers, 24 hours a day, every day",
+      "works.1.caseResults": "OneWayChat is now our own product, designed and built in-house, and offered to the businesses we work with. It is the same assistant you can try in the corner of this site: it was made to answer with each business's own knowledge, not with generic replies."
     }
   },
   "homeProcess": [
@@ -620,6 +632,37 @@
       "gallery": [],
       "serviceSlugs": [
         "websites"
+      ]
+    },
+    {
+      "id": "w-onewaychat",
+      "title": "OneWayChat",
+      "slug": "onewaychat",
+      "text": "Plataforma de chat com IA que responde aos clientes com o conhecimento da própria empresa, no site e por um link direto de chat.",
+      "image": "",
+      "tags": [
+        "Chatbot de IA"
+      ],
+      "caseProblem": "Pequenas e médias empresas recebem as mesmas perguntas todos os dias, por vários canais, e nem sempre há alguém disponível para responder na hora. Quem não recebe uma resposta rápida, muitas vezes, procura outra empresa.",
+      "caseSolution": "Criámos o OneWayChat: um assistente de IA que aprende com o site, os documentos e as perguntas frequentes de cada empresa e responde aos clientes em segundos, a qualquer hora, no próprio site ou através de um link direto de chat.",
+      "caseClient": [
+        "O OneWayChat é um produto da própria One Way Nepal, criado para pequenas e médias empresas que querem responder melhor aos clientes sem aumentar a equipa. Em vez de um assistente genérico, cada bot é treinado com o conhecimento da própria empresa: o site, os documentos, as perguntas frequentes e a informação dos serviços.",
+        "Cada empresa gere tudo num painel próprio: treina o assistente, acompanha as conversas, as marcações e os pedidos, e coloca o chat no site com um widget simples ou partilha um link direto de conversa."
+      ],
+      "caseBreakImage": "/images/site/case-onewaychat-about.png",
+      "caseStats": [],
+      "caseStatsCaption": "",
+      "caseDeliverables": [
+        "Assistente de IA treinado com o site, os documentos e as perguntas frequentes da empresa",
+        "Widget de chat para incorporar em qualquer site",
+        "Página de chat alojada, com um link direto para partilhar com os clientes",
+        "Painel de gestão do assistente, das conversas, das marcações e dos pedidos",
+        "Respostas imediatas aos clientes, 24 horas por dia, todos os dias"
+      ],
+      "caseResults": "O OneWayChat é hoje um produto nosso, pensado e construído dentro de casa, que oferecemos às empresas com quem trabalhamos. É o mesmo assistente que pode experimentar no canto deste site: foi feito para responder com o conhecimento de cada negócio, e não com respostas genéricas.",
+      "gallery": [],
+      "serviceSlugs": [
+        "chatbots"
       ]
     }
   ],

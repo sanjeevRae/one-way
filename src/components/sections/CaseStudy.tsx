@@ -29,6 +29,7 @@ export function localizeWork(
   return {
     ...work,
     text: field(work.text, "text"),
+    tags: (work.tags ?? []).map((tag, j) => field(tag, `tags.${j}`)),
     caseProblem: field(work.caseProblem ?? "", "caseProblem"),
     caseSolution: field(work.caseSolution ?? "", "caseSolution"),
     caseClient: (work.caseClient ?? []).map((para, j) =>
@@ -57,7 +58,9 @@ export function localizeWork(
  * cases may add, after the challenge and solution: a client profile,
  * a full-width photo break, a band with the client's OWN published
  * operation figures (captioned as such, never presented as results
- * of our work), a deliverables list and a qualitative result. Every
+ * of our work) spanning the full layout width below the split, then
+ * a deliverables list and a qualitative result back in the story
+ * column. Every
  * extra section renders only when its fields are filled. On mobile
  * the rail stacks above the story as the plain meta line it was.
  */
@@ -240,24 +243,30 @@ export default function CaseStudy({
                 />
               </figure>
             )}
+          </div>
 
-            {stats.length > 0 && (
-              <section className="ow-case-stats" data-reveal="fade">
-                <h2>{t(locale, "case.numbers")}</h2>
-                <div className="ow-case-stats-grid">
-                  {stats.map((stat, i) => (
-                    <div className="ow-case-stat" key={i}>
-                      <p className="ow-case-stat-value">{stat.value}</p>
-                      <p className="ow-case-stat-label">{stat.label}</p>
-                    </div>
-                  ))}
-                </div>
-                {work.caseStatsCaption?.trim() && (
-                  <p className="ow-case-stats-caption">{work.caseStatsCaption}</p>
-                )}
-              </section>
-            )}
+          {/* The figures band spans the full layout width (CSS grid
+              row below the rail/story split): inside the narrower
+              story column the four figures cannot sit four-across at
+              a readable size without breaking mid-phrase. */}
+          {stats.length > 0 && (
+            <section className="ow-case-stats" data-reveal="fade">
+              <h2>{t(locale, "case.numbers")}</h2>
+              <div className="ow-case-stats-grid">
+                {stats.map((stat, i) => (
+                  <div className="ow-case-stat" key={i}>
+                    <p className="ow-case-stat-value">{stat.value}</p>
+                    <p className="ow-case-stat-label">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+              {work.caseStatsCaption?.trim() && (
+                <p className="ow-case-stats-caption">{work.caseStatsCaption}</p>
+              )}
+            </section>
+          )}
 
+          <div className="ow-case-main ow-case-main--tail">
             <div className="ow-case-body">
               {deliverables.length > 0 && (
                 <section className="ow-case-block" data-reveal>

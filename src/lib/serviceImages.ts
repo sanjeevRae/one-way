@@ -22,6 +22,7 @@ export function serviceImage(ptSlug: string | undefined): string | undefined {
  */
 export const CASE_IMAGES: Record<string, string> = {
   organoeste: "/images/site/case-organoeste.jpg",
+  onewaychat: "/images/site/case-onewaychat.png",
 };
 
 /** The work's own CMS image if set, else the staged case photograph. */
