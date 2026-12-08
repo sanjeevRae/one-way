@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getContentStore, saveContentStore } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { csrfRejection } from "@/lib/csrf";
 import {
   ValidationError,
   normalizeSectionVisibility,
@@ -36,6 +37,10 @@ export async function PUT(request: Request) {
       { status: 401 }
     );
   }
+
+  // Same-origin check on the write (audit F8).
+  const rejected = csrfRejection(request);
+  if (rejected) return rejected;
 
   try {
     const body = (await request.json().catch(() => null)) as {

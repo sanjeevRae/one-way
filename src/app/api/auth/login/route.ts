@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import {
+  authSecretReady,
   createSessionToken,
   SESSION_COOKIE,
   verifyPassword,
 } from "@/lib/auth";
+import { getSessionVersion } from "@/lib/sessionVersion";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -14,8 +16,15 @@ const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 10 * 60 * 1000;
 
 function clientIp(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for")?.split(",")[0].trim();
-  return fwd || "unknown";
+  // Key on the LAST x-forwarded-for entry (audit F6): the first entry is
+  // whatever the client claims and can be rotated to dodge the limiter,
+  // while the last entry is the one appended by the trusted proxy chain
+  // in front of this app.
+  const entries = (request.headers.get("x-forwarded-for") || "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return entries[entries.length - 1] || "unknown";
 }
 
 export async function POST(request: Request) {
@@ -26,6 +35,20 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { ok: false, error: "Too many attempts. Try again later." },
       { status: 429 }
+    );
+  }
+
+  // Fail closed on a weak or missing AUTH_SECRET (audit F5): with a
+  // short secret the HMAC tokens would be forgeable, so login refuses
+  // to sign anything until the operator fixes the configuration.
+  if (!authSecretReady()) {
+    console.error(
+      "[auth/login] AUTH_SECRET is unset or shorter than 32 characters — " +
+        "refusing to sign session tokens. Set a long random AUTH_SECRET."
+    );
+    return NextResponse.json(
+      { ok: false, error: "Login failed. Check server logs." },
+      { status: 500 }
     );
   }
 
@@ -84,10 +107,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const sessionVersion = await getSessionVersion();
     const res = NextResponse.json({ ok: true });
     res.cookies.set({
       name: SESSION_COOKIE,
-      value: createSessionToken(record.username),
+      value: createSessionToken(record.username, sessionVersion),
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",

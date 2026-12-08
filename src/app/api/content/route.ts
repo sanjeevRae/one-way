@@ -6,6 +6,7 @@ import {
   ContentUnavailableError,
 } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { csrfRejection } from "@/lib/csrf";
 import { ValidationError } from "@/lib/site";
 import type { SiteContent } from "@/lib/content";
 
@@ -53,6 +54,10 @@ export async function PUT(request: Request) {
       { status: 401 }
     );
   }
+
+  // Same-origin check on the write (audit F8).
+  const rejected = csrfRejection(request);
+  if (rejected) return rejected;
 
   try {
     const body = (await request.json()) as SiteContent;

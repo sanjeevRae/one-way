@@ -22,13 +22,35 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BASE_PATH: basePath,
   },
   images: {
-    // Admins can paste images from any https source, so allow all hosts.
+    // Restricted to the hosts with real usage (audit F7): the site's own
+    // domains and images.unsplash.com (the seeded testimonial avatars).
+    // Every content image the components render goes through next/image
+    // with `unoptimized` or a local path, and the one optimizer-processed
+    // DB field (process step photos) holds local paths — so the wildcard
+    // only ever exposed the /_next/image endpoint to arbitrary URLs.
+    // Admin-pasted external images in unoptimized fields are unaffected:
+    // the browser loads those directly, the optimizer is not involved.
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
+      { protocol: "https", hostname: "onewaynepal.com" },
+      { protocol: "https", hostname: "www.onewaynepal.com" },
+      { protocol: "https", hostname: "test.onewaynepal.com" },
+      { protocol: "https", hostname: "images.unsplash.com" },
     ],
+  },
+  // Baseline security headers (CMS Phase 5B) — none were set anywhere
+  // before. SAMEORIGIN keeps the site's own pages frameable by itself
+  // while blocking cross-origin clickjacking.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+    ];
   },
 };
 
