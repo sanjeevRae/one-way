@@ -6,6 +6,8 @@ import { getContentStore } from "@/lib/db";
 import { serviceEnSlug, serviceLabel, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import LocaleSwitchLink from "@/components/LocaleSwitchLink";
+import CompassRose from "@/components/visual/CompassRose";
+import BackToTopButton from "@/components/BackToTopButton";
 import { deriveServiceSlug } from "@/lib/sections";
 import {
   DEFAULT_CONTACT_ADDRESS,
@@ -173,6 +175,12 @@ export default async function Footer() {
 
   return (
     <footer className="site-footer">
+      {/* Desktop-only decoration (round 17): the compass artwork
+          oversized and faint, anchored to the bottom-right corner and
+          clipped by the footer's own overflow, behind the CTA zone.
+          CSS hides it below 768px, so the mobile footer never sees
+          it. */}
+      <CompassRose size={640} needle="currentColor" className="site-footer-deco" />
       <div className="site-footer-grid">
         <div className="site-footer-brand">
           <Link
@@ -205,6 +213,9 @@ export default async function Footer() {
               </span>
             </span>
           </Link>
+          {/* Desktop-only tagline under the lockup (round 17 design);
+              CSS hides it below 768px. */}
+          <p className="site-footer-brandline">{t(locale, "footer.tagline")}</p>
           <div className="site-footer-contact">
             <p>
               <MapPin size={15} />
@@ -218,7 +229,7 @@ export default async function Footer() {
               <Mail size={15} />
               <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
             </p>
-            <p>
+            <p className="site-footer-contact-wa">
               <WhatsAppIcon />
               <a
                 href={whatsAppHref(contactPhone, whatsAppMessage(locale, "home"))}
@@ -257,7 +268,10 @@ export default async function Footer() {
               {service.label}
             </Link>
           ))}
-          <Link href={pathFor("trabalhos", locale) ?? "/trabalhos"}>
+          <Link
+            href={pathFor("trabalhos", locale) ?? "/trabalhos"}
+            className="site-footer-see-work"
+          >
             {t(locale, "nav.seeWork")}
           </Link>
         </nav>
@@ -283,6 +297,23 @@ export default async function Footer() {
           </Link>
         </nav>
         </div>
+
+        {/* Desktop-only CTA zone (round 17 design): heading, line and
+            the gold pill to the same WhatsApp target the header's
+            Fale conosco uses. CSS hides the whole zone below 768px. */}
+        <div className="site-footer-cta">
+          <h3 className="site-footer-cta-heading">{t(locale, "footer.ctaHeading")}</h3>
+          <p className="site-footer-cta-line">{t(locale, "footer.ctaLine")}</p>
+          <a
+            className="site-footer-cta-btn"
+            href={whatsAppHref(contactPhone, whatsAppMessage(locale, "home"))}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>{t(locale, "cta.contact")}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </div>
 
       <div className="site-footer-bottom">
@@ -306,6 +337,10 @@ export default async function Footer() {
             <LocaleSwitchLink href={pathFor("home", otherLocale) ?? "/en"}>{t(locale, "lang.en")}</LocaleSwitchLink>
           )}
         </div>
+        {/* Desktop-only (round 17): hairline divider + back-to-top,
+            both display:none below 768px. */}
+        <span className="site-footer-bottom-divider" aria-hidden="true" />
+        <BackToTopButton label={t(locale, "footer.backToTop")} />
       </div>
     </footer>
   );

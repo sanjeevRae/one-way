@@ -12284,3 +12284,286 @@ html[data-locale-switching] .ow-page-fade {
     margin-top: 16px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Round 17 — DESKTOP footer redesign (owner's desktop mock)           */
+/* ≥768px only: one row of five zones (brand | Services | Site |      */
+/* Legal | CTA) with vertical hairline dividers, a tagline under the   */
+/* lockup, the contact set reduced to address/phone/email, a gold     */
+/* CTA pill, faint compass rings at the bottom-right, and a bottom     */
+/* bar with the language switch + back-to-top grouped right. The      */
+/* mobile footer (rounds 11–14) is untouched: the new elements are     */
+/* display:none by default and every override sits inside the          */
+/* min-width block, so nothing leaks below 768px.                     */
+/* ------------------------------------------------------------------ */
+
+/* Round-17 elements exist in the markup at every width but stay
+   hidden until the desktop layout turns them on. */
+.site-footer-brandline,
+.site-footer-cta,
+.site-footer-deco,
+.site-footer-bottom-divider,
+.site-footer-backtotop {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  /* Decoration: the compass artwork oversized and faint, anchored
+     to the bottom-right corner, clipped by the footer's overflow,
+     behind the grid and bottom bar (both carry z-index: 1). */
+  .site-footer-deco {
+    display: block;
+    position: absolute;
+    /* The rose's centre sits just past the footer's bottom-right
+       corner, so only the faint rings sweep the CTA zone — the
+       star itself stays off-canvas, as in the mock. */
+    right: -330px;
+    bottom: -390px;
+    width: 640px;
+    height: 640px;
+    color: rgba(216, 237, 233, 0.05);
+    pointer-events: none;
+  }
+
+  /* One row of five zones on a wider field. */
+  .site-footer > .site-footer-grid {
+    grid-template-columns: 1.35fr 0.85fr 0.8fr 0.9fr 1.2fr;
+    gap: clamp(16px, 2vw, 32px);
+    max-width: 1440px;
+    padding: 52px clamp(20px, 3vw, 40px) 44px;
+  }
+
+  .site-footer-brand,
+  .site-footer-col,
+  .site-footer-cta {
+    min-width: 0;
+  }
+
+  /* The three link columns become direct grid items so each zone
+     can carry its own divider. */
+  .site-footer-cols {
+    display: contents;
+  }
+
+  /* Vertical hairline dividers between the zones. */
+  .site-footer-col,
+  .site-footer-cta {
+    border-left: 1px solid rgba(244, 241, 234, 0.16);
+    padding-left: clamp(16px, 2.2vw, 40px);
+  }
+
+  /* Brand zone: tagline under the lockup, then the contact lines. */
+  .site-footer-brandline {
+    display: block;
+    max-width: 32ch;
+    margin: 0 0 22px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: rgba(223, 233, 230, 0.88);
+  }
+
+  .site-footer-contact p {
+    font-size: 14px;
+    margin-bottom: 11px;
+  }
+
+  .site-footer-contact p > svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+  }
+
+  /* The desktop contact block is address / phone / email only —
+     the WhatsApp line belongs to the mobile footer (round 13);
+     its data and mobile rendering are untouched. */
+  .site-footer-contact .site-footer-contact-wa {
+    display: none;
+  }
+
+  /* Social row: the mobile draft's circles, left-aligned, no
+     heading. Still renders only for networks with a real URL
+     configured (Footer.tsx gates it), so it stays hidden until
+     the admin social fields are filled. */
+  .site-footer-social-wrap {
+    margin-top: 24px;
+  }
+
+  .site-footer-social-wrap h3 {
+    display: none;
+  }
+
+  .site-footer-socials a {
+    width: 44px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.09);
+    border-color: transparent;
+  }
+
+  .site-footer-socials a svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Link columns: bold white titles, soft white links, and the
+     see-our-work link in gold. */
+  .site-footer-col {
+    gap: 11px;
+  }
+
+  .site-footer-col h3 {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .site-footer-col a {
+    font-size: 15px;
+  }
+
+  .site-footer-col a.site-footer-see-work {
+    color: var(--color-gold-hi);
+  }
+
+  /* CTA zone: heading, line, gold pill to the same WhatsApp target
+     the header's Fale conosco uses. */
+  .site-footer-cta {
+    display: block;
+  }
+
+  .site-footer-cta-heading {
+    margin: 0 0 10px;
+    font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+  }
+
+  .site-footer-cta-line {
+    margin: 0 0 26px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: rgba(223, 233, 230, 0.88);
+  }
+
+  .site-footer-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 26px;
+    border-radius: 999px;
+    background: var(--color-gold-hi);
+    color: var(--color-abyssal);
+    font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      transform 0.15s ease,
+      background 0.15s ease;
+  }
+
+  .site-footer-cta-btn:hover {
+    background: var(--color-gold);
+    transform: translateY(-1px);
+  }
+
+  /* Bottom bar: copyright left; language switch, divider and
+     back-to-top grouped right. */
+  .site-footer > .site-footer-bottom {
+    max-width: 1440px;
+    padding: 22px clamp(20px, 3vw, 40px) 28px;
+    justify-content: flex-start;
+    gap: 16px;
+  }
+
+  .site-footer-bottom p {
+    margin-right: auto;
+  }
+
+  .site-footer-bottom-divider {
+    display: block;
+    width: 1px;
+    height: 24px;
+    background: rgba(244, 241, 234, 0.25);
+  }
+
+  .site-footer-backtotop {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(244, 241, 234, 0.35);
+    border-radius: 10px;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background 0.15s ease;
+  }
+
+  .site-footer-backtotop:hover {
+    border-color: rgba(244, 241, 234, 0.7);
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* Mid desktops (768–1199px): the same five zones with the lockup
+   stepped down so the brand cell keeps its proportions. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .site-footer-logo {
+    gap: 12px;
+  }
+
+  .site-footer-logo-compass {
+    height: 50px;
+  }
+
+  .site-footer-logo-wordmark {
+    font-size: 30px;
+  }
+}
+
+/* Wide desktops (≥1200px): the mock's full airy scale. */
+@media (min-width: 1200px) {
+  .site-footer > .site-footer-grid {
+    padding: 64px clamp(32px, 4vw, 72px) 56px;
+  }
+
+  .site-footer-brandline {
+    font-size: 15.5px;
+  }
+
+  .site-footer-contact p {
+    font-size: 15px;
+  }
+
+  .site-footer-col h3 {
+    font-size: 18px;
+  }
+
+  .site-footer-col a {
+    font-size: 16px;
+  }
+
+  .site-footer-cta-heading {
+    font-size: 26px;
+  }
+
+  .site-footer-cta-line {
+    font-size: 15.5px;
+  }
+
+  .site-footer-cta-btn {
+    padding: 15px 30px;
+    font-size: 16px;
+  }
+
+  .site-footer > .site-footer-bottom {
+    padding: 22px clamp(32px, 4vw, 72px) 28px;
+  }
+}

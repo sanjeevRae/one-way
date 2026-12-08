@@ -54,6 +54,10 @@ export type UiKey =
   | "footer.stayInTouch"
   | "footer.rights"
   | "footer.whatsapp"
+  | "footer.tagline"
+  | "footer.ctaHeading"
+  | "footer.ctaLine"
+  | "footer.backToTop"
   | "skip.toContent"
   | "hero.seeWork"
   | "hero.caption"
@@ -173,6 +177,19 @@ const UI: Record<UiKey, Record<Locale, string>> = {
     en: "All rights reserved.",
   },
   "footer.whatsapp": { pt: "WhatsApp", en: "WhatsApp" },
+  "footer.tagline": {
+    pt: "Tecnologia que move o seu negócio para a frente.",
+    en: "Technology that moves your business forward.",
+  },
+  "footer.ctaHeading": {
+    pt: "Tem um projeto em mente?",
+    en: "Have a project in mind?",
+  },
+  "footer.ctaLine": {
+    pt: "Vamos construir algo incrível juntos.",
+    en: "Let's build something amazing together.",
+  },
+  "footer.backToTop": { pt: "Voltar ao topo", en: "Back to top" },
   "skip.toContent": { pt: "Saltar para o conteúdo", en: "Skip to content" },
   "hero.seeWork": { pt: "Ver trabalhos", en: "See our work" },
   "hero.caption": {
