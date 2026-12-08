@@ -40,7 +40,20 @@ export default function Hero({
           fill
           priority
           unoptimized
-          className="ow-hero-img"
+          className="ow-hero-img ow-hero-img-desktop"
+        />
+        {/* Portrait photograph for phones (AI-panel spec 2026-12-08):
+            the wide desktop frame centre-crops its people out of a
+            tall viewport, so below 768px this dedicated portrait
+            frame (faces in the upper half) takes over; CSS swaps
+            which of the two renders. */}
+        <Image
+          src="/images/site/hero-mobile.jpg"
+          alt=""
+          fill
+          priority
+          unoptimized
+          className="ow-hero-img ow-hero-img-mobile"
         />
         <span className="ow-hero-wash" />
       </div>

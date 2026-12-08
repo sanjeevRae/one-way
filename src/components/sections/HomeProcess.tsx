@@ -1,4 +1,5 @@
 import Image from "next/image";
+import ProcessProgress from "@/components/ProcessProgress";
 import ScrollSpy from "@/components/ScrollSpy";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
@@ -16,7 +17,16 @@ import { t, tr, type Locale } from "@/lib/i18n";
  * Sticky split (desktop): the section head sits in a left column
  * that sticks, with a large step number under it that a ScrollSpy
  * updates to the step currently in view; the capsule rows scroll in
- * the right column. Mobile is the single column it always was.
+ * the right column.
+ *
+ * Mobile (≤900px, AI-panel spec 2026-12-08): each step opens with a
+ * hairline whose teal fill grows once the step reaches the upper
+ * viewport (ProcessProgress adds .is-reached; a gold dot closes the
+ * last line), a slim 48px step number beside the label + title, and
+ * the photo as a 3:2 rectangle with a per-step focal point instead
+ * of the thin capsule, whose centre crop cut faces. Desktop markup
+ * is unchanged: the extra elements are display:none above 900px and
+ * the head wrappers are plain blocks there.
  */
 export const STEP_PHOTOS = [
   "/images/site/process-conversa.jpg",
@@ -53,7 +63,19 @@ export default function HomeProcess({
             </p>
           </div>
           <ol className="ow-process-rows" data-reveal-group>
-            {steps.map((step, i) => (
+            {steps.map((step, i) => {
+              const title = tr(
+                locale,
+                step.title,
+                content.translations,
+                `homeProcess.${i}.title`
+              );
+              /* The last word travels with the ↗ (see .ow-process-tail)
+               * so the arrow can never orphan onto its own line. */
+              const words = title.trim().split(/\s+/).filter(Boolean);
+              const tail = words.length > 1 ? words[words.length - 1] : null;
+              const lead = tail ? words.slice(0, -1).join(" ") : title;
+              return (
               <li
                 className="ow-process-row"
                 key={`${step.title}-${i}`}
@@ -61,16 +83,40 @@ export default function HomeProcess({
                 data-spy={`process-step-${i + 1}`}
                 data-spy-num={String(i + 1).padStart(2, "0")}
               >
+                <span className="ow-process-line" aria-hidden="true">
+                  <span className="ow-process-line-fill" />
+                </span>
                 <div className="ow-process-text">
-                  <p className="ow-process-label">
-                    {t(locale, "process.step")} {i + 1}
-                  </p>
-                  <h3>
-                    {tr(locale, step.title, content.translations, `homeProcess.${i}.title`)}
-                    <span className="ow-process-arrow" aria-hidden="true">
-                      ↗
+                  <div className="ow-process-head">
+                    <span className="ow-process-stepnum" aria-hidden="true">
+                      {String(i + 1).padStart(2, "0")}
                     </span>
-                  </h3>
+                    <div className="ow-process-headmain">
+                      <p className="ow-process-label">
+                        {t(locale, "process.step")} {i + 1}
+                      </p>
+                      <h3>
+                        {tail ? (
+                          <>
+                            {lead}{" "}
+                            <span className="ow-process-tail">
+                              {tail}
+                              <span className="ow-process-arrow" aria-hidden="true">
+                                ↗
+                              </span>
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            {title}
+                            <span className="ow-process-arrow" aria-hidden="true">
+                              ↗
+                            </span>
+                          </>
+                        )}
+                      </h3>
+                    </div>
+                  </div>
                   <p className="ow-process-desc">
                     {tr(locale, step.text, content.translations, `homeProcess.${i}.text`)}
                   </p>
@@ -89,10 +135,12 @@ export default function HomeProcess({
                   </span>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ol>
         </div>
       </div>
+      <ProcessProgress />
       <ScrollSpy />
     </section>
   );

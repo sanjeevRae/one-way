@@ -10966,3 +10966,221 @@ html[data-locale-switching] .ow-page-fade {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   MOBILE SECTION FIXES (2026-12-08) — three-AI panel spec. Appended
+   last so it wins over every earlier generation. Desktop rendering
+   is untouched: every change below lives inside a max-width query,
+   and the only all-width rules are the arrow's nowrap tail and the
+   display:none defaults for the mobile-only process elements.
+   ========================================================================== */
+
+/* The step title's last word + ↗ travel together (both breakpoints)
+   so the arrow can never orphan onto its own line. */
+.ow-process-tail {
+  white-space: nowrap;
+}
+
+/* Mobile-only process elements stay out of the desktop render. */
+.ow-process-line,
+.ow-process-stepnum {
+  display: none;
+}
+
+.ow-hero-img-mobile {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Process — mobile steps (≤900px, where the rows go single-column)   */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  /* The animated hairline replaces the row's static border, and the
+     24px block padding above + below it makes the step rhythm 48px
+     with the line inside it. */
+  .ow-process-capsules .ow-process-row {
+    position: relative;
+    border-top: none;
+    padding-block: 24px;
+  }
+
+  .ow-process-capsules .ow-process-row:last-child {
+    border-bottom: none;
+  }
+
+  .ow-process-line {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--color-hairline);
+  }
+
+  .ow-process-line-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    background: var(--teal);
+    transform: translateY(-50%) scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.7s var(--ow-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .ow-process-row.is-reached .ow-process-line-fill {
+    transform: translateY(-50%) scaleX(1);
+  }
+
+  /* One gold moment: a dot closes the final step's line once filled. */
+  .ow-process-capsules .ow-process-row:last-child .ow-process-line::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-gold);
+    transform: translateY(-50%) scale(0);
+    transition: transform 0.3s ease 0.6s;
+  }
+
+  .ow-process-capsules
+    .ow-process-row:last-child.is-reached
+    .ow-process-line::after {
+    transform: translateY(-50%) scale(1);
+  }
+
+  /* Slim step number beside label + title (the desktop giant number,
+     shrunk to a per-step marker). Poppins ships no 200 file here, so
+     the declared 200 resolves to the loaded Light face, the same
+     face as the desktop bignum. */
+  .ow-process-head {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .ow-process-stepnum {
+    display: block;
+    flex: 0 0 64px;
+    font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+    font-size: 48px;
+    font-weight: 200;
+    line-height: 1;
+    color: var(--teal);
+    /* Drops the number's baseline onto the title's baseline (the
+       label + its margin sit above the title in the right column). */
+    padding-top: 11px;
+  }
+
+  .ow-process-headmain {
+    min-width: 0;
+  }
+
+  .ow-process-capsules .ow-process-row h3 {
+    font-size: 22px;
+  }
+
+  .ow-process-capsules .ow-section-head h2 {
+    font-size: 32px;
+  }
+
+  /* The photo leaves the thin capsule for a calm 3:2 rectangle; the
+     per-step focal points keep faces inside the taller crop. */
+  .ow-process-capsules .ow-process-capsule {
+    aspect-ratio: 3 / 2;
+    min-height: 0;
+    padding: 0;
+    border-radius: 16px;
+  }
+
+  .ow-process-capsules .ow-process-photo {
+    border-radius: 16px;
+  }
+
+  .ow-process-capsules .ow-process-row:nth-child(1) .ow-process-photo img {
+    object-position: 50% 25%;
+  }
+
+  .ow-process-capsules .ow-process-row:nth-child(2) .ow-process-photo img {
+    object-position: 50% 30%;
+  }
+
+  .ow-process-capsules .ow-process-row:nth-child(3) .ow-process-photo img {
+    object-position: 50% 40%;
+  }
+
+  .ow-process-capsules .ow-process-row:nth-child(4) .ow-process-photo img {
+    object-position: 50% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-process-line-fill {
+    transform: translateY(-50%) scaleX(1);
+    transition: none;
+  }
+
+  .ow-process-capsules .ow-process-row:last-child .ow-process-line::after {
+    transform: translateY(-50%) scale(1);
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero — mobile frame (<768px): portrait photo, teal floor gradient  */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  .ow-hero {
+    height: 100svh;
+    min-height: 640px;
+    max-height: 850px;
+  }
+
+  .ow-hero-img-desktop {
+    display: none;
+  }
+
+  .ow-hero-img-mobile {
+    display: block;
+    object-position: 50% 50%;
+  }
+
+  /* Bottom-up deep teal: near-solid under the type block, clearing
+     to nothing at the top so the portrait photo stays bright. The
+     short neutral top scrim from the existing mobile wash is kept —
+     the transparent header still sits over the photo. */
+  .ow-hero-wash {
+    background:
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0) 150px),
+      linear-gradient(
+        to top,
+        rgba(6, 42, 38, 0.95) 0%,
+        rgba(6, 42, 38, 0.75) 35%,
+        rgba(6, 42, 38, 0.2) 65%,
+        rgba(6, 42, 38, 0) 100%
+      );
+  }
+
+  .ow-hero .ow-wrap {
+    padding-inline: 24px;
+  }
+
+  .ow-hero-inner {
+    padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ow-hero-title {
+    font-size: 34px;
+  }
+
+  /* The coordinates caption leaves the mobile hero. */
+  .ow-hero-cue {
+    display: none;
+  }
+}
