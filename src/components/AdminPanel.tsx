@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pencil, Plus, Save, Trash2, X, Upload, ChevronDown, Menu } from "lucide-react";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import type {
@@ -417,6 +417,58 @@ async function uploadImage(file: File): Promise<string> {
   return data.path as string;
 }
 
+/** Two-step inline delete, used by every destructive button in the admin:
+ *  the first click only arms the button — it turns into "Delete? Yes /
+ *  Cancel" in place — Yes runs the original action, Cancel restores the
+ *  button. Nothing in the admin deletes on a single click. */
+function ConfirmDeleteButton({
+  onConfirm,
+  ariaLabel,
+  prompt = "Delete?",
+  children,
+}: {
+  onConfirm: () => void;
+  ariaLabel?: string;
+  prompt?: string;
+  children: ReactNode;
+}) {
+  const [armed, setArmed] = useState(false);
+  if (armed) {
+    return (
+      <span className="admin-confirm-delete" role="group" aria-label={ariaLabel}>
+        <span className="admin-confirm-delete-prompt">{prompt}</span>
+        <button
+          type="button"
+          className="admin-btn admin-btn-danger-solid"
+          onClick={() => {
+            setArmed(false);
+            onConfirm();
+          }}
+        >
+          Yes
+        </button>
+        <button
+          type="button"
+          className="admin-btn"
+          onClick={() => setArmed(false)}
+        >
+          Cancel
+        </button>
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="admin-btn admin-btn-danger"
+      aria-label={ariaLabel}
+      onClick={() => setArmed(true)}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function AdminPanel() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [content, setContent] = useState<SiteContent>(EMPTY_CONTENT);
@@ -474,6 +526,7 @@ export default function AdminPanel() {
   const [uiDraft, setUiDraft] = useState<SiteContent["ui"]>({});
   const [uiGroupsDraft, setUiGroupsDraft] = useState<Record<string, string>>({});
   const [uiSearch, setUiSearch] = useState("");
+  const [uiShowKeys, setUiShowKeys] = useState(false);
   const [pageSeoDraft, setPageSeoDraft] = useState<SiteContent["pageSeo"]>({});
   const [siteSettingsDraft, setSiteSettingsDraft] = useState<Record<string, string>>({});
   const [pricingFeatureTextsDraft, setPricingFeatureTextsDraft] =
@@ -921,7 +974,6 @@ export default function AdminPanel() {
   }
 
   function deleteBlog(id: string) {
-    if (!window.confirm("Delete this blog post?")) return;
     persist({ ...content, blogs: content.blogs.filter((b) => b.id !== id) });
     forgetRecord("blog", id, draftBlog?.id, () => setDraftBlog(null));
   }
@@ -948,7 +1000,6 @@ export default function AdminPanel() {
   }
 
   function deleteCareer(id: string) {
-    if (!window.confirm("Delete this job posting?")) return;
     persist({ ...content, careers: content.careers.filter((c) => c.id !== id) });
     forgetRecord("career", id, draftCareer?.id, () => setDraftCareer(null));
   }
@@ -975,7 +1026,6 @@ export default function AdminPanel() {
   }
 
   function deleteTestimonial(id: string) {
-    if (!window.confirm("Delete this testimonial?")) return;
     persist({ ...content, testimonials: content.testimonials.filter((t) => t.id !== id) });
     forgetRecord("testimonial", id, draftTestimonial?.id, () => setDraftTestimonial(null));
   }
@@ -1019,7 +1069,6 @@ export default function AdminPanel() {
   }
 
   function deleteFaq(id: string) {
-    if (!window.confirm("Delete this FAQ?")) return;
     persist({ ...content, faqs: content.faqs.filter((f) => f.id !== id) });
     forgetRecord("faq", id, draftFaq?.id, () => setDraftFaq(null));
   }
@@ -1986,7 +2035,6 @@ export default function AdminPanel() {
   }
 
   function deleteClient(id: string) {
-    if (!window.confirm("Delete this client?")) return;
     persist({ ...content, clients: content.clients.filter((c) => c.id !== id) });
     forgetRecord("client", id, draftClient?.id, () => setDraftClient(null));
   }
@@ -2178,7 +2226,7 @@ export default function AdminPanel() {
     if (!key) {
       setStatus({
         kind: "error",
-        message: "Type the stored (English) text first — it is the lookup key.",
+        message: "Type the English text first, exactly as it appears in the plan — the Portuguese is matched to it.",
       });
       return;
     }
@@ -2793,14 +2841,12 @@ export default function AdminPanel() {
                         /{blog.slug} · {blog.date} · {blog.lang === "pt" ? "PT" : "EN"}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      className="admin-btn admin-btn-danger"
-                      onClick={() => deleteBlog(blog.id)}
-                      aria-label={`Delete post ${blog.title}`}
+                    <ConfirmDeleteButton
+                      onConfirm={() => deleteBlog(blog.id)}
+                      ariaLabel={`Delete post ${blog.title}`}
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </ConfirmDeleteButton>
                   </div>
                 ))
               )}
@@ -2959,14 +3005,12 @@ export default function AdminPanel() {
                       <strong>{job.title}</strong>
                       <span>{job.type} · {job.location}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="admin-btn admin-btn-danger"
-                      onClick={() => deleteCareer(job.id)}
-                      aria-label={`Delete job ${job.title}`}
+                    <ConfirmDeleteButton
+                      onConfirm={() => deleteCareer(job.id)}
+                      ariaLabel={`Delete job ${job.title}`}
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </ConfirmDeleteButton>
                   </div>
                 ))
               )}
@@ -3083,14 +3127,12 @@ export default function AdminPanel() {
                         {t.role}{t.company ? ` · ${t.company}` : ""} — “{t.quote.slice(0, 60)}{t.quote.length > 60 ? "…" : ""}”
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      className="admin-btn admin-btn-danger"
-                      onClick={() => deleteTestimonial(t.id)}
-                      aria-label={`Delete review by ${t.name}`}
+                    <ConfirmDeleteButton
+                      onConfirm={() => deleteTestimonial(t.id)}
+                      ariaLabel={`Delete review by ${t.name}`}
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </ConfirmDeleteButton>
                   </div>
                 ))
               )}
@@ -3187,13 +3229,12 @@ export default function AdminPanel() {
                         />
                       </label>
                       {draftTestimonial.image && (
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-danger"
-                          onClick={() => setDraftTestimonial({ ...draftTestimonial, image: "" })}
+                        <ConfirmDeleteButton
+                          onConfirm={() => setDraftTestimonial({ ...draftTestimonial, image: "" })}
+                          prompt="Remove?"
                         >
                           Remove
-                        </button>
+                        </ConfirmDeleteButton>
                       )}
                     </div>
                     <input
@@ -3246,14 +3287,12 @@ export default function AdminPanel() {
                       <strong>{f.question}</strong>
                       <span>{f.answer.slice(0, 80)}{f.answer.length > 80 ? "…" : ""}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="admin-btn admin-btn-danger"
-                      onClick={() => deleteFaq(f.id)}
-                      aria-label={`Delete question ${f.question}`}
+                    <ConfirmDeleteButton
+                      onConfirm={() => deleteFaq(f.id)}
+                      ariaLabel={`Delete question ${f.question}`}
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </ConfirmDeleteButton>
                   </div>
                 ))
               )}
@@ -3448,14 +3487,12 @@ export default function AdminPanel() {
                   onChange={(e) => updateIntroStat(stat.id, { label: e.target.value })}
                   placeholder="Label (e.g. Digital Ideas)"
                 />
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => removeIntroStat(stat.id)}
-                  aria-label={`Remove stat ${stat.label || ""}`}
+                <ConfirmDeleteButton
+                  onConfirm={() => removeIntroStat(stat.id)}
+                  ariaLabel={`Remove stat ${stat.label || ""}`}
                 >
                   <Trash2 size={14} />
-                </button>
+                </ConfirmDeleteButton>
               </div>
             ))}
             <button type="button" className="admin-btn" onClick={addIntroStat}>
@@ -3487,14 +3524,12 @@ export default function AdminPanel() {
                     onChange={(e) => updateHomeProcessStep(i, { text: e.target.value })}
                     placeholder="One line about this step"
                   />
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn-danger"
-                    onClick={() => removeHomeProcessStep(i)}
-                    aria-label={`Remove step ${step.title || i + 1}`}
+                  <ConfirmDeleteButton
+                    onConfirm={() => removeHomeProcessStep(i)}
+                    ariaLabel={`Remove step ${step.title || i + 1}`}
                   >
                     <Trash2 size={14} />
-                  </button>
+                  </ConfirmDeleteButton>
                 </div>
                 <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
                   <input
@@ -3577,12 +3612,11 @@ export default function AdminPanel() {
           <label className="admin-hint" style={{ margin: 0, fontWeight: 600 }}>
             English version (shown on /en)
           </label>
-          <button
-            className="admin-btn admin-btn-danger"
-            onClick={() => removeServiceTranslation(service.id, locale)}
+          <ConfirmDeleteButton
+            onConfirm={() => removeServiceTranslation(service.id, locale)}
           >
             <Trash2 size={14} /> Remove English version
-          </button>
+          </ConfirmDeleteButton>
         </div>
         <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
           <input
@@ -3696,15 +3730,12 @@ export default function AdminPanel() {
               }
               placeholder="One line about this step"
             />
-            <button
-              className="admin-btn admin-btn-danger"
-              onClick={() =>
-                removeServiceTranslationStep(service.id, locale, "processSteps", i)
-              }
-              aria-label={`Remove English step ${step.title || i + 1}`}
+            <ConfirmDeleteButton
+              onConfirm={() => removeServiceTranslationStep(service.id, locale, "processSteps", i) }
+              ariaLabel={`Remove English step ${step.title || i + 1}`}
             >
               <Trash2 size={14} />
-            </button>
+            </ConfirmDeleteButton>
           </div>
         ))}
         <button
@@ -3738,13 +3769,12 @@ export default function AdminPanel() {
                 }
                 placeholder={`Extra section ${xi + 1} heading`}
               />
-              <button
-                className="admin-btn admin-btn-danger"
-                onClick={() => removeServiceTranslationExtra(service.id, locale, xi)}
-                aria-label={`Remove English extra section ${extra.heading || xi + 1}`}
+              <ConfirmDeleteButton
+                onConfirm={() => removeServiceTranslationExtra(service.id, locale, xi)}
+                ariaLabel={`Remove English extra section ${extra.heading || xi + 1}`}
               >
                 <Trash2 size={14} />
-              </button>
+              </ConfirmDeleteButton>
             </div>
             <textarea
               className="admin-input"
@@ -3785,15 +3815,12 @@ export default function AdminPanel() {
                   }
                   placeholder="One line about this item"
                 />
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() =>
-                    removeServiceTranslationExtraItem(service.id, locale, xi, ii)
-                  }
-                  aria-label={`Remove English item ${item.title || ii + 1}`}
+                <ConfirmDeleteButton
+                  onConfirm={() => removeServiceTranslationExtraItem(service.id, locale, xi, ii) }
+                  ariaLabel={`Remove English item ${item.title || ii + 1}`}
                 >
                   <Trash2 size={14} />
-                </button>
+                </ConfirmDeleteButton>
               </div>
             ))}
             <button
@@ -3875,15 +3902,12 @@ export default function AdminPanel() {
               }
               placeholder="One short paragraph"
             />
-            <button
-              className="admin-btn admin-btn-danger"
-              onClick={() =>
-                removeServiceTranslationStep(service.id, locale, "workStyle", i)
-              }
-              aria-label={`Remove English column ${col.title || i + 1}`}
+            <ConfirmDeleteButton
+              onConfirm={() => removeServiceTranslationStep(service.id, locale, "workStyle", i) }
+              ariaLabel={`Remove English column ${col.title || i + 1}`}
             >
               <Trash2 size={14} />
-            </button>
+            </ConfirmDeleteButton>
           </div>
         ))}
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -3912,14 +3936,12 @@ export default function AdminPanel() {
       <div>
         <div className="admin-md-detail-head">
           <strong>{service.label || "Untitled service"}</strong>
-          <button
-            type="button"
-            className="admin-btn admin-btn-danger"
-            onClick={() => removeService(service.id)}
-            aria-label={`Remove service ${service.label || ""}`}
+          <ConfirmDeleteButton
+            onConfirm={() => removeService(service.id)}
+            ariaLabel={`Remove service ${service.label || ""}`}
           >
             <Trash2 size={14} /> Delete service
-          </button>
+          </ConfirmDeleteButton>
         </div>
 
         <div className="admin-field" style={{ marginBottom: 14 }}>
@@ -4087,14 +4109,12 @@ export default function AdminPanel() {
               onChange={(e) => updateServiceStep(service.id, i, { text: e.target.value })}
               placeholder="One line about this step"
             />
-            <button
-              type="button"
-              className="admin-btn admin-btn-danger"
-              onClick={() => removeServiceStep(service.id, i)}
-              aria-label={`Remove step ${step.title || i + 1}`}
+            <ConfirmDeleteButton
+              onConfirm={() => removeServiceStep(service.id, i)}
+              ariaLabel={`Remove step ${step.title || i + 1}`}
             >
               <Trash2 size={14} />
-            </button>
+            </ConfirmDeleteButton>
           </div>
         ))}
         <button type="button" className="admin-btn" onClick={() => addServiceStep(service.id)}>
@@ -4122,14 +4142,12 @@ export default function AdminPanel() {
                 }
                 placeholder={`Extra section ${xi + 1} heading`}
               />
-              <button
-                type="button"
-                className="admin-btn admin-btn-danger"
-                onClick={() => removeServiceExtra(service.id, xi)}
-                aria-label={`Remove extra section ${extra.heading || xi + 1}`}
+              <ConfirmDeleteButton
+                onConfirm={() => removeServiceExtra(service.id, xi)}
+                ariaLabel={`Remove extra section ${extra.heading || xi + 1}`}
               >
                 <Trash2 size={14} />
-              </button>
+              </ConfirmDeleteButton>
             </div>
             <textarea
               className="admin-input"
@@ -4164,14 +4182,12 @@ export default function AdminPanel() {
                   }
                   placeholder="One line about this item"
                 />
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => removeServiceExtraItem(service.id, xi, ii)}
-                  aria-label={`Remove item ${item.title || ii + 1}`}
+                <ConfirmDeleteButton
+                  onConfirm={() => removeServiceExtraItem(service.id, xi, ii)}
+                  ariaLabel={`Remove item ${item.title || ii + 1}`}
                 >
                   <Trash2 size={14} />
-                </button>
+                </ConfirmDeleteButton>
               </div>
             ))}
             <button
@@ -4237,14 +4253,12 @@ export default function AdminPanel() {
               onChange={(e) => updateServiceWork(service.id, i, { text: e.target.value })}
               placeholder="One short paragraph"
             />
-            <button
-              type="button"
-              className="admin-btn admin-btn-danger"
-              onClick={() => removeServiceWork(service.id, i)}
-              aria-label={`Remove column ${col.title || i + 1}`}
+            <ConfirmDeleteButton
+              onConfirm={() => removeServiceWork(service.id, i)}
+              ariaLabel={`Remove column ${col.title || i + 1}`}
             >
               <Trash2 size={14} />
-            </button>
+            </ConfirmDeleteButton>
           </div>
         ))}
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -4322,8 +4336,11 @@ export default function AdminPanel() {
                     <strong>{s.label || "Untitled service"}</strong>
                     <span>
                       {s.slug ? `/${s.slug}` : "no page link yet"}
-                      {s.translations?.en ? " · English ready" : " · English missing"}
+                      {s.translations?.en ? " · English ready" : ""}
                     </span>
+                    {!s.translations?.en && (
+                      <span className="admin-pill-warn">No English yet</span>
+                    )}
                   </button>
                 ))
               )}
@@ -4357,14 +4374,12 @@ export default function AdminPanel() {
       <div>
         <div className="admin-md-detail-head">
           <strong>{work.title || "Untitled project"}</strong>
-          <button
-            type="button"
-            className="admin-btn admin-btn-danger"
-            onClick={() => removeWork(work.id)}
-            aria-label={`Remove work ${work.title || ""}`}
+          <ConfirmDeleteButton
+            onConfirm={() => removeWork(work.id)}
+            ariaLabel={`Remove work ${work.title || ""}`}
           >
             <Trash2 size={14} /> Delete project
-          </button>
+          </ConfirmDeleteButton>
         </div>
         <input
           className="admin-input"
@@ -4540,14 +4555,12 @@ export default function AdminPanel() {
                 }
                 placeholder="What the figure means"
               />
-              <button
-                type="button"
-                className="admin-btn admin-btn-danger"
-                onClick={() => removeWorkStat(work.id, si)}
-                aria-label={`Remove figure ${stat.value || si + 1}`}
+              <ConfirmDeleteButton
+                onConfirm={() => removeWorkStat(work.id, si)}
+                ariaLabel={`Remove figure ${stat.value || si + 1}`}
               >
                 <Trash2 size={14} />
-              </button>
+              </ConfirmDeleteButton>
             </div>
           ))}
           <button
@@ -4713,14 +4726,12 @@ export default function AdminPanel() {
       <div>
         <div className="admin-md-detail-head">
           <strong>{pkg.name || "Untitled package"}</strong>
-          <button
-            type="button"
-            className="admin-btn admin-btn-danger"
-            onClick={() => removePricingPackage(pkg.id)}
-            aria-label={`Remove package ${pkg.name || ""}`}
+          <ConfirmDeleteButton
+            onConfirm={() => removePricingPackage(pkg.id)}
+            ariaLabel={`Remove package ${pkg.name || ""}`}
           >
             <Trash2 size={14} /> Delete package
-          </button>
+          </ConfirmDeleteButton>
         </div>
         <div style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
           <input
@@ -4836,14 +4847,12 @@ export default function AdminPanel() {
                     placeholder="✅ / ❌ / value"
                     aria-label="Feature value"
                   />
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn-danger"
-                    onClick={() => removePricingFeature(pkg.id, planIndex, fi)}
-                    aria-label={`Remove ${feature.label || "feature"}`}
+                  <ConfirmDeleteButton
+                    onConfirm={() => removePricingFeature(pkg.id, planIndex, fi)}
+                    ariaLabel={`Remove ${feature.label || "feature"}`}
                   >
                     <Trash2 size={13} />
-                  </button>
+                  </ConfirmDeleteButton>
                 </div>
               ))}
             </div>
@@ -4872,10 +4881,11 @@ export default function AdminPanel() {
     return (
       <>
         <p className="admin-hint" style={{ marginTop: 0 }}>
-          The /precos page translates feature names and values through this
-          shared list, matched by the stored English text (shown on the
-          left, lowercased). Edit the Portuguese on the right; add a row
-          when a new feature wording appears in a plan above.
+          On the Portuguese pricing page, every feature name and value is
+          translated using this list. The English text on the left is the
+          exact wording used in the plans above — the site matches each
+          feature to its translation with it. Type the Portuguese on the
+          right, and add a row whenever a plan starts using a new wording.
         </p>
         {(Object.keys(pricingFeatureTextsDraft).length === 0
           ? ["pt"]
@@ -4922,14 +4932,12 @@ export default function AdminPanel() {
                       placeholder="Portuguese text"
                       aria-label={`Portuguese for ${sourceKey}`}
                     />
-                    <button
-                      type="button"
-                      className="admin-btn admin-btn-danger"
-                      onClick={() => removeFeatureText(locale, kind, sourceKey)}
-                      aria-label={`Remove feature text ${sourceKey}`}
+                    <ConfirmDeleteButton
+                      onConfirm={() => removeFeatureText(locale, kind, sourceKey)}
+                      ariaLabel={`Remove feature text ${sourceKey}`}
                     >
                       <Trash2 size={13} />
-                    </button>
+                    </ConfirmDeleteButton>
                   </div>
                 ))}
                 <div
@@ -4952,8 +4960,8 @@ export default function AdminPanel() {
                         },
                       }))
                     }
-                    placeholder="Stored English text (lookup key)"
-                    aria-label="Stored English text"
+                    placeholder="The English text it matches"
+                    aria-label="The English text it matches"
                   />
                   <input
                     className="admin-input"
@@ -5044,13 +5052,12 @@ export default function AdminPanel() {
                       />
                     </label>
                     {pricingHeroDraft && (
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-danger"
-                        onClick={() => setPricingHeroDraft("")}
+                      <ConfirmDeleteButton
+                        onConfirm={() => setPricingHeroDraft("")}
+                        prompt="Remove?"
                       >
                         Remove image
-                      </button>
+                      </ConfirmDeleteButton>
                     )}
                   </div>
                   <input
@@ -5105,7 +5112,22 @@ export default function AdminPanel() {
               {pricingDraft.length === 0 ? (
                 <p className="empty-state">No packages yet. Add your first one.</p>
               ) : (
-                pricingDraft.map((pkg) => (
+                pricingDraft.map((pkg) => {
+                  const pricedPlans = pkg.plans.filter(
+                    (pl) => pl.price && pl.price.trim()
+                  );
+                  // Compare on digits only ("Rs. 40,000" -> 40000) so the
+                  // lowest stored price wins regardless of currency text.
+                  const priceNumber = (s: string) =>
+                    Number(s.replace(/[^0-9]/g, ""));
+                  const startPrice = pricedPlans.length
+                    ? pricedPlans.reduce((best, pl) =>
+                        priceNumber(pl.price) < priceNumber(best.price)
+                          ? pl
+                          : best
+                      ).price
+                    : "";
+                  return (
                   <button
                     key={pkg.id}
                     type="button"
@@ -5113,9 +5135,13 @@ export default function AdminPanel() {
                     onClick={() => setExpandedPackage(pkg.id)}
                   >
                     <strong>{pkg.name || "Untitled package"}</strong>
-                    <span>{pkg.plans.length} plan{pkg.plans.length === 1 ? "" : "s"}</span>
+                    <span>
+                      {pkg.plans.length} plan{pkg.plans.length === 1 ? "" : "s"}
+                      {startPrice ? ` · from ${startPrice}` : ""}
+                    </span>
                   </button>
-                ))
+                  );
+                })
               )}
             </div>
             <button
@@ -5199,12 +5225,12 @@ export default function AdminPanel() {
             />
           </label>
           {value && (
-            <button
-              className="admin-btn admin-btn-danger"
-              onClick={() => updateSiteSetting(key, "")}
+            <ConfirmDeleteButton
+              onConfirm={() => updateSiteSetting(key, "")}
+              prompt="Remove?"
             >
               Clear
-            </button>
+            </ConfirmDeleteButton>
           )}
         </div>
         <input
@@ -5247,13 +5273,12 @@ export default function AdminPanel() {
               />
             </label>
             {heroLogoDraft && (
-              <button
-                type="button"
-                className="admin-btn admin-btn-danger"
-                onClick={() => setHeroLogoDraft("")}
+              <ConfirmDeleteButton
+                onConfirm={() => setHeroLogoDraft("")}
+                prompt="Remove?"
               >
                 Reset to default
-              </button>
+              </ConfirmDeleteButton>
             )}
           </div>
           <input
@@ -5311,13 +5336,12 @@ export default function AdminPanel() {
               />
             </label>
             {heroImageDraft && (
-              <button
-                type="button"
-                className="admin-btn admin-btn-danger"
-                onClick={() => setHeroImageDraft("")}
+              <ConfirmDeleteButton
+                onConfirm={() => setHeroImageDraft("")}
+                prompt="Remove?"
               >
                 Reset to default
-              </button>
+              </ConfirmDeleteButton>
             )}
           </div>
           <input
@@ -5630,14 +5654,12 @@ export default function AdminPanel() {
                         {c.url ? ` · ${c.url}` : ""}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      className="admin-btn admin-btn-danger"
-                      onClick={() => deleteClient(c.id)}
-                      aria-label={`Delete client ${c.name}`}
+                    <ConfirmDeleteButton
+                      onConfirm={() => deleteClient(c.id)}
+                      ariaLabel={`Delete client ${c.name}`}
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </ConfirmDeleteButton>
                   </div>
                 ))
               )}
@@ -5704,13 +5726,12 @@ export default function AdminPanel() {
                         />
                       </label>
                       {draftClient.logo && (
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-danger"
-                          onClick={() => setDraftClient({ ...draftClient, logo: "" })}
+                        <ConfirmDeleteButton
+                          onConfirm={() => setDraftClient({ ...draftClient, logo: "" })}
+                          prompt="Remove?"
                         >
                           Remove
-                        </button>
+                        </ConfirmDeleteButton>
                       )}
                     </div>
                     <input
@@ -5812,12 +5833,12 @@ export default function AdminPanel() {
                 />
               </label>
               {aboutDraft.founderPhoto && (
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => setAboutDraft({ ...aboutDraft, founderPhoto: "" })}
+                <ConfirmDeleteButton
+                  onConfirm={() => setAboutDraft({ ...aboutDraft, founderPhoto: "" })}
+                  prompt="Remove?"
                 >
                   Remove
-                </button>
+                </ConfirmDeleteButton>
               )}
             </div>
             <input
@@ -5945,13 +5966,12 @@ export default function AdminPanel() {
                   onChange={(e) => updateAboutStep(i, { text: e.target.value })}
                   placeholder="One line about this step"
                 />
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => removeAboutStep(i)}
-                  aria-label={`Remove step ${s.title || i + 1}`}
+                <ConfirmDeleteButton
+                  onConfirm={() => removeAboutStep(i)}
+                  ariaLabel={`Remove step ${s.title || i + 1}`}
                 >
                   <Trash2 size={14} />
-                </button>
+                </ConfirmDeleteButton>
               </div>
             ))}
             <button className="admin-btn" onClick={addAboutStep}>
@@ -5991,13 +6011,12 @@ export default function AdminPanel() {
                   onChange={(e) => updateAboutValue(i, { text: e.target.value })}
                   placeholder="One line about this value"
                 />
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => removeAboutValue(i)}
-                  aria-label={`Remove value ${v.title || i + 1}`}
+                <ConfirmDeleteButton
+                  onConfirm={() => removeAboutValue(i)}
+                  ariaLabel={`Remove value ${v.title || i + 1}`}
                 >
                   <Trash2 size={14} />
-                </button>
+                </ConfirmDeleteButton>
               </div>
             ))}
             <button className="admin-btn" onClick={addAboutValue}>
@@ -6069,8 +6088,8 @@ export default function AdminPanel() {
             Every fixed label, heading and button text on the site, per
             language: the menu, the footer, section headings, the contact
             form, the chat and WhatsApp texts. Portuguese is on the left,
-            English on the right. The small grey code under each name is
-            just a reference for support — you never need to type it.
+            English on the right. You never need the technical code names —
+            if support ever asks for one, tick the box below to reveal them.
           </p>
           <div className="admin-field">
             <label>Search</label>
@@ -6085,6 +6104,16 @@ export default function AdminPanel() {
                 {visibleCount} of {allKeys.size} texts match.
               </p>
             )}
+            <label
+              style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 400, cursor: "pointer", marginTop: 10 }}
+            >
+              <input
+                type="checkbox"
+                checked={uiShowKeys}
+                onChange={(e) => setUiShowKeys(e.target.checked)}
+              />
+              Show technical names
+            </label>
           </div>
           {groups.length === 0 && (
             <p className="empty-state">
@@ -6132,19 +6161,21 @@ export default function AdminPanel() {
                       >
                         {uiFriendlyName(key, group)}
                       </span>
-                      <span
-                        className="admin-hint"
-                        style={{
-                          display: "block",
-                          margin: 0,
-                          fontFamily: "monospace",
-                          fontSize: 11,
-                          wordBreak: "break-all",
-                        }}
-                        title={key}
-                      >
-                        {key}
-                      </span>
+                      {uiShowKeys && (
+                        <span
+                          className="admin-hint"
+                          style={{
+                            display: "block",
+                            margin: 0,
+                            fontFamily: "monospace",
+                            fontSize: 11,
+                            wordBreak: "break-all",
+                          }}
+                          title={key}
+                        >
+                          {key}
+                        </span>
+                      )}
                     </span>
                     {locales.map((locale) => {
                       const value = uiDraft[locale]?.[key] ?? "";
@@ -6465,7 +6496,7 @@ export default function AdminPanel() {
             <span className="admin-savebar-actions">
               <button
                 type="button"
-                className="admin-btn"
+                className="admin-btn admin-btn-ghostbar"
                 onClick={discardAll}
                 disabled={saving}
               >

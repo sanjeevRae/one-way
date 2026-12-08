@@ -3971,7 +3971,64 @@ footer h3 {
 
 .admin-savebar-actions {
   display: inline-flex;
-  gap: 8px;
+  align-items: center;
+  gap: 30px;
+}
+
+/* Discard sits quiet and well apart from the solid Save button, so it
+   cannot be hit by a click aimed at Save changes. */
+.admin-btn-ghostbar {
+  background: transparent;
+  border-color: rgba(234, 243, 240, 0.35);
+  color: #b9cdc6;
+}
+
+.admin-btn-ghostbar:hover {
+  background: transparent;
+  border-color: rgba(234, 243, 240, 0.8);
+  color: #ffffff;
+}
+
+/* Two-step inline delete confirmation */
+
+.admin-confirm-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-confirm-delete-prompt {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #b3402f;
+  white-space: nowrap;
+}
+
+.admin-btn-danger-solid {
+  border-color: #b3402f;
+  background: #b3402f;
+  color: #ffffff;
+}
+
+.admin-btn-danger-solid:hover {
+  border-color: #97351f;
+  background: #97351f;
+  color: #ffffff;
+}
+
+/* "No English yet" pill in the services list */
+
+.admin-md-item .admin-pill-warn {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 1px 8px;
+  border: 1px solid #ecd9ae;
+  border-radius: 999px;
+  background: #fdf3e0;
+  color: #96690e;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Collapsible blocks */
