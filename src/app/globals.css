@@ -11885,3 +11885,24 @@ html[data-locale-switching] .ow-page-fade {
     }
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Name band — compass shrunk to a top-right accent on mobile          */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  .ow-name-compass {
+    /* The 600px rose centred on the band's right edge sprawled its
+       rings across the whole band and fought the text. Shrink it to
+       272px (45% of its rendered size) and park its centre 32px in
+       from the top-right corner: a quiet accent, the text clear. */
+    top: -104px;
+    right: -104px;
+    transform: none;
+  }
+
+  .ow-name-compass svg {
+    width: 272px;
+    height: 272px;
+  }
+}
