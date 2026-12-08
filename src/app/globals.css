@@ -11659,3 +11659,75 @@ html[data-locale-switching] .ow-page-fade {
     transform: rotate(180deg);
   }
 }
+
+/* --- Round 8: mobile language pill, full-size segments ---------------
+   The owner's phone showed the pill squeezed: measured before, each
+   segment was 26 x 36.4px (content-sized — "PT" at 12px plus 6px
+   inline padding), so the active green segment stood taller than
+   wide and read as a circle, and the pill itself stood 40.4px with
+   flex-shrink still on. The mobile pill now stands a full 44px,
+   never shrinks, and each segment is a minimum-44px-wide centred
+   cell whose active fill spans the pill's inner height as a proper
+   rounded segment. Under 400px the bar hands the wider pill its
+   room (8px edge padding, 32px mark, 12.5px wordmark, slimmer CTA)
+   so nothing overlaps at 360px. Desktop, drawer and footer pills
+   keep their existing rules. */
+
+@media (max-width: 1023.98px) {
+  .site-lang-mobile {
+    flex: none;
+    height: 44px;
+    align-items: stretch;
+  }
+
+  .site-lang-mobile .site-lang-seg {
+    display: flex;
+    align-items: stretch;
+    min-width: 44px;
+  }
+
+  .site-lang-mobile .site-lang-seg a {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .site-lang-mobile .site-lang-seg.is-active {
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 400px) {
+  .site-header-bar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .site-header-actions {
+    gap: 4px;
+  }
+
+  .site-brand {
+    gap: 5px;
+    font-size: 12.5px;
+  }
+
+  .site-brand > span:last-child {
+    max-width: 58px;
+  }
+
+  .site-brand-mark img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .site-header-cta {
+    font-size: 12.5px;
+  }
+
+  .site-header-cta.whatsapp-btn-primary {
+    padding-inline: 6px;
+  }
+}
