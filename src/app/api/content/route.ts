@@ -8,6 +8,17 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET() {
+  // Only an authenticated admin can read the full content store.
+  // (The public site reads the store directly in server components;
+  // the only client caller of this endpoint is the admin panel.)
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
   try {
     const content = await getContentStore();
     const backend = await getBackendInfo();
