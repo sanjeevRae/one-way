@@ -217,6 +217,7 @@ export default async function Footer() {
           </div>
         </div>
 
+        <div className="site-footer-cols">
         <nav className="site-footer-col" aria-label={t(locale, "footer.services")}>
           <h3>{t(locale, "footer.services")}</h3>
           {services.map((service) => (
@@ -248,8 +249,8 @@ export default async function Footer() {
           <Link href={pathFor("terms", locale) ?? "/terms-and-conditions"}>
             Terms &amp; Conditions
           </Link>
-          <Link href="/admin">Admin</Link>
         </nav>
+        </div>
       </div>
 
       <div className="site-footer-bottom">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import {
@@ -336,6 +337,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
 
         <div className="site-header-actions">
           {languageSwitch("site-lang-desktop")}
+          {languageSwitch("site-lang-mobile")}
           <WhatsAppButton
             phone={phone}
             message={message}
@@ -451,7 +453,12 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
         </div>
       )}
 
-      {drawerOpen && (
+      {/* The drawer is portalled to <body>: the header's backdrop-filter
+          makes it a containing block for fixed descendants, which clipped
+          this overlay (and the drawer inside it) to the header's own
+          68px height. At body level, inset: 0 spans the real viewport. */}
+      {drawerOpen &&
+        createPortal(
         <div className="site-drawer-overlay" onClick={() => setDrawerOpen(false)}>
           <div
             ref={drawerRef}
@@ -473,7 +480,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
             </div>
 
             <nav className="site-drawer-nav" aria-label="Mobile">
-              <Link href={pathFor("home", locale) ?? "/"}>{t(locale, "nav.home")}</Link>
+              <Link href={pathFor("home", locale) ?? "/"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.home")}</Link>
 
               <button
                 type="button"
@@ -486,10 +493,11 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
               </button>
               {mobileServicesOpen && (
                 <div className="site-drawer-sub">
-                  <Link href={servicosHref}>{t(locale, "nav.services")}</Link>
+                  <Link href={servicosHref} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.services")}</Link>
                   {services.map((service) => (
                     <Link
                       key={service.id}
+                      onClick={() => setDrawerOpen(false)}
                       href={
                         (locale === "en" && serviceEnSlug(service.slug)
                           ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
@@ -504,10 +512,10 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
                 </div>
               )}
 
-              <Link href={pathFor("trabalhos", locale) ?? "/trabalhos"}>{t(locale, "nav.work")}</Link>
-              <Link href={pathFor("sobre", locale) ?? "/sobre"}>{t(locale, "nav.about")}</Link>
-              <Link href={pathFor("precos", locale) ?? "/precos"}>{t(locale, "nav.pricing")}</Link>
-              <Link href={pathFor("blogs", locale) ?? "/blogs"}>{t(locale, "nav.blog")}</Link>
+              <Link href={pathFor("trabalhos", locale) ?? "/trabalhos"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.work")}</Link>
+              <Link href={pathFor("sobre", locale) ?? "/sobre"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.about")}</Link>
+              <Link href={pathFor("precos", locale) ?? "/precos"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.pricing")}</Link>
+              <Link href={pathFor("blogs", locale) ?? "/blogs"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.blog")}</Link>
             </nav>
 
             <div className="site-drawer-foot">
@@ -522,8 +530,9 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
               </WhatsAppButton>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+        )}
     </header>
   );
 }

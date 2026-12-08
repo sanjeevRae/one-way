@@ -315,8 +315,8 @@ const UI: Record<UiKey, Record<Locale, string>> = {
   "precos.kicker": { pt: "Preços", en: "Pricing" },
   "precos.heading": { pt: "Compare os nossos pacotes", en: "Compare our packages" },
   "precos.intro": {
-    pt: "Selecione um pacote à esquerda para ver os planos Economic, Budget e Standard lado a lado.",
-    en: "Select a package on the left to see its Economic, Budget and Standard plans side by side.",
+    pt: "Escolha um pacote para ver os seus planos Economic, Budget e Standard.",
+    en: "Choose a package to see its Economic, Budget and Standard plans.",
   },
   "precos.different": {
     pt: "Tem algo diferente em mente?",

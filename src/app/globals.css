@@ -4981,10 +4981,14 @@ html {
   padding: clamp(40px, 6vw, 64px) clamp(16px, 3vw, 32px) 30px;
 }
 
-@media (min-width: 820px) {
-  .site-footer-grid {
-    grid-template-columns: 1.6fr 1fr 1fr 1fr;
-  }
+/* The brand block sits above the link columns at every width, and
+   the three link columns (Serviços / Site / Legal) always form ONE
+   row of three — the owner's layout, on desktop and mobile alike.
+   The grid itself stays a single stacked column. */
+.site-footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 56px);
 }
 
 .site-footer-logo {
@@ -10131,16 +10135,16 @@ mark.hl {
   }
 
   .ow-founder.ow-founder-bleed .ow-founder-photo {
-    height: 320px;
+    height: 250px;
     margin-bottom: 0;
   }
 
   .ow-founder.ow-founder-bleed .ow-founder-photo .ow-founder-img {
-    padding: 32px;
+    padding: 24px;
   }
 
   .ow-founder.ow-founder-bleed .ow-founder-copy {
-    padding: 44px clamp(16px, 3vw, 32px) 56px;
+    padding: 30px clamp(16px, 3vw, 32px) 40px;
   }
 }
 
@@ -11182,5 +11186,315 @@ html[data-locale-switching] .ow-page-fade {
   /* The coordinates caption leaves the mobile hero. */
   .ow-hero-cue {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   MOBILE FIX ROUND 1 (2026-12-08) — from the full mobile audit
+   (redesign/v4/mobile-audit/AUDIT.md, site scored 5/10). Appended
+   last so it wins over every earlier generation. Everything here is
+   mobile-scoped EXCEPT the drawer touch rules (the drawer only
+   exists on mobile) and the footer column row, which is structural
+   and lives with the footer rules above.
+   ========================================================================== */
+
+/* --- Drawer: full-height panel -------------------------------------
+   The overlay/drawer geometry rules above were always correct; the
+   clip came from the header's backdrop-filter making it the fixed
+   containing block. The drawer now renders through a portal at body
+   level (HeaderNav.tsx), so inset: 0 spans the real viewport. What
+   remains here: a calm entrance and ≥44px touch rows throughout. */
+
+@keyframes ow-drawer-in {
+  from {
+    transform: translateX(28px);
+    opacity: 0.5;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.site-drawer {
+  animation: ow-drawer-in 0.24s var(--ow-ease, ease);
+}
+
+.site-drawer-head button {
+  width: 44px;
+  height: 44px;
+}
+
+.site-drawer-sub a {
+  padding: 12px 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-drawer {
+    animation: none;
+  }
+}
+
+/* --- Mobile PT/EN pill ----------------------------------------------
+   The desktop pill hides below 1024px, which left mobile with no
+   usable language switch (the header EN anchor measured 0×0). A
+   compact twin of the same black pill now sits in the phone header;
+   it is self-contained black, so it reads over the hero too. */
+
+.site-lang-mobile {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .site-lang-mobile {
+    display: inline-flex;
+    font-size: 12px;
+    padding: 2px;
+  }
+
+  .site-lang-mobile .site-lang-seg a {
+    padding: 8px 8px;
+  }
+
+  .site-lang-mobile .site-lang-seg.is-active {
+    padding: 8px 8px;
+  }
+
+  .site-header-bar {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+
+  .site-header-actions {
+    gap: 6px;
+  }
+
+  .site-header-cta {
+    padding: 8px 10px;
+  }
+
+  .site-brand {
+    gap: 8px;
+  }
+
+  /* With the pill, the CTA and the burger all in the phone bar, the
+     wordmark stacks as a deliberate two-line lockup (One Way /
+     Nepal — the same stack the hero state already produced) instead
+     of being crushed word by word into three lines. */
+  .site-brand > span:last-child {
+    max-width: 72px;
+    line-height: 1.12;
+  }
+
+  .site-burger {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* --- Tap targets ≥44px (mobile/tablet only) ------------------------- */
+
+@media (max-width: 1023.98px) {
+  .site-header-cta {
+    min-height: 44px;
+  }
+
+  .ow-crumb a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .ow-quiet-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .smooth-toc a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 8px;
+    font-size: 13px;
+  }
+
+  .career-apply {
+    height: 44px;
+  }
+
+  .pricing-plan-cta .whatsapp-btn {
+    min-height: 44px;
+  }
+
+  .blog-read {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* --- Home services strip: a deliberate swipe strip -------------------
+   Snap was already declared; what was missing was the hidden
+   scrollbar and the measured peek. Each panel now takes the full
+   width minus 26px (2px gap + a deliberate 24px peek of the next
+   panel), and every swipe settles on exactly one panel. */
+
+@media (max-width: 800px) {
+  .ow-services-strip {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .ow-services-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ow-service-panel {
+    flex: 0 0 calc(100vw - 26px);
+    scroll-snap-stop: always;
+  }
+}
+
+/* --- /servicos index: pills scroll clean, fade at the right edge ---- */
+
+@media (max-width: 1023.98px) {
+  .ow-services-index-list {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 2px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 24px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+
+  .ow-services-index-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ow-services-index-list li {
+    flex: none;
+  }
+}
+
+/* --- Pricing banner: a real mobile crop ------------------------------
+   The 3:1 artwork shrank to illegibility at 390px. On phones it gets
+   a 4:3 frame focused on the desk scene at the right of the artwork
+   (the subject), in the hero's mobile-crop pattern. Square corners
+   stay — V4 photography is square. */
+
+@media (max-width: 767px) {
+  .pricing-hero {
+    aspect-ratio: 4 / 3;
+  }
+
+  .pricing-hero img {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none;
+    object-fit: cover;
+    object-position: 80% 50%;
+  }
+}
+
+/* --- Case meta rail: a 2-column facts grid on mobile -----------------
+   The rail's meta line becomes label/value pairs instead of one
+   flowing paragraph; the desktop facts card (≥1024px) is untouched. */
+
+@media (max-width: 1023.98px) {
+  .ow-case-rail .ow-case-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 20px;
+    align-items: start;
+  }
+
+  .ow-case-rail .ow-case-meta-sep {
+    display: none;
+  }
+
+  .ow-case-rail .ow-case-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .ow-case-rail .ow-case-meta-label {
+    font-size: 11px;
+  }
+}
+
+/* --- Legal pages: title first, contents after (mobile) --------------- */
+
+@media (max-width: 900px) {
+  .legal-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .legal-layout .legal-page {
+    order: 1;
+  }
+
+  .legal-layout .legal-toc {
+    order: 2;
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+}
+
+/* --- Footer on mobile: compact 3-column row, legible contact ---------
+   The columns stay in their one row of three (structural rule
+   above); type tightens to fit and every link row is a real touch
+   target. */
+
+@media (max-width: 767px) {
+  .site-footer-cols {
+    gap: 16px;
+  }
+
+  .site-footer-col {
+    gap: 2px;
+  }
+
+  .site-footer-col h3 {
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+
+  .site-footer-col a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-block: 5px;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .site-footer-contact p,
+  .site-footer-contact a {
+    font-size: 13px;
+  }
+
+  .site-footer-contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+
+  .site-footer .site-lang-switch a,
+  .site-footer .site-lang-switch .is-active {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
   }
 }
