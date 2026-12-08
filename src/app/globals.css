@@ -11731,3 +11731,157 @@ html[data-locale-switching] .ow-page-fade {
     padding-inline: 6px;
   }
 }
+
+/* --- Round 9: home services switcher (mobile) ---
+   The panel's unanimous replacement for the phone carousel: the 82vw
+   snap panels + peek read as clipped/broken to the owner. Below 768px
+   the strip is hidden and ServicesMobileTabs takes over — the four
+   service names as a one-row tab bar (no scrolling, no wrap) above a
+   single full-width card inside the normal page margins. The active
+   tab uses the pricing chip's active language (#0d5b53 fill, white
+   text). Panels stack in a fixed-height stage and cross-fade/slide,
+   so switching never shifts the section height. The strip's own rules
+   (grid ≥801px, carousel 768–800px) are untouched, and the carousel's
+   ink progress track under the closing line goes away with it. */
+
+.ow-services-mobile {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .ow-services-strip {
+    display: none;
+  }
+
+  .ow-services-closing::before {
+    display: none;
+  }
+
+  .ow-services-mobile {
+    display: block;
+  }
+
+  .ow-services-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+
+  .ow-services-tab {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-hairline);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .ow-services-tab[aria-selected="true"] {
+    background: #0d5b53;
+    border-color: #0d5b53;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  @media (max-width: 375px) {
+    .ow-services-tabs {
+      gap: 4px;
+    }
+
+    .ow-services-tab {
+      font-size: 11.5px;
+      padding-inline: 7px;
+    }
+  }
+
+  .ow-services-stage {
+    position: relative;
+    height: 256px;
+  }
+
+  .ow-service-panel--tab {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    border-radius: 16px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(12px);
+    transition:
+      opacity 260ms ease,
+      transform 260ms ease,
+      visibility 0s linear 260ms;
+  }
+
+  .ow-services-stage.is-from-left .ow-service-panel--tab {
+    transform: translateX(-12px);
+  }
+
+  .ow-service-panel--tab.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    z-index: 1;
+    transition:
+      opacity 260ms ease,
+      transform 260ms ease;
+  }
+
+  /* Compact card body: the desktop panel's 32px padding and 3-line
+     clamp are sized for a 520px+ panel, not a 256px card. */
+  .ow-service-panel--tab .ow-service-panel-body {
+    padding: 20px;
+  }
+
+  .ow-service-panel--tab .ow-service-panel-rule {
+    margin-bottom: 12px;
+  }
+
+  .ow-service-panel--tab .ow-service-panel-title {
+    font-size: 27px;
+    min-height: 0;
+  }
+
+  .ow-service-panel--tab .ow-service-panel-desc {
+    margin-top: 8px;
+    font-size: 14px;
+    min-height: 0;
+    -webkit-line-clamp: 2;
+  }
+
+  .ow-service-panel--tab .ow-service-more {
+    margin-top: 12px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ow-services-tab,
+    .ow-service-panel--tab,
+    .ow-service-panel--tab.is-active {
+      transition: none;
+    }
+
+    .ow-service-panel--tab,
+    .ow-services-stage.is-from-left .ow-service-panel--tab {
+      transform: none;
+    }
+  }
+}

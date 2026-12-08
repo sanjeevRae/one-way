@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import ScrollSpy from "@/components/ScrollSpy";
+import ServicesMobileTabs from "./ServicesMobileTabs";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import type { SiteContent } from "@/lib/content";
 import {
@@ -27,8 +28,10 @@ import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
  * that sits IN FLOW at the top of each panel's bottom text block —
  * because the blocks are bottom-anchored with equal min-heights, the
  * four rules align into one continuous line across the strip and can
- * never strike through a title. On mobile the strip becomes a
- * horizontal scroll-snap row with an ink progress line underneath.
+ * never strike through a title. On phones (below 768px) the strip is
+ * replaced by ServicesMobileTabs — a one-row tab bar over a single
+ * full-width card — because the scroll-snap row's peeked panel read
+ * as clipped; the strip itself serves ≥768px unchanged.
  *
  * "index" (/servicos): the same panels stacked as full sections in a
  * sticky-split layout — a left index (01–04 + names, anchor links)
@@ -252,9 +255,25 @@ export default function ServicesOverview({
     );
   }
 
+  /* Phones get a tab switcher over a single full-width card instead of
+   * the strip (CSS below 768px shows it and hides the strip; the strip
+   * markup and its ≥768px rendering are unchanged). */
+  const mobileItems = services.map((service) => ({
+    id: service.id,
+    label: serviceLabel(locale, service),
+    summary: summaryFor(service),
+    href: hrefFor(service.slug ?? ""),
+    image: serviceImage(service.slug),
+    learnMore: t(locale, "services.learnMore"),
+  }));
+
   return (
     <section className="ow-services" id="servicos">
       {head}
+      <ServicesMobileTabs
+        items={mobileItems}
+        ariaLabel={t(locale, "nav.services")}
+      />
       <div className="ow-services-strip" data-reveal-group>
         {services.map((service) => {
           const href = hrefFor(service.slug ?? "");
