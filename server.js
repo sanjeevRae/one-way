@@ -115,6 +115,83 @@ const UNAVAILABLE_HTML =
   "<p>This site is temporarily unavailable. Please try again shortly.</p>" +
   "</body></html>";
 
+/* ------------------------------------------------------------------ */
+/* Uploads serving.                                                    */
+/*                                                                     */
+/* The admin upload route writes new files into public/uploads while   */
+/* the app is running, but Next's production handler only serves the   */
+/* public files it found at startup — a freshly uploaded image 404s    */
+/* until the app restarts. So /uploads/* is served straight from disk  */
+/* here, read-only and strictly confined to public/uploads: the        */
+/* resolved (and real) path must stay inside that directory, anything  */
+/* else is refused. Upload-time validation is unchanged; this only     */
+/* reads files that are already stored.                                */
+/* ------------------------------------------------------------------ */
+
+const UPLOADS_DIR = path.join(__dirname, "public", "uploads");
+const UPLOAD_TYPES = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+};
+
+function serveUpload(req, res) {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+  } catch {
+    return false;
+  }
+  if (!pathname.startsWith("/uploads/")) return false;
+  const rel = pathname.slice("/uploads/".length);
+  if (!rel) return false;
+
+  const refuse = (status, text) => {
+    res.writeHead(status, {
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.end(text);
+    return true;
+  };
+
+  const filePath = path.resolve(UPLOADS_DIR, rel);
+  if (!filePath.startsWith(UPLOADS_DIR + path.sep)) {
+    return refuse(403, "Forbidden");
+  }
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch {
+    return false; // Not on disk — let Next answer (404) as before.
+  }
+  if (!stat.isFile()) return false;
+  try {
+    // Guard against a symlink inside uploads pointing outside it.
+    if (!fs.realpathSync(filePath).startsWith(fs.realpathSync(UPLOADS_DIR) + path.sep)) {
+      return refuse(403, "Forbidden");
+    }
+  } catch {
+    return false;
+  }
+
+  res.writeHead(200, {
+    "Content-Type": UPLOAD_TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream",
+    "Content-Length": stat.size,
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "public, max-age=31536000, immutable",
+  });
+  if (req.method === "HEAD") {
+    res.end();
+    return true;
+  }
+  fs.createReadStream(filePath).pipe(res);
+  return true;
+}
+
 const app = next({
   dev: false,
   hostname: "0.0.0.0",
@@ -124,6 +201,9 @@ const handle = app.getRequestHandler();
 
 app.prepare().then(() => {
   createServer(async (req, res) => {
+    if ((req.method === "GET" || req.method === "HEAD") && serveUpload(req, res)) {
+      return;
+    }
     if (isPageDocument(req) && !heartbeatWarm() && !(await dbReachable())) {
       res.writeHead(503, {
         "Content-Type": "text/html; charset=utf-8",
