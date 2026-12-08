@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -46,19 +46,42 @@ export default function LocaleSwitchLink({ onClick, ...props }: LinkProps) {
   return <Link {...props} prefetch={true} onClick={handleClick} />;
 }
 
+/** The locale a pathname belongs to: EN lives under /en, all else PT. */
+function localeOfPath(pathname: string | null): string {
+  return pathname === "/en" || (pathname?.startsWith("/en/") ?? false)
+    ? "en"
+    : "pt";
+}
+
 /**
  * Clears the locale-switch flag shortly after a navigation commits,
  * so later navigations animate normally again. Mounted once in the
  * root layout; the first pathname (initial page load) is skipped.
+ *
+ * It also repairs the shared chrome after a cross-locale SOFT
+ * navigation: the (public) layout — Header, Footer, skip link — is
+ * the same route segment for the PT and EN trees, so Next.js partial
+ * rendering preserves it and it keeps the language of the first full
+ * page load while only the page content switches. When the pathname's
+ * locale changes, one router.refresh() re-renders the server
+ * components for the new URL, chrome included, in the new language.
  */
 export function LocaleSwitchReset() {
   const pathname = usePathname();
+  const router = useRouter();
   const firstRun = useRef(true);
+  const localeRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (firstRun.current) {
       firstRun.current = false;
+      localeRef.current = localeOfPath(pathname);
       return;
+    }
+    const locale = localeOfPath(pathname);
+    if (localeRef.current !== locale) {
+      localeRef.current = locale;
+      router.refresh();
     }
     if (!document.documentElement.hasAttribute(FLAG)) return;
     let raf = 0;
@@ -74,7 +97,7 @@ export function LocaleSwitchReset() {
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
     };
-  }, [pathname]);
+  }, [pathname, router]);
 
   return null;
 }

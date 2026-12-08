@@ -12412,7 +12412,10 @@ html[data-locale-switching] .ow-page-fade {
 
   .site-footer-col h3 {
     font-size: 17px;
-    font-weight: 700;
+    /* Round 18: the owner found 700 too bold (same correction as
+       mobile round 14) — desktop titles are medium weight at every
+       desktop tier; the ≥1200px block below only raises the size. */
+    font-weight: 500;
     margin-bottom: 6px;
   }
 
