@@ -2744,19 +2744,68 @@ export default function AdminPanel() {
   /* ------------------------------ Dashboard ------------------------------ */
 
   function renderDashboard() {
-    const counts: Array<{ tab: Tab; label: string; n: number }> = [
-      { tab: "services", label: "Services", n: content.services.length },
-      { tab: "work", label: "Projects", n: content.works.length },
-      { tab: "blogs", label: "Blog posts", n: content.blogs.length },
-      { tab: "testimonials", label: "Customer reviews", n: content.testimonials.length },
-      { tab: "careers", label: "Careers", n: content.careers.length },
+    const counts: Array<{
+      tab: Tab;
+      label: string;
+      singular: string;
+      n: number;
+      emptyTitle: string;
+      emptyHint: string;
+      add: () => void;
+    }> = [
+      {
+        tab: "services",
+        label: "Services",
+        singular: "Service",
+        n: content.services.length,
+        emptyTitle: "No services yet",
+        emptyHint: "Add a service",
+        add: addService,
+      },
+      {
+        tab: "work",
+        label: "Projects",
+        singular: "Project",
+        n: content.works.length,
+        emptyTitle: "No projects yet",
+        emptyHint: "Add a project",
+        add: addWork,
+      },
+      {
+        tab: "blogs",
+        label: "Blog posts",
+        singular: "Blog post",
+        n: content.blogs.length,
+        emptyTitle: "No posts yet",
+        emptyHint: "Write the first post",
+        add: () => startRecord("blog", draftBlog, blankBlog(), setDraftBlog, "post"),
+      },
+      {
+        tab: "testimonials",
+        label: "Customer reviews",
+        singular: "Customer review",
+        n: content.testimonials.length,
+        emptyTitle: "No reviews yet",
+        emptyHint: "Add the first review",
+        add: () =>
+          startRecord("testimonial", draftTestimonial, blankTestimonial(), setDraftTestimonial, "review"),
+      },
+      {
+        tab: "careers",
+        label: "Careers",
+        singular: "Career opening",
+        n: content.careers.length,
+        emptyTitle: "No open roles",
+        emptyHint: "Add a job",
+        add: () => startRecord("career", draftCareer, blankCareer(), setDraftCareer, "job posting"),
+      },
     ];
     const actions: Array<{ label: string; hint: string; run: () => void }> = [
       { label: "Edit homepage", hint: "Headline, intro and process steps", run: () => goTab("intro") },
       { label: "Update services", hint: "What you offer, in both languages", run: () => goTab("services") },
       {
         label: "Write a blog post",
-        hint: "News and stories for the blog",
+        hint: "Publish a new article, or update an old one",
         run: () => {
           if (goTab("blogs")) {
             startRecord("blog", draftBlog, blankBlog(), setDraftBlog, "post");
@@ -2770,17 +2819,10 @@ export default function AdminPanel() {
         <div className="admin-card">
           <div className="admin-card-head">
             <h2>Welcome back</h2>
-            {backend === "mysql" ? (
-              <span className="admin-backend admin-backend-mysql">● Connected to MySQL</span>
-            ) : (
-              <span className="admin-backend admin-backend-json">● Database not configured</span>
-            )}
           </div>
           <p className="admin-hint" style={{ marginBottom: 18 }}>
-            This is your website&apos;s control room. Pick something below, or
-            use the menu on the left. Everything you change is saved with the
-            same <strong>Save changes</strong> button. Nothing goes live until
-            you press it.
+            What would you like to update today? Nothing goes live until you
+            press <strong>Save changes</strong>.
           </p>
           <div className="admin-dash-actions">
             {actions.map((a) => (
@@ -2796,18 +2838,35 @@ export default function AdminPanel() {
             ))}
           </div>
         </div>
-        <div className="admin-dash-counts">
-          {counts.map((c) => (
-            <button
-              key={c.tab}
-              type="button"
-              className="admin-count-card"
-              onClick={() => goTab(c.tab)}
-            >
-              <strong>{c.n}</strong>
-              <span>{c.label}</span>
-            </button>
-          ))}
+        <div>
+          <h3 className="admin-dash-overview-title">Website overview</h3>
+          <div className="admin-dash-counts">
+            {counts.map((c) =>
+              c.n === 0 ? (
+                <button
+                  key={c.tab}
+                  type="button"
+                  className="admin-count-card admin-count-card-empty"
+                  onClick={() => {
+                    if (goTab(c.tab)) c.add();
+                  }}
+                >
+                  <strong>{c.emptyTitle}</strong>
+                  <span>{c.emptyHint} →</span>
+                </button>
+              ) : (
+                <button
+                  key={c.tab}
+                  type="button"
+                  className="admin-count-card"
+                  onClick={() => goTab(c.tab)}
+                >
+                  <strong>{c.n}</strong>
+                  <span>{c.n === 1 ? c.singular : c.label}</span>
+                </button>
+              )
+            )}
+          </div>
         </div>
       </div>
     );
@@ -6408,11 +6467,11 @@ export default function AdminPanel() {
         <div className="admin-header-right">
           {backend === "mysql" ? (
             <span className="admin-backend admin-backend-mysql">
-              ● MySQL
+              ● Website data connected
             </span>
           ) : (
             <span className="admin-backend admin-backend-json" title="No DATABASE_* env vars set — the database is not configured">
-              ● DB not configured
+              ● Website data not connected
             </span>
           )}
           <Link className="admin-btn" href="/">

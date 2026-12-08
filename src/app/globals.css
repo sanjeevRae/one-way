@@ -4082,9 +4082,13 @@ footer h3 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
+  align-items: stretch;
 }
 
 .admin-action-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   text-align: left;
   padding: 16px;
   border: 1px solid #12544f;
@@ -4092,6 +4096,15 @@ footer h3 {
   background: #12544f;
   color: #ffffff;
   cursor: pointer;
+}
+
+.admin-dash-overview-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a8781;
+  margin: 0 0 8px;
 }
 
 .admin-action-card strong {
@@ -4111,19 +4124,19 @@ footer h3 {
 }
 
 .admin-count-card {
-  padding: 16px;
-  border: 1px solid #d8dedb;
+  padding: 14px 16px;
+  border: 1px solid #e2e8e5;
   border-radius: 12px;
-  background: #ffffff;
+  background: #fbfcfb;
   text-align: left;
   cursor: pointer;
 }
 
 .admin-count-card strong {
   display: block;
-  font-size: 26px;
-  font-weight: 750;
-  color: #12544f;
+  font-size: 22px;
+  font-weight: 700;
+  color: #33524b;
   line-height: 1.1;
 }
 
@@ -4134,6 +4147,18 @@ footer h3 {
 
 .admin-count-card:hover {
   border-color: #12544f;
+}
+
+.admin-count-card-empty strong {
+  font-size: 15px;
+  font-weight: 650;
+  color: #43554e;
+  margin-bottom: 4px;
+}
+
+.admin-count-card-empty span {
+  color: #12544f;
+  font-weight: 600;
 }
 
 /* ---------------- Markdown editor (admin) ---------------- */
