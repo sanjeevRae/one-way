@@ -115,16 +115,30 @@ function getPool(): any | null {
 /* Row converters                                                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Blog dates: mysql2 returns DATE columns as JS Date objects (the pool
+ * does not set dateStrings), while the JSON store keeps "YYYY-MM-DD"
+ * strings. Format Date values to that same string shape — previously a
+ * Date fell through to "" and blog dates never rendered from MySQL.
+ * Local date parts are used (not toISOString) so the calendar day the
+ * pool parsed is the day that comes back out, in any server timezone.
+ */
+function blogDateString(value: unknown): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+  }
+  if (typeof value === "string") return value.slice(0, 10);
+  return "";
+}
+
 function rowToBlog(row: any): BlogPost {
   return {
     id: row.id != null ? String(row.id) : "",
     slug: row.slug ?? "",
     title: row.title ?? "",
     excerpt: row.excerpt ?? "",
-    date:
-      typeof row.date === "string"
-        ? row.date.slice(0, 10)
-        : "",
+    date: blogDateString(row.date),
     image: row.image ?? undefined,
     content: row.content ?? "",
     lang: row.lang === "pt" ? "pt" : "en",
@@ -312,7 +326,15 @@ async function loadContentStoreUncached(): Promise<{
        empty structures, never a failed load. */
     const uiStringRows = await queryOrEmpty(
       pool,
-      "SELECT string_key, locale, value FROM ui_strings"
+      "SELECT string_key, locale, value, section_group FROM ui_strings"
+    );
+    /* The img_* media slots include dynamic per-service / per-case keys
+       (img_service_<slug>, img_case_<slug>, …) that the fixed settings
+       list above cannot name, so they are merged in with their own
+       query. Guarded like the other Phase 1 reads. */
+    const imgSettingRows = await queryOrEmpty(
+      pool,
+      "SELECT `key`, `value` FROM site_settings WHERE `key` LIKE 'img\\_%'"
     );
     const serviceTranslationRows = await queryOrEmpty(
       pool,
@@ -352,14 +374,21 @@ async function loadContentStoreUncached(): Promise<{
     for (const row of settingRows as any[]) {
       settingMap.set(row.key, row.value ?? "");
     }
+    for (const row of imgSettingRows as any[]) {
+      const key = String(row.key ?? "");
+      if (key) settingMap.set(key, row.value ?? "");
+    }
 
     /* Assemble the Phase 1 structures into their store shapes. */
     const ui: Record<string, Record<string, string>> = { pt: {}, en: {} };
+    const uiGroups: Record<string, string> = {};
     for (const row of uiStringRows) {
       const locale = String(row.locale ?? "");
       const key = String(row.string_key ?? "");
       if (!locale || !key) continue;
       (ui[locale] ??= {})[key] = String(row.value ?? "");
+      const group = String(row.section_group ?? "");
+      if (group && !uiGroups[key]) uiGroups[key] = group;
     }
 
     const serviceTranslationsById = new Map<
@@ -448,6 +477,12 @@ async function loadContentStoreUncached(): Promise<{
     const siteSettings: Record<string, string> = {};
     for (const key of EXTRA_SETTING_KEYS) {
       siteSettings[key] = settingMap.get(key) ?? "";
+    }
+    // Every img_* slot present in the table rides along (the dynamic
+    // per-service / per-case slots included), so the admin settings
+    // editor sees and can round-trip them all.
+    for (const [key, value] of settingMap) {
+      if (key.startsWith("img_")) siteSettings[key] = value;
     }
 
     const heroLogo = settingMap.get("hero_logo") ?? "";
@@ -722,6 +757,7 @@ async function loadContentStoreUncached(): Promise<{
         },
 
       ui,
+      uiGroups,
       pageSeo,
       pricingFeatureTexts,
       siteSettings,
@@ -1117,6 +1153,24 @@ export async function saveContentStore(
       ["visible_tiktok", content.socialVisibility.tiktok ? "1" : "0"],
     ];
 
+    /* Phase 4: the extra site_settings keys (the img_* media slots, the
+       chat widget configuration and the brand/site identity values) ride
+       in the same upsert, taken from the payload's siteSettings map —
+       the fixed EXTRA_SETTING_KEYS always, plus every img_* slot the
+       payload carries (the dynamic per-service / per-case slots
+       included). Skipped entirely when the payload has no siteSettings
+       object (an older client), so a save can never blank them out. */
+    if (content.siteSettings && typeof content.siteSettings === "object") {
+      for (const key of EXTRA_SETTING_KEYS) {
+        settings.push([key, String(content.siteSettings[key] ?? "")]);
+      }
+      for (const [key, value] of Object.entries(content.siteSettings)) {
+        if (key.startsWith("img_")) {
+          settings.push([key, String(value ?? "")]);
+        }
+      }
+    }
+
     for (const [key, value] of settings) {
       await conn.query(
         `
@@ -1496,6 +1550,126 @@ export async function saveContentStore(
       } catch (error) {
         console.warn(
           "[db] pricing translation tables unavailable, skipping translation save:",
+          error
+        );
+      }
+    }
+
+    /* -------------------------------------------------------------- */
+    /* UI strings, page SEO, pricing feature texts (Phase 4)          */
+    /*                                                                */
+    /* These Phase 1 tables are edited from the admin panel and the   */
+    /* save must write them back — full replace from the payload,     */
+    /* like the other CMS tables. Each write is guarded on its own:   */
+    /* a pre-migration database (tables missing) skips with a         */
+    /* warning, and an empty payload structure skips too, so a save   */
+    /* from a client that never loaded these structures can never     */
+    /* wipe them.                                                     */
+    /* -------------------------------------------------------------- */
+
+    const uiLocales = Object.entries(content.ui ?? {}).filter(
+      ([, dict]) => dict && Object.keys(dict).length > 0
+    );
+    if (uiLocales.length > 0) {
+      try {
+        await conn.query("DELETE FROM ui_strings");
+        for (const [locale, dict] of uiLocales) {
+          for (const [key, value] of Object.entries(dict)) {
+            await conn.query(
+              "INSERT INTO ui_strings (string_key, locale, value, section_group) VALUES (?, ?, ?, ?)",
+              [
+                key,
+                locale,
+                String(value ?? ""),
+                String(content.uiGroups?.[key] ?? ""),
+              ]
+            );
+          }
+        }
+      } catch (error) {
+        console.warn(
+          "[db] ui_strings unavailable, skipping UI text save:",
+          error
+        );
+      }
+    }
+
+    const pageSeoEntries = Object.entries(content.pageSeo ?? {}).filter(
+      ([, byLocale]) => byLocale && (byLocale.pt || byLocale.en)
+    );
+    if (pageSeoEntries.length > 0) {
+      try {
+        await conn.query("DELETE FROM page_seo");
+        for (const [routeKey, byLocale] of pageSeoEntries) {
+          for (const locale of ["pt", "en"] as const) {
+            const entry = byLocale[locale];
+            if (!entry) continue;
+            await conn.query(
+              "INSERT INTO page_seo (route_key, locale, title, description, og_image) VALUES (?, ?, ?, ?, ?)",
+              [
+                routeKey,
+                locale,
+                String(entry.title ?? ""),
+                String(entry.description ?? ""),
+                entry.ogImage ? String(entry.ogImage) : null,
+              ]
+            );
+          }
+        }
+      } catch (error) {
+        console.warn(
+          "[db] page_seo unavailable, skipping page SEO save:",
+          error
+        );
+      }
+    }
+
+    const featureTextLocales = Object.entries(
+      content.pricingFeatureTexts ?? {}
+    ).filter(
+      ([, groups]) =>
+        groups &&
+        (Object.keys(groups.label ?? {}).length > 0 ||
+          Object.keys(groups.value ?? {}).length > 0)
+    );
+    if (featureTextLocales.length > 0) {
+      try {
+        /* source_text (the canonical stored English text) is not part of
+           the store shape — capture it before the replace and write it
+           back, so the round-trip does not lose it. */
+        const storedSourceText = new Map<string, string>();
+        const [ftRows] = await conn.query(
+          "SELECT kind, source_key, locale, source_text FROM pricing_feature_texts"
+        );
+        for (const row of ftRows as any[]) {
+          storedSourceText.set(
+            `${String(row.kind)}|${String(row.source_key)}|${String(row.locale)}`,
+            String(row.source_text ?? "")
+          );
+        }
+        await conn.query("DELETE FROM pricing_feature_texts");
+        for (const [locale, groups] of featureTextLocales) {
+          for (const kind of ["label", "value"] as const) {
+            for (const [sourceKey, text] of Object.entries(
+              groups[kind] ?? {}
+            )) {
+              await conn.query(
+                "INSERT INTO pricing_feature_texts (kind, source_key, locale, source_text, translated_text) VALUES (?, ?, ?, ?, ?)",
+                [
+                  kind,
+                  sourceKey,
+                  locale,
+                  storedSourceText.get(`${kind}|${sourceKey}|${locale}`) ??
+                    sourceKey,
+                  String(text ?? ""),
+                ]
+              );
+            }
+          }
+        }
+      } catch (error) {
+        console.warn(
+          "[db] pricing_feature_texts unavailable, skipping feature text save:",
           error
         );
       }

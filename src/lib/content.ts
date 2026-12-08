@@ -192,6 +192,13 @@ export interface SiteContent {
    * components still read the code dictionary in src/lib/i18n.ts for now.
    */
   ui: Record<string, Record<string, string>>;
+  /**
+   * The section_group of each ui_strings key (uiGroups[key]), used by the
+   * admin UI Text editor to group keys (nav, footer, home, …). Keys with
+   * no stored group are absent here and the editor falls back to the
+   * key's prefix.
+   */
+  uiGroups: Record<string, string>;
   /** Per-route SEO from the page_seo table: pageSeo[routeKey][locale]. */
   pageSeo: Record<string, { pt?: PageSeoEntry; en?: PageSeoEntry }>;
   /**
@@ -267,6 +274,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   sectionVisibility: { ...DEFAULT_SECTION_VISIBILITY },
   socialVisibility: { ...DEFAULT_SOCIAL_VISIBILITY },
   ui: {},
+  uiGroups: {},
   pageSeo: {},
   pricingFeatureTexts: {},
   siteSettings: {},
@@ -633,6 +641,7 @@ export async function readContent(): Promise<SiteContent> {
       sectionVisibility: normalizeSectionVisibility(parsed.sectionVisibility),
       socialVisibility: normalizeSocialVisibility(parsed.socialVisibility),
       ui: normalizeUiStrings(parsed.ui),
+      uiGroups: normalizeStringMap(parsed.uiGroups),
       pageSeo: normalizePageSeo(parsed.pageSeo),
       pricingFeatureTexts: normalizePricingFeatureTexts(parsed.pricingFeatureTexts),
       siteSettings: normalizeStringMap(parsed.siteSettings),
@@ -681,6 +690,7 @@ export async function readContent(): Promise<SiteContent> {
       sectionVisibility: { ...DEFAULT_SECTION_VISIBILITY },
       socialVisibility: { ...DEFAULT_SOCIAL_VISIBILITY },
       ui: {},
+      uiGroups: {},
       pageSeo: {},
       pricingFeatureTexts: {},
       siteSettings: {},

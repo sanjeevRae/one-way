@@ -11,11 +11,18 @@ import type {
   Career,
   ClientItem,
   Faq,
+  PageSeoEntry,
   SiteContent,
   Testimonial,
 } from "@/lib/content";
 import type { IntroStat } from "@/lib/intro";
-import type { ProcessStep, ServiceExtra, ServiceItem, WorkItem } from "@/lib/sections";
+import type {
+  ProcessStep,
+  ServiceExtra,
+  ServiceItem,
+  ServiceTranslation,
+  WorkItem,
+} from "@/lib/sections";
 import { SERVICE_ICONS } from "@/lib/sections";
 import type { PricingPackage } from "@/lib/pricing";
 import {
@@ -30,7 +37,7 @@ import {
   type SocialVisibility,
 } from "@/lib/site";
 
-type Tab = "blogs" | "privacy" | "terms" | "careers" | "testimonials" | "faqs" | "branding" | "intro" | "services" | "work" | "clients" | "about" | "pricing";
+type Tab = "blogs" | "privacy" | "terms" | "careers" | "testimonials" | "faqs" | "branding" | "intro" | "services" | "work" | "clients" | "about" | "pricing" | "uitext" | "seo";
 type Status = { kind: "success" | "error"; message: string } | null;
 
 // Local copy of the empty About block (content.ts itself is server-only).
@@ -91,6 +98,7 @@ const EMPTY_CONTENT: SiteContent = {
   sectionVisibility: { ...DEFAULT_SECTION_VISIBILITY },
   socialVisibility: { ...DEFAULT_SOCIAL_VISIBILITY },
   ui: {},
+  uiGroups: {},
   pageSeo: {},
   pricingFeatureTexts: {},
   siteSettings: {},
@@ -110,6 +118,8 @@ const TABS: Array<{ key: Tab; label: string }> = [
   { key: "clients", label: "Clients" },
   { key: "about", label: "About" },
   { key: "pricing", label: "Pricing" },
+  { key: "uitext", label: "UI Text" },
+  { key: "seo", label: "Page SEO" },
   { key: "branding", label: "Branding" },
 ];
 
@@ -130,7 +140,80 @@ const blankBlog = (): BlogPost => ({
   excerpt: "",
   date: new Date().toISOString().slice(0, 10),
   content: "",
+  lang: "en",
 });
+
+/** An empty per-locale service copy (the English fieldset starts here). */
+const blankServiceTranslation = (): ServiceTranslation => ({
+  slug: "",
+  label: "",
+  pageTitle: "",
+  summary: "",
+  includesTitle: "",
+  includes: [],
+  processSteps: [],
+  audienceTitle: "",
+  audience: [],
+  audienceNote: "",
+  audienceImage: "",
+  extras: [],
+  workStyle: [],
+  workImage: "",
+  fitLine: "",
+});
+
+/** Coerces a raw translations record (from the store) into clean drafts. */
+function mapServiceTranslations(
+  raw: unknown
+): Record<string, ServiceTranslation> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: Record<string, ServiceTranslation> = {};
+  for (const [locale, tr] of Object.entries(raw as Record<string, any>)) {
+    if (!tr || typeof tr !== "object") continue;
+    out[locale] = {
+      slug: String(tr.slug ?? ""),
+      label: String(tr.label ?? ""),
+      pageTitle: String(tr.pageTitle ?? ""),
+      summary: String(tr.summary ?? ""),
+      includesTitle: String(tr.includesTitle ?? ""),
+      includes: Array.isArray(tr.includes) ? tr.includes.map(String) : [],
+      processSteps: Array.isArray(tr.processSteps)
+        ? tr.processSteps.map((st: any) => ({
+            title: String(st?.title ?? ""),
+            text: String(st?.text ?? ""),
+          }))
+        : [],
+      audienceTitle: String(tr.audienceTitle ?? ""),
+      audience: Array.isArray(tr.audience) ? tr.audience.map(String) : [],
+      audienceNote: String(tr.audienceNote ?? ""),
+      audienceImage: String(tr.audienceImage ?? ""),
+      extras: Array.isArray(tr.extras)
+        ? tr.extras.map((x: any) => ({
+            heading: String(x?.heading ?? ""),
+            intro: String(x?.intro ?? ""),
+            items: Array.isArray(x?.items)
+              ? x.items.map((it: any) => ({
+                  title: String(it?.title ?? ""),
+                  text: String(it?.text ?? ""),
+                }))
+              : [],
+            note: String(x?.note ?? ""),
+            image: String(x?.image ?? ""),
+            visual: String(x?.visual ?? ""),
+          }))
+        : [],
+      workStyle: Array.isArray(tr.workStyle)
+        ? tr.workStyle.map((st: any) => ({
+            title: String(st?.title ?? ""),
+            text: String(st?.text ?? ""),
+          }))
+        : [],
+      workImage: String(tr.workImage ?? ""),
+      fitLine: String(tr.fitLine ?? ""),
+    };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 const blankCareer = (): Career => ({
   id: "",
@@ -239,6 +322,19 @@ export default function AdminPanel() {
   const [uploading, setUploading] = useState(false);
   const [privacyDraft, setPrivacyDraft] = useState({ title: "", content: "" });
   const [termsDraft, setTermsDraft] = useState({ title: "", content: "" });
+  /* CMS conversion Phase 4: drafts for the database structures the older
+     tabs never edited — UI strings, page SEO, the extra site settings
+     (media slots / chat widget / identity) and pricing feature texts. */
+  const [uiDraft, setUiDraft] = useState<SiteContent["ui"]>({});
+  const [uiGroupsDraft, setUiGroupsDraft] = useState<Record<string, string>>({});
+  const [uiSearch, setUiSearch] = useState("");
+  const [pageSeoDraft, setPageSeoDraft] = useState<SiteContent["pageSeo"]>({});
+  const [siteSettingsDraft, setSiteSettingsDraft] = useState<Record<string, string>>({});
+  const [pricingFeatureTextsDraft, setPricingFeatureTextsDraft] =
+    useState<SiteContent["pricingFeatureTexts"]>({});
+  const [featureTextNew, setFeatureTextNew] = useState<
+    Record<string, { key: string; text: string }>
+  >({});
 
   useEffect(() => {
     let active = true;
@@ -368,6 +464,7 @@ export default function AdminPanel() {
                   : [],
                 workImage: String(s.workImage ?? ""),
                 fitLine: String(s.fitLine ?? ""),
+                translations: mapServiceTranslations(s.translations),
               }))
             : []
         );
@@ -385,6 +482,18 @@ export default function AdminPanel() {
                 caseProblem: String(w.caseProblem ?? ""),
                 caseSolution: String(w.caseSolution ?? ""),
                 caseResults: String(w.caseResults ?? ""),
+                caseClient: Array.isArray(w.caseClient) ? w.caseClient.map(String) : [],
+                caseStats: Array.isArray(w.caseStats)
+                  ? w.caseStats.map((st) => ({
+                      value: String(st?.value ?? ""),
+                      label: String(st?.label ?? ""),
+                    }))
+                  : [],
+                caseStatsCaption: String(w.caseStatsCaption ?? ""),
+                caseBreakImage: String(w.caseBreakImage ?? ""),
+                caseDeliverables: Array.isArray(w.caseDeliverables)
+                  ? w.caseDeliverables.map(String)
+                  : [],
                 gallery: Array.isArray(w.gallery) ? w.gallery.map(String) : [],
                 serviceSlugs: Array.isArray(w.serviceSlugs) ? w.serviceSlugs.map(String) : [],
               }))
@@ -403,6 +512,8 @@ export default function AdminPanel() {
             ? clean.homeProcess.map((s) => ({
                 title: String(s?.title ?? ""),
                 text: String(s?.text ?? ""),
+                image: String(s?.image ?? ""),
+                tint: String(s?.tint ?? ""),
               }))
             : []
         );
@@ -445,10 +556,28 @@ export default function AdminPanel() {
             ? clean.pricingPackages.map((p, i) => ({
                 id: typeof p.id === "string" ? p.id : `pkg${i + 1}`,
                 name: String(p.name ?? ""),
+                translations:
+                  p.translations && typeof p.translations === "object"
+                    ? Object.fromEntries(
+                        Object.entries(p.translations).map(([loc, tr]) => [
+                          loc,
+                          { name: String((tr as { name?: unknown })?.name ?? "") },
+                        ])
+                      )
+                    : undefined,
                 plans: Array.isArray(p.plans)
                   ? p.plans.map((pl) => ({
                       name: String(pl.name ?? ""),
                       price: String(pl.price ?? ""),
+                      translations:
+                        pl.translations && typeof pl.translations === "object"
+                          ? Object.fromEntries(
+                              Object.entries(pl.translations).map(([loc, tr]) => [
+                                loc,
+                                { name: String((tr as { name?: unknown })?.name ?? "") },
+                              ])
+                            )
+                          : undefined,
                       features: Array.isArray(pl.features)
                         ? pl.features.map((f: { label: string; value: string }) => ({
                             label: String(f.label ?? ""),
@@ -459,6 +588,25 @@ export default function AdminPanel() {
                   : [],
               }))
             : []
+        );
+        setUiDraft(
+          clean.ui && typeof clean.ui === "object" ? clean.ui : {}
+        );
+        setUiGroupsDraft(
+          clean.uiGroups && typeof clean.uiGroups === "object" ? clean.uiGroups : {}
+        );
+        setPageSeoDraft(
+          clean.pageSeo && typeof clean.pageSeo === "object" ? clean.pageSeo : {}
+        );
+        setSiteSettingsDraft(
+          clean.siteSettings && typeof clean.siteSettings === "object"
+            ? clean.siteSettings
+            : {}
+        );
+        setPricingFeatureTextsDraft(
+          clean.pricingFeatureTexts && typeof clean.pricingFeatureTexts === "object"
+            ? clean.pricingFeatureTexts
+            : {}
         );
         setPrivacyDraft({
           title: d.privacyPolicy.title,
@@ -812,7 +960,93 @@ export default function AdminPanel() {
       socialTiktok: socialTiktokDraft.trim(),
       sectionVisibility: sectionVisibilityDraft,
       socialVisibility: socialVisibilityDraft,
+      // The extra site_settings (media slots, chat widget, identity).
+      siteSettings: Object.fromEntries(
+        Object.entries(siteSettingsDraft).map(([key, value]) => [
+          key,
+          value.trim(),
+        ])
+      ),
     });
+  }
+
+  /* -------- Site settings (Branding tab, Phase 4) -------- */
+
+  function updateSiteSetting(key: string, value: string) {
+    setSiteSettingsDraft((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function handleSiteImageUpload(key: string, file: File) {
+    setUploading(true);
+    setStatus(null);
+    try {
+      const url = await uploadImage(file);
+      updateSiteSetting(key, url);
+    } catch (error) {
+      setStatus({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Upload failed.",
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  /* ---------------- UI Text (ui_strings) ---------------- */
+
+  function updateUiString(locale: string, key: string, value: string) {
+    setUiDraft((prev) => ({
+      ...prev,
+      [locale]: { ...(prev[locale] ?? {}), [key]: value },
+    }));
+  }
+
+  function saveUiText() {
+    persist({ ...content, ui: uiDraft, uiGroups: uiGroupsDraft });
+  }
+
+  /* ---------------- Page SEO (page_seo) ---------------- */
+
+  function updatePageSeo(
+    routeKey: string,
+    locale: "pt" | "en",
+    patch: Partial<PageSeoEntry>
+  ) {
+    setPageSeoDraft((prev) => {
+      const current: PageSeoEntry = prev[routeKey]?.[locale] ?? {
+        title: "",
+        description: "",
+        ogImage: "",
+      };
+      return {
+        ...prev,
+        [routeKey]: { ...(prev[routeKey] ?? {}), [locale]: { ...current, ...patch } },
+      };
+    });
+  }
+
+  async function handlePageSeoImageUpload(
+    routeKey: string,
+    locale: "pt" | "en",
+    file: File
+  ) {
+    setUploading(true);
+    setStatus(null);
+    try {
+      const url = await uploadImage(file);
+      updatePageSeo(routeKey, locale, { ogImage: url });
+    } catch (error) {
+      setStatus({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Upload failed.",
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function savePageSeo() {
+    persist({ ...content, pageSeo: pageSeoDraft });
   }
 
   function saveIntro() {
@@ -833,6 +1067,10 @@ export default function AdminPanel() {
       homeProcess: homeProcessDraft.map((s) => ({
         title: s.title.trim(),
         text: s.text.trim(),
+        // Per-step photo + tint (Phase 1 columns) ride along — dropping
+        // them here would wipe them from the database on every save.
+        image: (s.image ?? "").trim(),
+        tint: (s.tint ?? "").trim(),
       })),
       introKicker: introKickerDraft.trim(),
       introHeading: introHeadingDraft.trim(),
@@ -877,6 +1115,46 @@ export default function AdminPanel() {
 
   /* ---------------- Services ---------------- */
 
+  /** Trims one service translation the same way saveServices trims the
+   *  Portuguese base fields, so what is stored matches what was typed. */
+  function cleanServiceTranslation(
+    tr: ServiceTranslation
+  ): ServiceTranslation {
+    return {
+      slug: tr.slug.trim(),
+      label: tr.label.trim(),
+      pageTitle: tr.pageTitle.trim(),
+      summary: tr.summary.trim(),
+      includesTitle: tr.includesTitle.trim(),
+      includes: tr.includes.map((v) => v.trim()).filter(Boolean),
+      processSteps: tr.processSteps.map((st) => ({
+        title: st.title.trim(),
+        text: st.text.trim(),
+      })),
+      audienceTitle: tr.audienceTitle.trim(),
+      audience: tr.audience.map((v) => v.trim()).filter(Boolean),
+      audienceNote: tr.audienceNote.trim(),
+      audienceImage: tr.audienceImage.trim(),
+      extras: tr.extras.map((x) => ({
+        heading: x.heading.trim(),
+        intro: x.intro.trim(),
+        items: x.items.map((it) => ({
+          title: it.title.trim(),
+          text: it.text.trim(),
+        })),
+        note: x.note.trim(),
+        image: x.image.trim(),
+        visual: x.visual.trim(),
+      })),
+      workStyle: tr.workStyle.map((st) => ({
+        title: st.title.trim(),
+        text: st.text.trim(),
+      })),
+      workImage: tr.workImage.trim(),
+      fitLine: tr.fitLine.trim(),
+    };
+  }
+
   function saveServices() {
     persist({
       ...content,
@@ -914,6 +1192,17 @@ export default function AdminPanel() {
         })),
         workImage: (s.workImage ?? "").trim(),
         fitLine: (s.fitLine ?? "").trim(),
+        // Per-locale copies (service_translations) — carried through and
+        // cleaned; an empty record {} means "no translations", which the
+        // save path reads as an explicit removal.
+        translations: s.translations
+          ? Object.fromEntries(
+              Object.entries(s.translations).map(([locale, tr]) => [
+                locale,
+                cleanServiceTranslation(tr),
+              ])
+            )
+          : undefined,
       })),
     });
   }
@@ -1115,6 +1404,310 @@ export default function AdminPanel() {
     setServicesDraft((prev) => prev.filter((s) => s.id !== id));
   }
 
+  /* -------- Service translations (the English fieldset) -------- */
+
+  /** Applies a patch to one service's translation for a locale,
+   *  creating a blank translation first when none exists yet. */
+  function updateServiceTranslation(
+    id: string,
+    locale: string,
+    patch: Partial<ServiceTranslation>
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: { ...current, ...patch },
+          },
+        };
+      })
+    );
+  }
+
+  function removeServiceTranslation(id: string, locale: string) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id || !s.translations) return s;
+        const next = { ...s.translations };
+        delete next[locale];
+        // An empty record is kept on purpose: the save path reads it as
+        // "no translations" (an explicit removal), while a missing field
+        // would preserve the stored rows.
+        return { ...s, translations: next };
+      })
+    );
+  }
+
+  /** Copies the Portuguese base fields into the locale's translation as
+   *  a starting point (the admin then translates them in place). */
+  function copyServiceTranslationFromBase(id: string, locale: string) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              slug: s.slug ?? "",
+              label: s.label ?? "",
+              pageTitle: s.pageTitle ?? "",
+              summary: s.summary ?? "",
+              includesTitle: s.includesTitle ?? "",
+              includes: [...(s.includes ?? [])],
+              processSteps: (s.processSteps ?? []).map((st) => ({ ...st })),
+              audienceTitle: s.audienceTitle ?? "",
+              audience: [...(s.audience ?? [])],
+              audienceNote: s.audienceNote ?? "",
+              audienceImage: s.audienceImage ?? "",
+              extras: (s.extras ?? []).map((x) => ({
+                ...x,
+                items: x.items.map((it) => ({ ...it })),
+              })),
+              workStyle: (s.workStyle ?? []).map((st) => ({ ...st })),
+              workImage: s.workImage ?? "",
+              fitLine: s.fitLine ?? "",
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function updateServiceTranslationStep(
+    id: string,
+    locale: string,
+    field: "processSteps" | "workStyle",
+    index: number,
+    patch: Partial<ProcessStep>
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              [field]: current[field].map((st, i) =>
+                i === index ? { ...st, ...patch } : st
+              ),
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function addServiceTranslationStep(
+    id: string,
+    locale: string,
+    field: "processSteps" | "workStyle"
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              [field]: [...current[field], { title: "", text: "" }],
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function removeServiceTranslationStep(
+    id: string,
+    locale: string,
+    field: "processSteps" | "workStyle",
+    index: number
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              [field]: current[field].filter((_, i) => i !== index),
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function updateServiceTranslationExtra(
+    id: string,
+    locale: string,
+    index: number,
+    patch: Partial<ServiceExtra>
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              extras: current.extras.map((x, i) =>
+                i === index ? { ...x, ...patch } : x
+              ),
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function addServiceTranslationExtra(id: string, locale: string) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              extras: [
+                ...current.extras,
+                { heading: "", intro: "", items: [], note: "", image: "", visual: "" },
+              ],
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function removeServiceTranslationExtra(id: string, locale: string, index: number) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              extras: current.extras.filter((_, i) => i !== index),
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function updateServiceTranslationExtraItem(
+    id: string,
+    locale: string,
+    extraIndex: number,
+    itemIndex: number,
+    patch: Partial<ProcessStep>
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              extras: current.extras.map((x, xi) =>
+                xi === extraIndex
+                  ? {
+                      ...x,
+                      items: x.items.map((it, ii) =>
+                        ii === itemIndex ? { ...it, ...patch } : it
+                      ),
+                    }
+                  : x
+              ),
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function addServiceTranslationExtraItem(
+    id: string,
+    locale: string,
+    extraIndex: number
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              extras: current.extras.map((x, xi) =>
+                xi === extraIndex
+                  ? { ...x, items: [...x.items, { title: "", text: "" }] }
+                  : x
+              ),
+            },
+          },
+        };
+      })
+    );
+  }
+
+  function removeServiceTranslationExtraItem(
+    id: string,
+    locale: string,
+    extraIndex: number,
+    itemIndex: number
+  ) {
+    setServicesDraft((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        return {
+          ...s,
+          translations: {
+            ...(s.translations ?? {}),
+            [locale]: {
+              ...current,
+              extras: current.extras.map((x, xi) =>
+                xi === extraIndex
+                  ? { ...x, items: x.items.filter((_, ii) => ii !== itemIndex) }
+                  : x
+              ),
+            },
+          },
+        };
+      })
+    );
+  }
+
   /* ---------------- Work ---------------- */
 
   function saveWork() {
@@ -1132,6 +1725,17 @@ export default function AdminPanel() {
         caseProblem: (w.caseProblem ?? "").trim(),
         caseSolution: (w.caseSolution ?? "").trim(),
         caseResults: (w.caseResults ?? "").trim(),
+        // Extended case fields (Phase 1 columns) — carried through so a
+        // Work save writes them instead of wiping them.
+        caseClient: (w.caseClient ?? []).map((p) => p.trim()).filter(Boolean),
+        caseStats: (w.caseStats ?? [])
+          .map((st) => ({ value: st.value.trim(), label: st.label.trim() }))
+          .filter((st) => st.value || st.label),
+        caseStatsCaption: (w.caseStatsCaption ?? "").trim(),
+        caseBreakImage: (w.caseBreakImage ?? "").trim(),
+        caseDeliverables: (w.caseDeliverables ?? [])
+          .map((d) => d.trim())
+          .filter(Boolean),
         gallery: (w.gallery ?? []).map((g) => g.trim()).filter(Boolean),
         serviceSlugs: (w.serviceSlugs ?? []).map((t) => t.trim()).filter(Boolean),
       })),
@@ -1155,10 +1759,70 @@ export default function AdminPanel() {
         caseProblem: "",
         caseSolution: "",
         caseResults: "",
+        caseClient: [],
+        caseStats: [],
+        caseStatsCaption: "",
+        caseBreakImage: "",
+        caseDeliverables: [],
         gallery: [],
         serviceSlugs: [],
       },
     ]);
+  }
+
+  function updateWorkStat(
+    id: string,
+    index: number,
+    patch: Partial<{ value: string; label: string }>
+  ) {
+    setWorksDraft((prev) =>
+      prev.map((w) =>
+        w.id === id
+          ? {
+              ...w,
+              caseStats: (w.caseStats ?? []).map((st, i) =>
+                i === index ? { ...st, ...patch } : st
+              ),
+            }
+          : w
+      )
+    );
+  }
+
+  function addWorkStat(id: string) {
+    setWorksDraft((prev) =>
+      prev.map((w) =>
+        w.id === id
+          ? { ...w, caseStats: [...(w.caseStats ?? []), { value: "", label: "" }] }
+          : w
+      )
+    );
+  }
+
+  function removeWorkStat(id: string, index: number) {
+    setWorksDraft((prev) =>
+      prev.map((w) =>
+        w.id === id
+          ? { ...w, caseStats: (w.caseStats ?? []).filter((_, i) => i !== index) }
+          : w
+      )
+    );
+  }
+
+  async function handleWorkBreakImageUpload(id: string, file: File) {
+    setUploading(true);
+    setStatus(null);
+    try {
+      const url = await uploadImage(file);
+      updateWork(id, { caseBreakImage: url });
+    } catch (error) {
+      setStatus({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Upload failed.",
+      });
+    } finally {
+      setUploading(false);
+    }
   }
 
   function removeWork(id: string) {
@@ -1317,20 +1981,92 @@ export default function AdminPanel() {
       pricingPackages: pricingDraft.map((p) => ({
         id: p.id,
         name: p.name.trim(),
+        // Per-locale package names (pricing_package_translations).
+        translations: p.translations
+          ? Object.fromEntries(
+              Object.entries(p.translations).map(([locale, tr]) => [
+                locale,
+                { name: tr.name.trim() },
+              ])
+            )
+          : undefined,
         plans: p.plans.map((pl) => ({
           name: pl.name.trim(),
           price: pl.price.trim(),
+          // Per-locale plan names (pricing_plan_translations).
+          translations: pl.translations
+            ? Object.fromEntries(
+                Object.entries(pl.translations).map(([locale, tr]) => [
+                  locale,
+                  { name: tr.name.trim() },
+                ])
+              )
+            : undefined,
           features: pl.features.map((f) => ({
             label: f.label.trim(),
             value: f.value,
           })),
         })),
       })),
+      // The shared feature vocabulary (pricing_feature_texts).
+      pricingFeatureTexts: pricingFeatureTextsDraft,
       pricingHero: pricingHeroDraft.trim(),
       pricingNoteHeading: pricingNoteHeadingDraft.trim(),
       pricingNoteText: pricingNoteTextDraft.trim(),
       pricingNoteContact: pricingNoteContactDraft.trim(),
     });
+  }
+
+  /* -------- Pricing feature texts (shared vocabulary) -------- */
+
+  function updateFeatureText(
+    locale: string,
+    kind: "label" | "value",
+    sourceKey: string,
+    text: string
+  ) {
+    setPricingFeatureTextsDraft((prev) => ({
+      ...prev,
+      [locale]: {
+        label: { ...(prev[locale]?.label ?? {}) },
+        value: { ...(prev[locale]?.value ?? {}) },
+        [kind]: { ...(prev[locale]?.[kind] ?? {}), [sourceKey]: text },
+      },
+    }));
+  }
+
+  function removeFeatureText(
+    locale: string,
+    kind: "label" | "value",
+    sourceKey: string
+  ) {
+    setPricingFeatureTextsDraft((prev) => {
+      const dict = { ...(prev[locale]?.[kind] ?? {}) };
+      delete dict[sourceKey];
+      return {
+        ...prev,
+        [locale]: {
+          label: { ...(prev[locale]?.label ?? {}) },
+          value: { ...(prev[locale]?.value ?? {}) },
+          [kind]: dict,
+        },
+      };
+    });
+  }
+
+  function addFeatureText(locale: string, kind: "label" | "value") {
+    const slot = `${locale}:${kind}`;
+    const draft = featureTextNew[slot];
+    const key = (draft?.key ?? "").trim().toLowerCase();
+    if (!key) {
+      setStatus({
+        kind: "error",
+        message: "Type the stored (English) text first — it is the lookup key.",
+      });
+      return;
+    }
+    updateFeatureText(locale, kind, key, (draft?.text ?? "").trim());
+    setFeatureTextNew((prev) => ({ ...prev, [slot]: { key: "", text: "" } }));
   }
 
   async function handlePricingHeroUpload(file: File) {
@@ -1507,6 +2243,26 @@ export default function AdminPanel() {
                   onChange={(e) => setDraftBlog({ ...draftBlog, date: e.target.value })}
                 />
               </div>
+              <div className="admin-field">
+                <label>Language</label>
+                <select
+                  className="admin-input"
+                  value={draftBlog.lang === "pt" ? "pt" : "en"}
+                  onChange={(e) =>
+                    setDraftBlog({
+                      ...draftBlog,
+                      lang: e.target.value === "pt" ? "pt" : "en",
+                    })
+                  }
+                >
+                  <option value="en">English</option>
+                  <option value="pt">Português</option>
+                </select>
+                <p className="admin-hint">
+                  The language this post is written in — stored with the post
+                  and used wherever the site labels a post by language.
+                </p>
+              </div>
             </div>
             <div className="admin-field">
               <label>Excerpt</label>
@@ -1566,7 +2322,9 @@ export default function AdminPanel() {
               <div className="admin-item" key={blog.id}>
                 <div className="admin-item-title">
                   <strong>{blog.title}</strong>
-                  <span>/{blog.slug} · {blog.date}</span>
+                  <span>
+                    /{blog.slug} · {blog.date} · {blog.lang === "pt" ? "PT" : "EN"}
+                  </span>
                 </div>
                 <div className="admin-item-actions">
                   <button className="admin-btn" onClick={() => setDraftBlog({ ...blog })}>
@@ -2040,31 +2798,47 @@ export default function AdminPanel() {
               <p className="admin-hint">No steps yet — the process section stays hidden while empty.</p>
             )}
             {homeProcessDraft.map((step, i) => (
-              <div
-                key={i}
-                style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 8 }}
-              >
-                <input
-                  className="admin-input"
-                  style={{ width: 220, flex: "none" }}
-                  value={step.title}
-                  onChange={(e) => updateHomeProcessStep(i, { title: e.target.value })}
-                  placeholder={`Step ${i + 1} title`}
-                />
-                <textarea
-                  className="admin-input"
-                  rows={2}
-                  value={step.text}
-                  onChange={(e) => updateHomeProcessStep(i, { text: e.target.value })}
-                  placeholder="One line about this step"
-                />
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => removeHomeProcessStep(i)}
-                  aria-label={`Remove step ${step.title || i + 1}`}
+              <div key={i} style={{ marginBottom: 10 }}>
+                <div
+                  style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
                 >
-                  <Trash2 size={14} />
-                </button>
+                  <input
+                    className="admin-input"
+                    style={{ width: 220, flex: "none" }}
+                    value={step.title}
+                    onChange={(e) => updateHomeProcessStep(i, { title: e.target.value })}
+                    placeholder={`Step ${i + 1} title`}
+                  />
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={step.text}
+                    onChange={(e) => updateHomeProcessStep(i, { text: e.target.value })}
+                    placeholder="One line about this step"
+                  />
+                  <button
+                    className="admin-btn admin-btn-danger"
+                    onClick={() => removeHomeProcessStep(i)}
+                    aria-label={`Remove step ${step.title || i + 1}`}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                  <input
+                    className="admin-input"
+                    value={step.image ?? ""}
+                    onChange={(e) => updateHomeProcessStep(i, { image: e.target.value })}
+                    placeholder="Step photo path (optional, e.g. /images/site/process-1.jpg)"
+                  />
+                  <input
+                    className="admin-input"
+                    style={{ width: 180, flex: "none" }}
+                    value={step.tint ?? ""}
+                    onChange={(e) => updateHomeProcessStep(i, { tint: e.target.value })}
+                    placeholder="Card tint (optional)"
+                  />
+                </div>
               </div>
             ))}
             <button className="admin-btn" onClick={addHomeProcessStep}>
@@ -2081,6 +2855,389 @@ export default function AdminPanel() {
               <Save size={14} /> {saving ? "Saving…" : "Save intro"}
             </button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  /**
+   * The per-locale fieldset inside a service card (Phase 4): mirrors the
+   * Portuguese fields above it, bound to service.translations[locale] —
+   * the service_translations table. Only "en" is wired into the site
+   * today, so that is the locale rendered here.
+   */
+  function renderServiceTranslation(service: ServiceItem, locale: string) {
+    const tr = service.translations?.[locale];
+    const boxStyle: React.CSSProperties = {
+      border: "1px dashed #b9cdc9",
+      borderRadius: 10,
+      padding: 12,
+      marginTop: 12,
+      background: "#f7faf9",
+    };
+    if (!tr) {
+      return (
+        <div style={boxStyle}>
+          <label className="admin-hint" style={{ display: "block", marginBottom: 8 }}>
+            English version — this service has no English copy yet, so the
+            English site falls back to the code dictionary.
+          </label>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              className="admin-btn"
+              onClick={() => updateServiceTranslation(service.id, locale, {})}
+            >
+              <Plus size={14} /> Start blank
+            </button>
+            <button
+              className="admin-btn"
+              onClick={() => copyServiceTranslationFromBase(service.id, locale)}
+            >
+              Copy from Portuguese, then translate
+            </button>
+          </div>
+        </div>
+      );
+    }
+    const upd = (patch: Partial<ServiceTranslation>) =>
+      updateServiceTranslation(service.id, locale, patch);
+    return (
+      <div style={boxStyle}>
+        <div
+          style={{
+            display: "flex",
+            gap: 8,
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 8,
+          }}
+        >
+          <label className="admin-hint" style={{ margin: 0, fontWeight: 600 }}>
+            English version (shown on /en)
+          </label>
+          <button
+            className="admin-btn admin-btn-danger"
+            onClick={() => removeServiceTranslation(service.id, locale)}
+          >
+            <Trash2 size={14} /> Remove English version
+          </button>
+        </div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+          <input
+            className="admin-input"
+            value={tr.label}
+            onChange={(e) => upd({ label: e.target.value })}
+            placeholder="Service name in English (e.g. Websites)"
+          />
+          <input
+            className="admin-input"
+            style={{ width: 220, flex: "none" }}
+            value={tr.slug}
+            onChange={(e) => upd({ slug: e.target.value })}
+            placeholder="EN slug (e.g. design)"
+          />
+        </div>
+        <input
+          className="admin-input"
+          value={tr.pageTitle}
+          onChange={(e) => upd({ pageTitle: e.target.value })}
+          placeholder="Page heading in English"
+          style={{ marginBottom: 8 }}
+        />
+        <textarea
+          className="admin-input"
+          rows={2}
+          value={tr.summary}
+          onChange={(e) => upd({ summary: e.target.value })}
+          placeholder="One-line summary in English (cards + menu panel)"
+          style={{ marginBottom: 8 }}
+        />
+        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+          <input
+            className="admin-input"
+            value={tr.includesTitle}
+            onChange={(e) => upd({ includesTitle: e.target.value })}
+            placeholder="Includes heading override in English (optional)"
+          />
+          <input
+            className="admin-input"
+            value={tr.fitLine}
+            onChange={(e) => upd({ fitLine: e.target.value })}
+            placeholder="Situation line for /en/services"
+          />
+        </div>
+        <textarea
+          className="admin-input"
+          rows={4}
+          value={tr.includes.join("\n")}
+          onChange={(e) => upd({ includes: e.target.value.split("\n") })}
+          placeholder={"What's included in English — one item per line"}
+          style={{ marginBottom: 8 }}
+        />
+        <input
+          className="admin-input"
+          value={tr.audienceTitle}
+          onChange={(e) => upd({ audienceTitle: e.target.value })}
+          placeholder="“Who this is for” heading in English"
+          style={{ marginBottom: 8 }}
+        />
+        <textarea
+          className="admin-input"
+          rows={4}
+          value={tr.audience.join("\n")}
+          onChange={(e) => upd({ audience: e.target.value.split("\n") })}
+          placeholder={"Situation cards in English — one line per line"}
+          style={{ marginBottom: 8 }}
+        />
+        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+          <input
+            className="admin-input"
+            value={tr.audienceNote}
+            onChange={(e) => upd({ audienceNote: e.target.value })}
+            placeholder="Honest line under the cards in English (optional)"
+          />
+          <input
+            className="admin-input"
+            style={{ width: 260, flex: "none" }}
+            value={tr.audienceImage}
+            onChange={(e) => upd({ audienceImage: e.target.value })}
+            placeholder="Audience photo path"
+          />
+        </div>
+        <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
+          Process steps in English
+        </label>
+        {tr.processSteps.map((step, i) => (
+          <div
+            key={i}
+            style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+          >
+            <input
+              className="admin-input"
+              style={{ width: 200, flex: "none" }}
+              value={step.title}
+              onChange={(e) =>
+                updateServiceTranslationStep(service.id, locale, "processSteps", i, {
+                  title: e.target.value,
+                })
+              }
+              placeholder={`Step ${i + 1} title`}
+            />
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={step.text}
+              onChange={(e) =>
+                updateServiceTranslationStep(service.id, locale, "processSteps", i, {
+                  text: e.target.value,
+                })
+              }
+              placeholder="One line about this step"
+            />
+            <button
+              className="admin-btn admin-btn-danger"
+              onClick={() =>
+                removeServiceTranslationStep(service.id, locale, "processSteps", i)
+              }
+              aria-label={`Remove English step ${step.title || i + 1}`}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ))}
+        <button
+          className="admin-btn"
+          onClick={() => addServiceTranslationStep(service.id, locale, "processSteps")}
+        >
+          <Plus size={14} /> Add step
+        </button>
+        <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
+          Extra sections in English
+        </label>
+        {tr.extras.map((extra, xi) => (
+          <div
+            key={xi}
+            style={{
+              border: "1px solid #e2e6e2",
+              borderRadius: 8,
+              padding: 10,
+              marginBottom: 8,
+              background: "#fff",
+            }}
+          >
+            <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+              <input
+                className="admin-input"
+                value={extra.heading}
+                onChange={(e) =>
+                  updateServiceTranslationExtra(service.id, locale, xi, {
+                    heading: e.target.value,
+                  })
+                }
+                placeholder={`Extra section ${xi + 1} heading`}
+              />
+              <button
+                className="admin-btn admin-btn-danger"
+                onClick={() => removeServiceTranslationExtra(service.id, locale, xi)}
+                aria-label={`Remove English extra section ${extra.heading || xi + 1}`}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={extra.intro}
+              onChange={(e) =>
+                updateServiceTranslationExtra(service.id, locale, xi, {
+                  intro: e.target.value,
+                })
+              }
+              placeholder="Intro line (optional)"
+              style={{ marginBottom: 6 }}
+            />
+            {extra.items.map((item, ii) => (
+              <div
+                key={ii}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+              >
+                <input
+                  className="admin-input"
+                  style={{ width: 200, flex: "none" }}
+                  value={item.title}
+                  onChange={(e) =>
+                    updateServiceTranslationExtraItem(service.id, locale, xi, ii, {
+                      title: e.target.value,
+                    })
+                  }
+                  placeholder={`Item ${ii + 1} title`}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={item.text}
+                  onChange={(e) =>
+                    updateServiceTranslationExtraItem(service.id, locale, xi, ii, {
+                      text: e.target.value,
+                    })
+                  }
+                  placeholder="One line about this item"
+                />
+                <button
+                  className="admin-btn admin-btn-danger"
+                  onClick={() =>
+                    removeServiceTranslationExtraItem(service.id, locale, xi, ii)
+                  }
+                  aria-label={`Remove English item ${item.title || ii + 1}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+            <button
+              className="admin-btn"
+              onClick={() => addServiceTranslationExtraItem(service.id, locale, xi)}
+              style={{ marginBottom: 6 }}
+            >
+              <Plus size={14} /> Add item
+            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                className="admin-input"
+                value={extra.note}
+                onChange={(e) =>
+                  updateServiceTranslationExtra(service.id, locale, xi, {
+                    note: e.target.value,
+                  })
+                }
+                placeholder="Closing line (optional)"
+              />
+              <input
+                className="admin-input"
+                style={{ width: 220, flex: "none" }}
+                value={extra.image}
+                onChange={(e) =>
+                  updateServiceTranslationExtra(service.id, locale, xi, {
+                    image: e.target.value,
+                  })
+                }
+                placeholder="Photo path (optional)"
+              />
+              <input
+                className="admin-input"
+                style={{ width: 130, flex: "none" }}
+                value={extra.visual}
+                onChange={(e) =>
+                  updateServiceTranslationExtra(service.id, locale, xi, {
+                    visual: e.target.value,
+                  })
+                }
+                placeholder="Visual (chat)"
+              />
+            </div>
+          </div>
+        ))}
+        <button
+          className="admin-btn"
+          onClick={() => addServiceTranslationExtra(service.id, locale)}
+        >
+          <Plus size={14} /> Add extra section
+        </button>
+        <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
+          “Working with us” columns in English
+        </label>
+        {tr.workStyle.map((col, i) => (
+          <div
+            key={i}
+            style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+          >
+            <input
+              className="admin-input"
+              style={{ width: 200, flex: "none" }}
+              value={col.title}
+              onChange={(e) =>
+                updateServiceTranslationStep(service.id, locale, "workStyle", i, {
+                  title: e.target.value,
+                })
+              }
+              placeholder={`Column ${i + 1} title`}
+            />
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={col.text}
+              onChange={(e) =>
+                updateServiceTranslationStep(service.id, locale, "workStyle", i, {
+                  text: e.target.value,
+                })
+              }
+              placeholder="One short paragraph"
+            />
+            <button
+              className="admin-btn admin-btn-danger"
+              onClick={() =>
+                removeServiceTranslationStep(service.id, locale, "workStyle", i)
+              }
+              aria-label={`Remove English column ${col.title || i + 1}`}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ))}
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <button
+            className="admin-btn"
+            onClick={() => addServiceTranslationStep(service.id, locale, "workStyle")}
+          >
+            <Plus size={14} /> Add column
+          </button>
+          <input
+            className="admin-input"
+            style={{ width: 260 }}
+            value={tr.workImage}
+            onChange={(e) => upd({ workImage: e.target.value })}
+            placeholder="Working-with-us photo path"
+          />
         </div>
       </div>
     );
@@ -2425,6 +3582,7 @@ export default function AdminPanel() {
                     placeholder="Working-with-us photo path"
                   />
                 </div>
+                {renderServiceTranslation(service, "en")}
               </div>
             ))}
             <button className="admin-btn" onClick={addService}>
@@ -2616,7 +3774,140 @@ export default function AdminPanel() {
                     })
                   }
                   placeholder="Service slugs, comma-separated (e.g. websites, chatbots)"
+                  style={{ marginBottom: 8 }}
                 />
+                <div
+                  style={{
+                    border: "1px dashed #b9cdc9",
+                    borderRadius: 10,
+                    padding: 12,
+                    background: "#f7faf9",
+                  }}
+                >
+                  <label
+                    className="admin-hint"
+                    style={{ display: "block", marginBottom: 8, fontWeight: 600 }}
+                  >
+                    Extended case layout (optional — the case page grows these
+                    sections only when they carry content)
+                  </label>
+                  <textarea
+                    className="admin-input"
+                    rows={4}
+                    value={(work.caseClient ?? []).join("\n\n")}
+                    onChange={(e) =>
+                      updateWork(work.id, {
+                        caseClient: e.target.value.split(/\n\s*\n/),
+                      })
+                    }
+                    placeholder={"“The client” paragraphs — blank line between paragraphs"}
+                    style={{ marginBottom: 8 }}
+                  />
+                  <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
+                    Client figures (the client&apos;s own published numbers)
+                  </label>
+                  {(work.caseStats ?? []).map((stat, si) => (
+                    <div
+                      key={si}
+                      style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}
+                    >
+                      <input
+                        className="admin-input"
+                        style={{ width: 180, flex: "none" }}
+                        value={stat.value}
+                        onChange={(e) =>
+                          updateWorkStat(work.id, si, { value: e.target.value })
+                        }
+                        placeholder="Figure (e.g. 40 kg)"
+                      />
+                      <input
+                        className="admin-input"
+                        value={stat.label}
+                        onChange={(e) =>
+                          updateWorkStat(work.id, si, { label: e.target.value })
+                        }
+                        placeholder="What the figure means"
+                      />
+                      <button
+                        className="admin-btn admin-btn-danger"
+                        onClick={() => removeWorkStat(work.id, si)}
+                        aria-label={`Remove figure ${stat.value || si + 1}`}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    className="admin-btn"
+                    onClick={() => addWorkStat(work.id)}
+                    style={{ marginBottom: 8 }}
+                  >
+                    <Plus size={14} /> Add figure
+                  </button>
+                  <input
+                    className="admin-input"
+                    value={work.caseStatsCaption ?? ""}
+                    onChange={(e) =>
+                      updateWork(work.id, { caseStatsCaption: e.target.value })
+                    }
+                    placeholder="Caption under the figures (optional)"
+                    style={{ marginBottom: 8 }}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 8,
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      marginBottom: 8,
+                    }}
+                  >
+                    {work.caseBreakImage && (
+                      <Image
+                        src={work.caseBreakImage}
+                        alt="Case break preview"
+                        width={72}
+                        height={48}
+                        unoptimized
+                        style={{ objectFit: "cover", borderRadius: 6 }}
+                      />
+                    )}
+                    <label className="admin-btn" style={{ cursor: "pointer" }}>
+                      <Upload size={14} /> {uploading ? "Uploading…" : "Upload break photo"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                        style={{ display: "none" }}
+                        disabled={uploading}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleWorkBreakImageUpload(work.id, file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <input
+                    className="admin-input"
+                    value={work.caseBreakImage ?? ""}
+                    onChange={(e) =>
+                      updateWork(work.id, { caseBreakImage: e.target.value })
+                    }
+                    placeholder="…or paste the full-width break photo URL (shown after “The client”)"
+                    style={{ marginBottom: 8 }}
+                  />
+                  <textarea
+                    className="admin-input"
+                    rows={3}
+                    value={(work.caseDeliverables ?? []).join("\n")}
+                    onChange={(e) =>
+                      updateWork(work.id, {
+                        caseDeliverables: e.target.value.split("\n"),
+                      })
+                    }
+                    placeholder={"Deliverables (“what we did”) — one per line"}
+                  />
+                </div>
               </div>
             ))}
             <button className="admin-btn" onClick={addWork}>
@@ -2806,6 +4097,25 @@ export default function AdminPanel() {
 
                 {open && (
                   <div style={{ padding: "12px 12px 4px" }}>
+                    <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "center" }}>
+                      <input
+                        className="admin-input"
+                        value={pkg.translations?.pt?.name ?? ""}
+                        onChange={(e) =>
+                          updatePricingPackage(pkg.id, {
+                            translations: {
+                              ...(pkg.translations ?? {}),
+                              pt: { name: e.target.value },
+                            },
+                          })
+                        }
+                        placeholder="Package name in Portuguese (shown on /precos)"
+                        style={{ fontWeight: 700, textTransform: "uppercase" }}
+                      />
+                      <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
+                        PT name
+                      </span>
+                    </div>
                     {pkg.plans.map((plan, planIndex) => (
                       <div
                         key={planIndex}
@@ -2826,6 +4136,20 @@ export default function AdminPanel() {
                               updatePricingPlan(pkg.id, planIndex, { name: e.target.value })
                             }
                             placeholder="Plan name (e.g. ECONOMIC)"
+                          />
+                          <input
+                            className="admin-input"
+                            style={{ width: 170 }}
+                            value={plan.translations?.pt?.name ?? ""}
+                            onChange={(e) =>
+                              updatePricingPlan(pkg.id, planIndex, {
+                                translations: {
+                                  ...(plan.translations ?? {}),
+                                  pt: { name: e.target.value },
+                                },
+                              })
+                            }
+                            placeholder="PT name (e.g. Económico)"
                           />
                           <input
                             className="admin-input"
@@ -2899,6 +4223,126 @@ export default function AdminPanel() {
             );
           })}
 
+          <div
+            style={{
+              border: "1px dashed #b9cdc9",
+              borderRadius: 10,
+              padding: 12,
+              marginBottom: 12,
+              background: "#f7faf9",
+            }}
+          >
+            <label className="admin-hint" style={{ display: "block", marginBottom: 4, fontWeight: 600 }}>
+              Feature texts in Portuguese (shared vocabulary)
+            </label>
+            <p className="admin-hint" style={{ marginTop: 0 }}>
+              The /precos page translates feature names and values through this
+              shared list, matched by the stored English text (shown on the
+              left, lowercased). Edit the Portuguese on the right; add a row
+              when a new feature wording appears in a plan above.
+            </p>
+            {(Object.keys(pricingFeatureTextsDraft).length === 0
+              ? ["pt"]
+              : Object.keys(pricingFeatureTextsDraft)
+            ).map((locale) =>
+              (["label", "value"] as const).map((kind) => {
+                const entries = Object.entries(
+                  pricingFeatureTextsDraft[locale]?.[kind] ?? {}
+                ).sort(([a], [b]) => a.localeCompare(b));
+                const slot = `${locale}:${kind}`;
+                return (
+                  <div key={slot} style={{ marginBottom: 12 }}>
+                    <label
+                      className="admin-hint"
+                      style={{ display: "block", marginBottom: 6 }}
+                    >
+                      {kind === "label" ? "Feature names" : "Feature values"} ·{" "}
+                      {locale.toUpperCase()} ({entries.length})
+                    </label>
+                    {entries.map(([sourceKey, text]) => (
+                      <div
+                        key={sourceKey}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
+                          gap: 6,
+                          alignItems: "center",
+                          marginBottom: 6,
+                        }}
+                      >
+                        <span
+                          className="admin-hint"
+                          style={{ margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                          title={sourceKey}
+                        >
+                          {sourceKey}
+                        </span>
+                        <input
+                          className="admin-input"
+                          value={text}
+                          onChange={(e) =>
+                            updateFeatureText(locale, kind, sourceKey, e.target.value)
+                          }
+                          placeholder="Portuguese text"
+                        />
+                        <button
+                          className="admin-btn admin-btn-danger"
+                          onClick={() => removeFeatureText(locale, kind, sourceKey)}
+                          aria-label={`Remove feature text ${sourceKey}`}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    ))}
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
+                        gap: 6,
+                        alignItems: "center",
+                      }}
+                    >
+                      <input
+                        className="admin-input"
+                        value={featureTextNew[slot]?.key ?? ""}
+                        onChange={(e) =>
+                          setFeatureTextNew((prev) => ({
+                            ...prev,
+                            [slot]: {
+                              key: e.target.value,
+                              text: prev[slot]?.text ?? "",
+                            },
+                          }))
+                        }
+                        placeholder="Stored English text (lookup key)"
+                      />
+                      <input
+                        className="admin-input"
+                        value={featureTextNew[slot]?.text ?? ""}
+                        onChange={(e) =>
+                          setFeatureTextNew((prev) => ({
+                            ...prev,
+                            [slot]: {
+                              key: prev[slot]?.key ?? "",
+                              text: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="Portuguese text"
+                      />
+                      <button
+                        className="admin-btn"
+                        onClick={() => addFeatureText(locale, kind)}
+                      >
+                        <Plus size={13} /> Add
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
             <button className="admin-btn" onClick={addPricingPackage}>
               <Plus size={14} /> Add package
@@ -2915,6 +4359,77 @@ export default function AdminPanel() {
             </button>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  /**
+   * One img_* media slot in the Branding tab's site-settings section:
+   * preview, upload button and a URL/path input, all bound to
+   * siteSettingsDraft[key] — the same upload/pick pattern as the other
+   * image fields in this panel.
+   */
+  function renderSiteImageSlot(key: string, label: string) {
+    const value = siteSettingsDraft[key] ?? "";
+    return (
+      <div className="admin-field" key={key}>
+        <label>{label}</label>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+          {value ? (
+            <Image
+              src={value}
+              alt={`${label} preview`}
+              width={96}
+              height={56}
+              unoptimized
+              style={{ objectFit: "cover", background: "#fff", borderRadius: 8 }}
+            />
+          ) : (
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                height: 56,
+                padding: "0 12px",
+                border: "1px dashed #cbd5d0",
+                borderRadius: 8,
+                color: "#6b736f",
+                fontSize: 13,
+              }}
+            >
+              Not set — the built-in image is used
+            </span>
+          )}
+          <label className="admin-btn" style={{ cursor: "pointer" }}>
+            <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+              style={{ display: "none" }}
+              disabled={uploading}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleSiteImageUpload(key, file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {value && (
+            <button
+              className="admin-btn admin-btn-danger"
+              onClick={() => updateSiteSetting(key, "")}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <input
+          className="admin-input"
+          style={{ marginTop: 10 }}
+          value={value}
+          onChange={(e) => updateSiteSetting(key, e.target.value)}
+          placeholder="…or paste an image URL (/images/site/… or https://…)"
+        />
       </div>
     );
   }
@@ -3144,6 +4659,136 @@ export default function AdminPanel() {
               Work, Testimonials and FAQs also stay hidden automatically while they have no
               content in the database. Process is controlled only from here.
             </p>
+          </div>
+          <div
+            style={{
+              border: "1px dashed #b9cdc9",
+              borderRadius: 10,
+              padding: 14,
+              background: "#f7faf9",
+            }}
+          >
+            <label
+              className="admin-hint"
+              style={{ display: "block", marginBottom: 4, fontWeight: 600 }}
+            >
+              Site identity, chat widget & media slots
+            </label>
+            <p className="admin-hint" style={{ marginTop: 0 }}>
+              These values live in the site settings and are read by the whole
+              site — the header and footer brand, the chat widget on every
+              page, and the photos the pages fall back to. Leave a photo slot
+              empty to keep the built-in image.
+            </p>
+            <div className="admin-form-row">
+              <div className="admin-field">
+                <label>Site name</label>
+                <input
+                  className="admin-input"
+                  value={siteSettingsDraft.site_name ?? ""}
+                  onChange={(e) => updateSiteSetting("site_name", e.target.value)}
+                  placeholder="One Way Nepal"
+                />
+              </div>
+              <div className="admin-field">
+                <label>Site URL</label>
+                <input
+                  className="admin-input"
+                  value={siteSettingsDraft.site_url ?? ""}
+                  onChange={(e) => updateSiteSetting("site_url", e.target.value)}
+                  placeholder="https://onewaynepal.com"
+                />
+              </div>
+            </div>
+            <div className="admin-form-row">
+              <div className="admin-field">
+                <label>Brand wordmark</label>
+                <input
+                  className="admin-input"
+                  value={siteSettingsDraft.brand_wordmark ?? ""}
+                  onChange={(e) => updateSiteSetting("brand_wordmark", e.target.value)}
+                  placeholder="ONE WAY"
+                />
+              </div>
+              <div className="admin-field">
+                <label>Brand sub-line</label>
+                <input
+                  className="admin-input"
+                  value={siteSettingsDraft.brand_sub ?? ""}
+                  onChange={(e) => updateSiteSetting("brand_sub", e.target.value)}
+                  placeholder="NEPAL"
+                />
+              </div>
+            </div>
+            <div className="admin-field">
+              <label>Brand strapline</label>
+              <input
+                className="admin-input"
+                value={siteSettingsDraft.brand_strapline ?? ""}
+                onChange={(e) => updateSiteSetting("brand_strapline", e.target.value)}
+                placeholder="Move Forward"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Legal company name (footer copyright)</label>
+              <input
+                className="admin-input"
+                value={siteSettingsDraft.company_legal_name ?? ""}
+                onChange={(e) => updateSiteSetting("company_legal_name", e.target.value)}
+                placeholder="One Way Technology Pvt. Ltd."
+              />
+            </div>
+            <div className="admin-form-row">
+              <div className="admin-field">
+                <label>Chat widget script URL</label>
+                <input
+                  className="admin-input"
+                  value={siteSettingsDraft.chat_widget_src ?? ""}
+                  onChange={(e) => updateSiteSetting("chat_widget_src", e.target.value)}
+                  placeholder="https://…/widget.js"
+                />
+              </div>
+              <div className="admin-field">
+                <label>Chat widget organisation ID</label>
+                <input
+                  className="admin-input"
+                  value={siteSettingsDraft.chat_widget_org ?? ""}
+                  onChange={(e) => updateSiteSetting("chat_widget_org", e.target.value)}
+                  placeholder="Organisation UUID"
+                />
+              </div>
+            </div>
+            <p className="admin-hint">
+              The chat widget loads on every page with these two values. Change
+              the organisation ID when the chat account changes; leave both as
+              they are otherwise.
+            </p>
+            {renderSiteImageSlot("img_hero_desktop", "Hero photo (desktop)")}
+            {renderSiteImageSlot("img_hero_mobile", "Hero photo (mobile)")}
+            {renderSiteImageSlot("img_logo_light", "Header logo (light, on dark header)")}
+            {renderSiteImageSlot("img_logo_teal", "Header logo (teal)")}
+            {renderSiteImageSlot("img_footer_compass", "Footer compass artwork")}
+            {renderSiteImageSlot("img_about_main", "About page main photo")}
+            {content.services.map((s) => {
+              const slug = (s.slug ?? "").trim() || slugify(s.label);
+              if (!slug) return null;
+              return (
+                <div key={`svc-img-${slug}`}>
+                  {renderSiteImageSlot(`img_service_${slug}`, `Service photo — ${s.label}`)}
+                  {renderSiteImageSlot(`img_service_menu_${slug}`, `Menu photo — ${s.label}`)}
+                  {renderSiteImageSlot(`img_service_audience_${slug}`, `Audience photo — ${s.label}`)}
+                </div>
+              );
+            })}
+            {content.works.map((w) => {
+              const slug = (w.slug ?? "").trim() || slugify(w.title);
+              if (!slug) return null;
+              return (
+                <div key={`case-img-${slug}`}>
+                  {renderSiteImageSlot(`img_case_${slug}`, `Case photo — ${w.title}`)}
+                </div>
+              );
+            })}
           </div>
           <div className="admin-form-actions">
             <button className="admin-btn admin-btn-primary" onClick={saveBranding} disabled={saving}>
@@ -3545,6 +5190,292 @@ export default function AdminPanel() {
 
 /* ---------------- Render: Legal pages ---------------- */
 
+  /* ---------------- Render: UI Text (ui_strings) ---------------- */
+
+  function renderUiText() {
+    const locales = Object.keys(uiDraft).sort((a, b) =>
+      a === "pt" ? -1 : b === "pt" ? 1 : a.localeCompare(b)
+    );
+    const allKeys = new Set<string>();
+    for (const dict of Object.values(uiDraft)) {
+      for (const key of Object.keys(dict)) allKeys.add(key);
+    }
+    const query = uiSearch.trim().toLowerCase();
+    const matches = (key: string) => {
+      if (!query) return true;
+      if (key.toLowerCase().includes(query)) return true;
+      return locales.some((locale) =>
+        (uiDraft[locale]?.[key] ?? "").toLowerCase().includes(query)
+      );
+    };
+    const groupOf = (key: string) =>
+      uiGroupsDraft[key] || key.split(".")[0] || "other";
+    const byGroup = new Map<string, string[]>();
+    for (const key of allKeys) {
+      if (!matches(key)) continue;
+      const group = groupOf(key);
+      const list = byGroup.get(group) ?? [];
+      list.push(key);
+      byGroup.set(group, list);
+    }
+    const GROUP_ORDER = [
+      "nav", "header", "home", "hero", "services", "work", "cases",
+      "pricing", "about", "blog", "careers", "contact", "chat",
+      "whatsapp", "footer", "cta", "language", "common",
+    ];
+    const groups = [...byGroup.keys()].sort((a, b) => {
+      const ia = GROUP_ORDER.indexOf(a);
+      const ib = GROUP_ORDER.indexOf(b);
+      if (ia !== -1 || ib !== -1) {
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      }
+      return a.localeCompare(b);
+    });
+    const visibleCount = groups.reduce(
+      (n, g) => n + (byGroup.get(g)?.length ?? 0),
+      0
+    );
+
+    return (
+      <div className="admin-card">
+        <div className="admin-card-head">
+          <h2>UI text ({allKeys.size} strings)</h2>
+        </div>
+        <div className="admin-form">
+          <p className="admin-hint">
+            Every fixed label, heading and button text on the site, per
+            language — navigation, footer, section headings, the contact
+            form, the chat and WhatsApp texts. Portuguese is on the left,
+            English on the right. Changes go live on save.
+          </p>
+          <div className="admin-field">
+            <label>Search</label>
+            <input
+              className="admin-input"
+              value={uiSearch}
+              onChange={(e) => setUiSearch(e.target.value)}
+              placeholder="Filter by key or text (e.g. nav.home, WhatsApp, pricing)…"
+            />
+            {query && (
+              <p className="admin-hint">
+                {visibleCount} of {allKeys.size} strings match.
+              </p>
+            )}
+          </div>
+          {groups.length === 0 && (
+            <p className="empty-state">
+              {allKeys.size === 0
+                ? "No UI strings loaded — the database table is empty until the Phase 1 seed has run."
+                : "No strings match the search."}
+            </p>
+          )}
+          {groups.map((group) => (
+            <div key={group} style={{ marginBottom: 18 }}>
+              <label
+                className="admin-hint"
+                style={{
+                  display: "block",
+                  marginBottom: 8,
+                  fontWeight: 700,
+                  textTransform: "capitalize",
+                  fontSize: 14,
+                  color: "#0d5b53",
+                }}
+              >
+                {group} ({byGroup.get(group)?.length ?? 0})
+              </label>
+              {(byGroup.get(group) ?? [])
+                .slice()
+                .sort()
+                .map((key) => (
+                  <div
+                    key={key}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: `180px repeat(${Math.max(locales.length, 1)}, minmax(0, 1fr))`,
+                      gap: 8,
+                      alignItems: "start",
+                      marginBottom: 6,
+                    }}
+                  >
+                    <span
+                      className="admin-hint"
+                      style={{
+                        margin: 0,
+                        paddingTop: 9,
+                        fontFamily: "monospace",
+                        fontSize: 12,
+                        wordBreak: "break-all",
+                      }}
+                      title={key}
+                    >
+                      {key}
+                    </span>
+                    {locales.map((locale) => {
+                      const value = uiDraft[locale]?.[key] ?? "";
+                      const long = value.length > 90;
+                      return long ? (
+                        <textarea
+                          key={locale}
+                          className="admin-input"
+                          rows={3}
+                          value={value}
+                          onChange={(e) => updateUiString(locale, key, e.target.value)}
+                          placeholder={`${locale.toUpperCase()} — not set`}
+                          aria-label={`${key} in ${locale}`}
+                        />
+                      ) : (
+                        <input
+                          key={locale}
+                          className="admin-input"
+                          value={value}
+                          onChange={(e) => updateUiString(locale, key, e.target.value)}
+                          placeholder={`${locale.toUpperCase()} — not set`}
+                          aria-label={`${key} in ${locale}`}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+            </div>
+          ))}
+          <div className="admin-form-actions">
+            <button
+              className="admin-btn admin-btn-primary"
+              onClick={saveUiText}
+              disabled={saving}
+            >
+              <Save size={14} /> {saving ? "Saving…" : "Save UI text"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- Render: Page SEO (page_seo) ---------------- */
+
+  function renderPageSeo() {
+    const routeKeys = Object.keys(pageSeoDraft).sort((a, b) =>
+      a === "default" ? -1 : b === "default" ? 1 : a.localeCompare(b)
+    );
+    return (
+      <div className="admin-card">
+        <div className="admin-card-head">
+          <h2>Page SEO ({routeKeys.length} pages)</h2>
+        </div>
+        <div className="admin-form">
+          <p className="admin-hint">
+            The browser-tab title, search-result description and social
+            share image of each page, per language. The share (Open Graph)
+            title and description reuse the title and description — only
+            the share image is separate.
+          </p>
+          {routeKeys.length === 0 && (
+            <p className="empty-state">
+              No page SEO rows loaded — the database table is empty until
+              the Phase 1 seed has run.
+            </p>
+          )}
+          {routeKeys.map((routeKey) => (
+            <div
+              key={routeKey}
+              style={{
+                border: "1px solid #e2e6e2",
+                borderRadius: 10,
+                padding: 14,
+                marginBottom: 12,
+              }}
+            >
+              <label
+                className="admin-hint"
+                style={{ display: "block", marginBottom: 8, fontWeight: 700, fontSize: 14, color: "#0d5b53" }}
+              >
+                {routeKey === "default" ? "Site default (every page)" : routeKey}
+              </label>
+              {(["pt", "en"] as const).map((locale) => {
+                const entry: PageSeoEntry = pageSeoDraft[routeKey]?.[locale] ?? {
+                  title: "",
+                  description: "",
+                  ogImage: "",
+                };
+                return (
+                  <div
+                    key={locale}
+                    style={{
+                      border: "1px solid #eef1ef",
+                      borderRadius: 8,
+                      padding: 10,
+                      marginBottom: 8,
+                      background: "#fdfdfd",
+                    }}
+                  >
+                    <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
+                      {locale === "pt" ? "Português" : "English"}
+                    </label>
+                    <input
+                      className="admin-input"
+                      value={entry.title}
+                      onChange={(e) =>
+                        updatePageSeo(routeKey, locale, { title: e.target.value })
+                      }
+                      placeholder="Page title (browser tab + search results)"
+                      style={{ marginBottom: 6 }}
+                    />
+                    <textarea
+                      className="admin-input"
+                      rows={2}
+                      value={entry.description}
+                      onChange={(e) =>
+                        updatePageSeo(routeKey, locale, { description: e.target.value })
+                      }
+                      placeholder="Meta description (search results + shares)"
+                      style={{ marginBottom: 6 }}
+                    />
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <input
+                        className="admin-input"
+                        style={{ flex: 1, minWidth: 220 }}
+                        value={entry.ogImage}
+                        onChange={(e) =>
+                          updatePageSeo(routeKey, locale, { ogImage: e.target.value })
+                        }
+                        placeholder="Share image URL (optional)"
+                      />
+                      <label className="admin-btn" style={{ cursor: "pointer" }}>
+                        <Upload size={14} /> {uploading ? "Uploading…" : "Upload"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                          style={{ display: "none" }}
+                          disabled={uploading}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handlePageSeoImageUpload(routeKey, locale, file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          <div className="admin-form-actions">
+            <button
+              className="admin-btn admin-btn-primary"
+              onClick={savePageSeo}
+              disabled={saving}
+            >
+              <Save size={14} /> {saving ? "Saving…" : "Save page SEO"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function renderLegal(
     key: "privacy" | "terms",
     title: string,
@@ -3656,6 +5587,8 @@ export default function AdminPanel() {
             {tab === "clients" && renderClientList()}
             {tab === "about" && renderAbout()}
             {tab === "pricing" && renderPricing()}
+            {tab === "uitext" && renderUiText()}
+            {tab === "seo" && renderPageSeo()}
             {tab === "branding" && renderBranding()}
           </>
         )}
