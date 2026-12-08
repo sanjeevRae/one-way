@@ -12790,3 +12790,36 @@ html[data-locale-switching] .ow-page-fade {
     white-space: nowrap;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Round 20 — mobile Contacts rows: text tokens, not icons             */
+/* The owner cropped the mock's Contacts labels and instructed: write  */
+/* exactly these bracketed labels, not the logos. Below 768px each     */
+/* Contacts row's left slot now shows an italic bracketed token in     */
+/* the mock's style — [A] address, [T] phone, [M] email, [W]           */
+/* WhatsApp, and [IG] / [FB] / [TT] on the social rows (which head     */
+/* the list, as in the mock). The tokens are in the markup at every    */
+/* width but stay display:none at ≥768px, where the icon glyphs        */
+/* remain — the desktop footer is untouched.                           */
+/* ------------------------------------------------------------------ */
+
+.site-footer-contact-token {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .site-footer-contact p > svg {
+    display: none;
+  }
+
+  /* The token takes the icon's grid slot (column 1). The selector
+     outranks the round-19 `p > span` rule that puts value spans in
+     column 2. */
+  .site-footer-contact p > .site-footer-contact-token {
+    display: block;
+    grid-column: 1;
+    font-style: italic;
+    font-size: 17px;
+    color: rgba(244, 241, 234, 0.55);
+  }
+}

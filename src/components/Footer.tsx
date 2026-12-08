@@ -136,6 +136,7 @@ export default async function Footer() {
     {
       key: "facebook",
       label: "Facebook",
+      token: "[FB]",
       href: safeSocialUrl(content.socialFacebook),
       icon: <FacebookIcon />,
       visible: socialVisibility.facebook,
@@ -143,6 +144,7 @@ export default async function Footer() {
     {
       key: "instagram",
       label: "Instagram",
+      token: "[IG]",
       href: safeSocialUrl(content.socialInstagram),
       icon: <InstagramIcon />,
       visible: socialVisibility.instagram,
@@ -150,6 +152,7 @@ export default async function Footer() {
     {
       key: "tiktok",
       label: "TikTok",
+      token: "[TT]",
       href: safeSocialUrl(content.socialTiktok),
       icon: <TikTokIcon />,
       visible: socialVisibility.tiktok,
@@ -243,19 +246,53 @@ export default async function Footer() {
             {/* Mobile-only (round 19 mock): the Contacts section title.
                 CSS keeps it display:none at ≥768px. */}
             <h3 className="site-footer-contacts-title">{t(locale, "footer.contacts")}</h3>
+            {/* Mobile-only (round 19 mock, round 20 order): configured
+                socials head the Contacts list, as in the mock ([IG],
+                [FB] before [M], [T]). The block renders only for
+                networks with a real URL (the same `socials` gate as
+                the circle row), and CSS hides it at ≥768px, where the
+                circle row remains the social treatment — so its DOM
+                position here is invisible on desktop. */}
+            {socials.map((s) => (
+              <p key={s.key} className="site-footer-contact-social">
+                <span className="site-footer-contact-token" aria-hidden="true">
+                  {s.token}
+                </span>
+                {s.icon}
+                <a href={s.href} target="_blank" rel="noopener noreferrer">
+                  {socialHandle(s.key, s.label, s.href)} <span aria-hidden="true">↗</span>
+                </a>
+              </p>
+            ))}
+            {/* Round 20 (owner's word): on mobile the rows carry
+                italic bracketed TEXT tokens ([A] [T] [M] [W]) in the
+                left slot instead of the icon glyphs. The tokens are
+                display:none at ≥768px, where the icons stay. */}
             <p>
+              <span className="site-footer-contact-token" aria-hidden="true">
+                [A]
+              </span>
               <MapPin size={15} />
               <span>{contactAddress}</span>
             </p>
             <p>
+              <span className="site-footer-contact-token" aria-hidden="true">
+                [T]
+              </span>
               <Phone size={15} />
               <a href={`tel:${telHref}`}>{contactPhone}</a>
             </p>
             <p>
+              <span className="site-footer-contact-token" aria-hidden="true">
+                [M]
+              </span>
               <Mail size={15} />
               <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
             </p>
             <p className="site-footer-contact-wa">
+              <span className="site-footer-contact-token" aria-hidden="true">
+                [W]
+              </span>
               <WhatsAppIcon />
               <a
                 href={whatsAppHref(contactPhone, whatsAppMessage(locale, "home"))}
@@ -265,19 +302,6 @@ export default async function Footer() {
                 {contactPhone}
               </a>
             </p>
-            {/* Mobile-only (round 19 mock): configured socials join the
-                Contacts list as icon + handle rows. The block renders
-                only for networks with a real URL (the same `socials`
-                gate as the circle row), and CSS hides it at ≥768px,
-                where the circle row remains the social treatment. */}
-            {socials.map((s) => (
-              <p key={s.key} className="site-footer-contact-social">
-                {s.icon}
-                <a href={s.href} target="_blank" rel="noopener noreferrer">
-                  {socialHandle(s.key, s.label, s.href)} <span aria-hidden="true">↗</span>
-                </a>
-              </p>
-            ))}
           </div>
           {socials.length > 0 && (
             <div className="site-footer-social-wrap">
