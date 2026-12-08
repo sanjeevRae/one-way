@@ -15,6 +15,42 @@ export interface PricingPackage {
   plans: PricingPlan[];
 }
 
+/* Package names are stored in English — in the defaults below and in
+ * the CMS rows alike — and the stored text renders as the package tag
+ * in the selector. The PT pricing page localises the known packages
+ * code-side, keyed by slug id and by the stored English name (DB rows
+ * carry numeric ids, so the name key is what matches there), so no
+ * database edit is needed. Unknown packages keep their stored name,
+ * and EN pages always keep the stored English. */
+const PACKAGE_NAME_PT: Record<string, string> = {
+  "p-startup": "OFERTA ESPECIAL - STARTUP",
+  "special offer - startup": "OFERTA ESPECIAL - STARTUP",
+  "p-business": "PACOTE EMPRESARIAL",
+  "business package": "PACOTE EMPRESARIAL",
+  "p-ngo": "PACOTE ONG/OING",
+  "ngo/ingo package": "PACOTE ONG/OING",
+  "p-travel": "PACOTE VIAGENS/TREKKING",
+  "travel/trekking package": "PACOTE VIAGENS/TREKKING",
+  "p-ecommerce": "PACOTE E-COMMERCE",
+  "e-commerce package": "PACOTE E-COMMERCE",
+  "p-seo": "PACOTE SEO",
+  "seo package": "PACOTE SEO",
+  "p-hosting": "PACOTE HOSPEDAGEM",
+  "hosting package": "PACOTE HOSPEDAGEM",
+};
+
+export function pricingPackageName(
+  pkg: PricingPackage,
+  locale: "pt" | "en"
+): string {
+  if (locale !== "pt") return pkg.name;
+  return (
+    PACKAGE_NAME_PT[pkg.id] ??
+    PACKAGE_NAME_PT[pkg.name.trim().toLowerCase()] ??
+    pkg.name
+  );
+}
+
 const FEATURE_LABELS = [
   "Website design",
   "Website Pages",

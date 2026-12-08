@@ -7658,10 +7658,18 @@ html {
   border-left-color: var(--color-hairline);
 }
 
+/* Modest wordmark, not a headline: 20px on phones, capped at 24px
+   on desktop, medium weight, a touch of letter-spacing. The muted
+   tone comes from the later monochrome-marks block (ink at 60%). */
+.ow-clients .ow-featured-mark {
+  display: flex;
+  align-items: center;
+}
+
 .ow-clients .ow-featured-mark .ow-client-name {
-  font-size: clamp(26px, 3vw, 30px);
+  font-size: clamp(20px, 2.2vw, 24px);
   font-weight: 500;
-  letter-spacing: 0;
+  letter-spacing: 0.02em;
 }
 
 .ow-clients .ow-featured-body p {

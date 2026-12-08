@@ -516,6 +516,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
               <Link href={pathFor("sobre", locale) ?? "/sobre"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.about")}</Link>
               <Link href={pathFor("precos", locale) ?? "/precos"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.pricing")}</Link>
               <Link href={pathFor("blogs", locale) ?? "/blogs"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.blog")}</Link>
+              <Link href={pathFor("careers", locale) ?? "/careers"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.careers")}</Link>
             </nav>
 
             <div className="site-drawer-foot">

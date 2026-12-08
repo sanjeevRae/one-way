@@ -2,7 +2,7 @@ import Image from "next/image";
 import PricingSelector from "@/components/PricingSelector";
 import PageHead from "@/components/sections/PageHead";
 import { getContentStore } from "@/lib/db";
-import { DEFAULT_PRICING_PACKAGES } from "@/lib/pricing";
+import { DEFAULT_PRICING_PACKAGES, pricingPackageName } from "@/lib/pricing";
 import {
   DEFAULT_PRICING_NOTE_CONTACT,
   DEFAULT_PRICING_NOTE_HEADING,
@@ -18,9 +18,10 @@ import JsonLd from "@/components/JsonLd";
  * The pricing page body, shared by /precos (PT chrome) and /en/pricing
  * (EN chrome). Design V3: a light PageHead opens the page and the
  * packages sit on white as hairline-separated blocks. Package data
- * and the CMS note strings render exactly as stored — only the page
- * chrome is localised. The pricing model carries no "recommended"
- * flag, so no column is highlighted.
+ * and the CMS note strings render as stored, except the package
+ * names: those are stored in English and localised code-side for PT
+ * (see pricingPackageName). The pricing model carries no
+ * "recommended" flag, so no column is highlighted.
  */
 export default async function PricingView({ locale }: { locale: Locale }) {
   let pricingPackages = DEFAULT_PRICING_PACKAGES;
@@ -45,6 +46,13 @@ export default async function PricingView({ locale }: { locale: Locale }) {
   } catch (error) {
     console.warn("[pricing] content store unavailable, using defaults:", error);
   }
+
+  /* Stored package names are English (defaults and CMS rows alike);
+   * the PT page shows the localised tags without a database edit. */
+  pricingPackages = pricingPackages.map((pkg) => ({
+    ...pkg,
+    name: pricingPackageName(pkg, locale),
+  }));
 
   return (
     <main className="ow-pricing-main">
