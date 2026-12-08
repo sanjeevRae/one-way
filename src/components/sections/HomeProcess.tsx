@@ -3,14 +3,16 @@ import ProcessProgress from "@/components/ProcessProgress";
 import ScrollSpy from "@/components/ScrollSpy";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 
 /**
  * The generic 4-step process on the homepage, V5: the owner's
  * reference layout — a small PASSO label, the step title with an
  * inline ↗ and its text on the left; on the right a giant capsule
  * (radius 999) in a soft stone/mist tint holding a real photograph.
- * Tint and photo are assigned by step order (steps carry no image
- * field in the CMS). Steps come from the CMS (homeProcess); EN reads
+ * Tint and photo come from each step's own image/tint fields (the
+ * Phase 1 columns, seeded with the by-order assignments below, which
+ * remain the interim net). Steps come from the CMS (homeProcess); EN reads
  * homeProcess.{i}.title / .text from the translations map. Hides when
  * there are no steps. Service pages keep their own ledger process.
  *
@@ -44,6 +46,7 @@ export default function HomeProcess({
   content: SiteContent;
   locale: Locale;
 }) {
+  primeContent(content);
   const steps = (content.homeProcess ?? []).filter(
     (step) => step.title.trim() !== "" || step.text.trim() !== ""
   );
@@ -123,11 +126,16 @@ export default function HomeProcess({
                 </div>
                 <div
                   className="ow-process-capsule"
-                  style={{ background: STEP_TINTS[i % STEP_TINTS.length] }}
+                  style={{
+                    background:
+                      step.tint?.trim() || STEP_TINTS[i % STEP_TINTS.length],
+                  }}
                 >
                   <span className="ow-process-photo">
                     <Image
-                      src={STEP_PHOTOS[i % STEP_PHOTOS.length]}
+                      src={
+                        step.image?.trim() || STEP_PHOTOS[i % STEP_PHOTOS.length]
+                      }
                       alt=""
                       fill
                       sizes="(max-width: 900px) 100vw, 58vw"

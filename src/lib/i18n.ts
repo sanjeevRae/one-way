@@ -10,6 +10,8 @@
  *   so the prefill doubles as attribution).
  */
 
+import type { ServiceTranslation } from "./sections";
+
 export type Locale = "pt" | "en";
 
 export const LOCALES: Locale[] = ["pt", "en"];
@@ -152,7 +154,48 @@ export type UiKey =
   | "chat.fieldTime"
   | "chat.fieldContact"
   | "chat.panelClose"
-  | "faq.prompt";
+  | "faq.prompt"
+  /* Phase 3 additions: literals that used to live in components
+     (careers chrome, contact form, footer/header literals, hero
+     coordinates). Seeded into ui_strings by
+     seed-additions-phase3.sql; the dictionary values below are the
+     interim net with exactly today's text. */
+  | "careers.kicker"
+  | "careers.heading"
+  | "careers.intro"
+  | "careers.emptyBefore"
+  | "careers.emptyAfter"
+  | "careers.apply"
+  | "careers.subject"
+  | "contact.aria"
+  | "contact.closeAria"
+  | "contact.kicker"
+  | "contact.heading"
+  | "contact.sub"
+  | "contact.nameLabel"
+  | "contact.namePlaceholder"
+  | "contact.emailLabel"
+  | "contact.emailPlaceholder"
+  | "contact.messageLabel"
+  | "contact.messagePlaceholder"
+  | "contact.submit"
+  | "contact.sending"
+  | "contact.success"
+  | "contact.errorGeneric"
+  | "contact.notConfigured"
+  | "footer.privacyFull"
+  | "footer.termsFull"
+  | "footer.tokenAddress"
+  | "footer.tokenPhone"
+  | "footer.tokenEmail"
+  | "footer.tokenWhatsapp"
+  | "footer.tokenFacebook"
+  | "footer.tokenInstagram"
+  | "footer.tokenTiktok"
+  | "nav.ariaPrimary"
+  | "nav.ariaMobile"
+  | "header.slideshowAria"
+  | "hero.coords";
 
 const UI: Record<UiKey, Record<Locale, string>> = {
   "nav.home": { pt: "Início", en: "Home" },
@@ -401,11 +444,125 @@ const UI: Record<UiKey, Record<Locale, string>> = {
     pt: "Prefere perguntar diretamente?",
     en: "Prefer to ask directly?",
   },
+  /* Phase 3 additions (interim net — the ui_strings rows seeded by
+     seed-additions-phase3.sql win whenever the database has them).
+     The careers and contact-form copy renders in English on BOTH
+     locales today, so both locales carry the same literal here and
+     in the seed; the admin can translate the PT rows later. */
+  "careers.kicker": { pt: "Join the team", en: "Join the team" },
+  "careers.heading": { pt: "Careers", en: "Careers" },
+  "careers.intro": {
+    pt: "We build brands, products and intelligence. Come build with us.",
+    en: "We build brands, products and intelligence. Come build with us.",
+  },
+  "careers.emptyBefore": {
+    pt: "No open positions right now. Drop us a line at",
+    en: "No open positions right now. Drop us a line at",
+  },
+  "careers.emptyAfter": {
+    pt: "for future opportunities.",
+    en: "for future opportunities.",
+  },
+  "careers.apply": { pt: "Apply", en: "Apply" },
+  "careers.subject": { pt: "Application — {title}", en: "Application — {title}" },
+  "contact.aria": { pt: "Contact us", en: "Contact us" },
+  "contact.closeAria": { pt: "Close contact form", en: "Close contact form" },
+  "contact.kicker": { pt: "Let's talk", en: "Let's talk" },
+  "contact.heading": { pt: "Get in touch.", en: "Get in touch." },
+  "contact.sub": {
+    pt: "Fill out the form below to connect with our team.",
+    en: "Fill out the form below to connect with our team.",
+  },
+  "contact.nameLabel": { pt: "Name", en: "Name" },
+  "contact.namePlaceholder": {
+    pt: "Enter your full name",
+    en: "Enter your full name",
+  },
+  "contact.emailLabel": { pt: "Your Email", en: "Your Email" },
+  "contact.emailPlaceholder": {
+    pt: "Enter your email address",
+    en: "Enter your email address",
+  },
+  "contact.messageLabel": {
+    pt: "Tell us more about your project",
+    en: "Tell us more about your project",
+  },
+  "contact.messagePlaceholder": {
+    pt: "Something about your great idea",
+    en: "Something about your great idea",
+  },
+  "contact.submit": { pt: "Submit the request", en: "Submit the request" },
+  "contact.sending": { pt: "Sending…", en: "Sending…" },
+  "contact.success": {
+    pt: "Thanks! Your message has been sent — we'll get back to you soon.",
+    en: "Thanks! Your message has been sent — we'll get back to you soon.",
+  },
+  "contact.errorGeneric": {
+    pt: "Something went wrong. Please try again.",
+    en: "Something went wrong. Please try again.",
+  },
+  "contact.notConfigured": {
+    pt: "Email service is not configured yet. Add NEXT_PUBLIC_EMAILJS_SERVICE_ID, NEXT_PUBLIC_EMAILJS_TEMPLATE_ID and NEXT_PUBLIC_EMAILJS_PUBLIC_KEY to .env.local.",
+    en: "Email service is not configured yet. Add NEXT_PUBLIC_EMAILJS_SERVICE_ID, NEXT_PUBLIC_EMAILJS_TEMPLATE_ID and NEXT_PUBLIC_EMAILJS_PUBLIC_KEY to .env.local.",
+  },
+  "footer.privacyFull": {
+    pt: "Política de Privacidade",
+    en: "Privacy Policy",
+  },
+  "footer.termsFull": {
+    pt: "Termos e Condições",
+    en: "Terms & Conditions",
+  },
+  "footer.tokenAddress": { pt: "[A]", en: "[A]" },
+  "footer.tokenPhone": { pt: "[T]", en: "[T]" },
+  "footer.tokenEmail": { pt: "[M]", en: "[M]" },
+  "footer.tokenWhatsapp": { pt: "[W]", en: "[W]" },
+  "footer.tokenFacebook": { pt: "[FB]", en: "[FB]" },
+  "footer.tokenInstagram": { pt: "[IG]", en: "[IG]" },
+  "footer.tokenTiktok": { pt: "[TT]", en: "[TT]" },
+  "nav.ariaPrimary": { pt: "Primary", en: "Primary" },
+  "nav.ariaMobile": { pt: "Mobile", en: "Mobile" },
+  "header.slideshowAria": {
+    pt: "Trabalhos de design e desenvolvimento",
+    en: "Trabalhos de design e desenvolvimento",
+  },
+  "hero.coords": {
+    pt: "27.655282° N, 85.316853° L · LALITPUR, NEPAL",
+    en: "27.655282° N, 85.316853° E · LALITPUR, NEPAL",
+  },
 };
 
-/** UI chrome string for a locale. */
+/* ------------------------------------------------------------------ */
+/* Database overrides (CMS conversion Phase 3)                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The ui_strings table, loaded by the content store and primed into
+ * this module once per render (see src/lib/prime.ts — the layouts
+ * and the content-receiving server components call it; client
+ * components prime from their props). Resolution is DB-first: a
+ * non-empty database value always wins, and the code dictionary
+ * above remains only as the interim net until Phase 5. The map
+ * carries BOTH locales, so t() stays a pure lookup by (locale, key).
+ */
+let uiOverride: Record<string, Record<string, string>> = {};
+
+/** Replaces the primed ui_strings map (server: from the store). */
+export function setUiStrings(
+  ui: Record<string, Record<string, string>> | undefined
+): void {
+  uiOverride = ui ?? {};
+}
+
+/** The database value for a key, or undefined when unset/empty. */
+export function uiText(locale: Locale, key: string): string | undefined {
+  const value = uiOverride[locale]?.[key];
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+/** UI chrome string for a locale: database first, dictionary as net. */
 export function t(locale: Locale, key: UiKey): string {
-  return UI[key][locale];
+  return uiText(locale, key) ?? UI[key][locale];
 }
 
 /* ------------------------------------------------------------------ */
@@ -461,7 +618,11 @@ const PAGE_NAMES: Record<string, Record<Locale, string>> = {
 };
 
 export function pageName(locale: Locale, routeKey: string): string {
-  return PAGE_NAMES[routeKey]?.[locale] ?? PAGE_NAMES.home[locale];
+  return (
+    uiText(locale, `whatsapp.page.${routeKey}`) ??
+    PAGE_NAMES[routeKey]?.[locale] ??
+    PAGE_NAMES.home[locale]
+  );
 }
 
 const WHATSAPP_TEMPLATES: Record<Locale, string> = {
@@ -469,17 +630,18 @@ const WHATSAPP_TEMPLATES: Record<Locale, string> = {
   en: "Hello! I came from the {page} page on the One Way website and I'd like to know more.",
 };
 
+function whatsAppTemplate(locale: Locale): string {
+  return uiText(locale, "whatsapp.template") ?? WHATSAPP_TEMPLATES[locale];
+}
+
 /** Prefilled WhatsApp message naming the source page. */
 export function whatsAppMessage(locale: Locale, routeKey: string): string {
-  return WHATSAPP_TEMPLATES[locale].replace(
-    "{page}",
-    pageName(locale, routeKey)
-  );
+  return whatsAppTemplate(locale).replace("{page}", pageName(locale, routeKey));
 }
 
 /** Prefilled message naming a specific page (e.g. one service by name). */
 export function whatsAppMessageFor(locale: Locale, pageLabel: string): string {
-  return WHATSAPP_TEMPLATES[locale].replace("{page}", pageLabel);
+  return whatsAppTemplate(locale).replace("{page}", pageLabel);
 }
 
 /** wa.me link for a display phone number ("+977-9828626238" → digits). */
@@ -551,14 +713,19 @@ export function serviceOneLiner(
   service: { label: string; icon: string }
 ): string {
   const label = service.label.toLowerCase();
-  for (const entry of SERVICE_ONE_LINERS) {
+  /* The matched entry's index is its ui_strings key
+   * (service.oneliner.{i}, seeded in the same order): a database
+   * value wins over the dictionary text of the same entry. */
+  for (let i = 0; i < SERVICE_ONE_LINERS.length; i++) {
+    const entry = SERVICE_ONE_LINERS[i];
     if (entry.match.some((word) => label.includes(word))) {
-      return entry.text[locale];
+      return uiText(locale, `service.oneliner.${i}`) ?? entry.text[locale];
     }
   }
-  for (const entry of SERVICE_ONE_LINERS) {
+  for (let i = 0; i < SERVICE_ONE_LINERS.length; i++) {
+    const entry = SERVICE_ONE_LINERS[i];
     if (entry.icons.includes(service.icon)) {
-      return entry.text[locale];
+      return uiText(locale, `service.oneliner.${i}`) ?? entry.text[locale];
     }
   }
   return "";
@@ -618,6 +785,23 @@ export const SERVICE_PAIRINGS: Array<{ pt: string; en: string }> = [
     en: "Website + app: the website brings new customers and the app takes care of the ones you already have.",
   },
 ];
+
+/**
+ * The pairing lines for a locale: the ui_strings rows
+ * service.pairing.0..n when the database has them (seeded in the
+ * same order as SERVICE_PAIRINGS), the code constant as the net.
+ */
+export function servicePairings(locale: Locale): string[] {
+  const fromDb: string[] = [];
+  for (let i = 0; ; i++) {
+    const value = uiText(locale, `service.pairing.${i}`);
+    if (value === undefined) break;
+    fromDb.push(value);
+  }
+  return fromDb.length > 0
+    ? fromDb
+    : SERVICE_PAIRINGS.map((pair) => pair[locale]);
+}
 
 export const SERVICE_EN: Record<string, ServiceEnCopy> = {
   websites: {
@@ -1007,23 +1191,114 @@ export const SERVICE_EN: Record<string, ServiceEnCopy> = {
   },
 };
 
-/** EN page copy for a service slug, or undefined when it has no EN twin. */
-export function serviceEn(slug: string): ServiceEnCopy | undefined {
-  return SERVICE_EN[slug];
+/* ------------------------------------------------------------------ */
+/* Service translations registry (CMS conversion Phase 3)              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * EN service copy sourced from the service_translations table,
+ * primed from the content store's services (each carries its
+ * translations). Keyed by the PT slug, like SERVICE_EN. A service
+ * with a translation row renders its EN page ENTIRELY from the row —
+ * copy and EN slug alike; the code maps below stay as the interim
+ * net for services without a row.
+ */
+interface ServiceI18nEntry {
+  enSlug?: string;
+  labelEn?: string;
+  copy?: ServiceEnCopy;
+}
+
+const serviceI18n = new Map<string, ServiceI18nEntry>();
+
+function copyFromTranslation(tr: ServiceTranslation): ServiceEnCopy {
+  return {
+    label: tr.label,
+    pageTitle: tr.pageTitle,
+    summary: tr.summary,
+    includesTitle: tr.includesTitle,
+    includes: tr.includes,
+    processSteps: tr.processSteps,
+    audienceTitle: tr.audienceTitle,
+    audience: tr.audience,
+    audienceNote: tr.audienceNote,
+    audienceImage: tr.audienceImage,
+    extras: tr.extras,
+    workStyle: tr.workStyle,
+    workImage: tr.workImage,
+    fitLine: tr.fitLine,
+  };
+}
+
+/** Replaces the registry from full store services (server priming). */
+export function setServiceI18n(
+  services: Array<{
+    slug?: string;
+    translations?: Record<string, ServiceTranslation>;
+  }>
+): void {
+  serviceI18n.clear();
+  for (const service of services) {
+    const ptSlug = service.slug?.trim();
+    const tr = service.translations?.en;
+    if (!ptSlug || !tr) continue;
+    serviceI18n.set(ptSlug, {
+      enSlug: tr.slug?.trim() || undefined,
+      labelEn: tr.label || undefined,
+      copy: copyFromTranslation(tr),
+    });
+  }
 }
 
 /**
- * Display label for a service in a locale: the EN label from
- * SERVICE_EN on English pages (so "Design Gráfico" never leaks into
- * EN chrome), the CMS label otherwise — and for services with no EN
- * copy at all.
+ * Merges slug/label-only entries (client priming from slim props,
+ * e.g. the header nav): fills the EN slug and label without ever
+ * discarding a full copy a server prime already registered.
+ */
+export function mergeServiceI18n(
+  entries: Array<{ slug: string; enSlug?: string; labelEn?: string }>
+): void {
+  for (const entry of entries) {
+    if (!entry.slug) continue;
+    const existing = serviceI18n.get(entry.slug) ?? {};
+    serviceI18n.set(entry.slug, {
+      ...existing,
+      enSlug: existing.enSlug ?? entry.enSlug,
+      labelEn: existing.labelEn ?? entry.labelEn,
+    });
+  }
+}
+
+/** EN page copy for a service slug, or undefined when it has no EN twin. */
+export function serviceEn(slug: string): ServiceEnCopy | undefined {
+  return serviceI18n.get(slug)?.copy ?? SERVICE_EN[slug];
+}
+
+/**
+ * Display label for a service in a locale: on English pages the EN
+ * label from the service's translation row (carried on the service
+ * itself, or primed in the registry; a slim `labelEn` prop wins the
+ * same way), then the SERVICE_EN label (so "Design Gráfico" never
+ * leaks into EN chrome), then the CMS label.
  */
 export function serviceLabel(
   locale: Locale,
-  service: { label: string; slug?: string }
+  service: {
+    label: string;
+    slug?: string;
+    translations?: Record<string, ServiceTranslation>;
+    labelEn?: string;
+  }
 ): string {
-  if (locale === "en" && service.slug) {
-    return SERVICE_EN[service.slug]?.label ?? service.label;
+  if (locale === "en") {
+    const fromRow = service.translations?.en?.label;
+    if (fromRow?.trim()) return fromRow;
+    if (service.labelEn?.trim()) return service.labelEn;
+    if (service.slug) {
+      const registered = serviceI18n.get(service.slug)?.labelEn;
+      if (registered?.trim()) return registered;
+      return SERVICE_EN[service.slug]?.label ?? service.label;
+    }
   }
   return service.label;
 }
@@ -1047,11 +1322,14 @@ export const SERVICE_EN_SLUG: Record<string, string> = {
 
 /** EN slug for a PT service slug, or undefined when it has no EN page. */
 export function serviceEnSlug(ptSlug: string): string | undefined {
-  return SERVICE_EN_SLUG[ptSlug];
+  return serviceI18n.get(ptSlug)?.enSlug ?? SERVICE_EN_SLUG[ptSlug];
 }
 
 /** PT slug for an EN service slug, or undefined when unknown. */
 export function servicePtSlug(enSlug: string): string | undefined {
+  for (const [pt, entry] of serviceI18n) {
+    if (entry.enSlug === enSlug) return pt;
+  }
   for (const [pt, en] of Object.entries(SERVICE_EN_SLUG)) {
     if (en === enSlug) return pt;
   }
@@ -1061,7 +1339,7 @@ export function servicePtSlug(enSlug: string): string | undefined {
 /** EN page copy addressed by the EN URL slug (e.g. "design"). */
 export function serviceEnByEnSlug(enSlug: string): ServiceEnCopy | undefined {
   const ptSlug = servicePtSlug(enSlug);
-  return ptSlug ? SERVICE_EN[ptSlug] : undefined;
+  return ptSlug ? serviceEn(ptSlug) : undefined;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1088,6 +1366,18 @@ export const VALUE_EN: Record<string, { title: string; text: string }> = {
   },
 };
 
-export function valueEn(ptTitle: string): { title: string; text: string } | undefined {
+export function valueEn(
+  ptTitle: string,
+  index?: number
+): { title: string; text: string } | undefined {
+  /* The ui_strings rows about.value.{i}.title/.text are positional
+   * (seeded in the values' stored order): when the caller knows the
+   * value's index, a database row wins over the code map. */
+  if (index !== undefined) {
+    const title = uiText("en", `about.value.${index}.title`);
+    if (title !== undefined) {
+      return { title, text: uiText("en", `about.value.${index}.text`) ?? "" };
+    }
+  }
   return VALUE_EN[ptTitle];
 }

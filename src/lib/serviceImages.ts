@@ -3,7 +3,26 @@
  * slug (the CMS slug is the Portuguese one in both locales). Files
  * live in public/images/site/. A service with no entry simply renders
  * without a photo.
+ *
+ * CMS conversion Phase 3: the paths are data first — the site_settings
+ * slots img_service_<slug> / img_service_menu_<slug> /
+ * img_service_audience_<slug> / img_case_<slug> (seeded with the map
+ * values below) win whenever set; the code maps remain the interim
+ * net. Primed from the store via src/lib/prime.ts.
  */
+let imageSettings: Record<string, string> = {};
+
+export function setServiceImageOverrides(
+  settings: Record<string, string> | undefined
+): void {
+  imageSettings = settings ?? {};
+}
+
+function slot(key: string): string | undefined {
+  const value = imageSettings[key]?.trim();
+  return value ? value : undefined;
+}
+
 export const SERVICE_IMAGES: Record<string, string> = {
   websites: "/images/site/service-websites.jpg",
   chatbots: "/images/site/service-chatbots.jpg",
@@ -13,7 +32,7 @@ export const SERVICE_IMAGES: Record<string, string> = {
 
 export function serviceImage(ptSlug: string | undefined): string | undefined {
   if (!ptSlug) return undefined;
-  return SERVICE_IMAGES[ptSlug];
+  return slot(`img_service_${ptSlug}`) ?? SERVICE_IMAGES[ptSlug];
 }
 
 /**
@@ -31,7 +50,7 @@ export const SERVICE_MENU_IMAGES: Record<string, string> = {
 
 export function serviceMenuImage(ptSlug: string | undefined): string | undefined {
   if (!ptSlug) return undefined;
-  return SERVICE_MENU_IMAGES[ptSlug];
+  return slot(`img_service_menu_${ptSlug}`) ?? SERVICE_MENU_IMAGES[ptSlug];
 }
 
 /**
@@ -51,7 +70,7 @@ export function serviceAudienceImage(
   ptSlug: string | undefined
 ): string | undefined {
   if (!ptSlug) return undefined;
-  return SERVICE_AUDIENCE_IMAGES[ptSlug];
+  return slot(`img_service_audience_${ptSlug}`) ?? SERVICE_AUDIENCE_IMAGES[ptSlug];
 }
 
 /**
@@ -70,5 +89,5 @@ export function caseImage(
 ): string | undefined {
   if (ownImage && ownImage.trim() !== "") return ownImage;
   if (!slug) return undefined;
-  return CASE_IMAGES[slug];
+  return slot(`img_case_${slug}`) ?? CASE_IMAGES[slug];
 }

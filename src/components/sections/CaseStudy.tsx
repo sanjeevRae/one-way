@@ -6,6 +6,7 @@ import JsonLd from "@/components/JsonLd";
 import { caseImage } from "@/lib/serviceImages";
 import type { SiteContent, WorkItem } from "@/lib/content";
 import { serviceEnSlug, serviceLabel, t, tr, type Locale } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema } from "@/lib/seo";
 
@@ -92,6 +93,7 @@ export default function CaseStudy({
   work: WorkItem;
   locale: Locale;
 }) {
+  primeContent(content);
   const work = localizeWork(content, rawWork, locale);
   const slug = work.slug ?? "";
   const client = (content.clients ?? []).find((c) => c.caseSlug === slug);

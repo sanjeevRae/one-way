@@ -7,13 +7,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import {
   localeFromPath,
+  mergeServiceI18n,
   serviceEnSlug,
   serviceLabel,
+  setUiStrings,
   t,
   whatsAppMessage,
   type Locale,
 } from "@/lib/i18n";
-import { serviceMenuImage } from "@/lib/serviceImages";
+import { serviceMenuImage, setServiceImageOverrides } from "@/lib/serviceImages";
 import { pathFor, twinPath } from "@/lib/routes";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import LocaleSwitchLink from "@/components/LocaleSwitchLink";
@@ -23,6 +25,9 @@ export interface HeaderService {
   label: string;
   icon: string;
   slug: string;
+  /** EN slug + label from the service's translation row, when it has one. */
+  enSlug?: string;
+  labelEn?: string;
 }
 
 /* Right-zone slideshow of the mega menu: portfolio images that
@@ -36,11 +41,35 @@ const MENU_SLIDES = [
 
 interface HeaderNavProps {
   phone: string;
-  logo: string;
+  /** Brand marks from the img_logo_* settings slots (Header resolves them). */
+  logoLight: string;
+  logoTeal: string;
+  /** Brand name from the site_name setting. */
+  siteName: string;
+  /** The ui_strings map (both locales) from the content store. */
+  ui: Record<string, Record<string, string>>;
+  /** The site_settings map, for the img_* slot lookups. */
+  imageSettings: Record<string, string>;
   services: HeaderService[];
 }
 
-export default function HeaderNav({ phone, services }: HeaderNavProps) {
+export default function HeaderNav({
+  phone,
+  logoLight,
+  logoTeal,
+  siteName,
+  ui,
+  imageSettings,
+  services,
+}: HeaderNavProps) {
+  /* Prime the DB-first lookups for the browser: the server render was
+   * primed by the layouts, but after hydration this module starts
+   * empty — the props carry the same store data across. */
+  setUiStrings(ui);
+  setServiceImageOverrides(imageSettings);
+  mergeServiceI18n(
+    services.map((s) => ({ slug: s.slug, enSlug: s.enSlug, labelEn: s.labelEn }))
+  );
   const pathname = usePathname() ?? "/";
   const locale: Locale = localeFromPath(pathname);
   const otherLocale: Locale = locale === "pt" ? "en" : "pt";
@@ -293,16 +322,17 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
               hero, and a deep-teal recolour of it on the scrolled
               stone bar (where pure white vanished). CSS toggles their
               opacity with the header state; both are 36px, so the
-              mark never jumps size. (The CMS `logo` prop is not
-              rendered here.) */}
+              mark never jumps size. (The paths come from the
+              img_logo_light / img_logo_teal settings slots, resolved
+              by the server Header.) */}
           <span className="site-brand-mark" aria-hidden="true">
-            <img className="site-brand-mark-white" src="/logo-transparent.png" alt="" decoding="async" />
-            <img className="site-brand-mark-teal" src="/logo-compass-teal.png" alt="" decoding="async" />
+            <img className="site-brand-mark-white" src={logoLight} alt="" decoding="async" />
+            <img className="site-brand-mark-teal" src={logoTeal} alt="" decoding="async" />
           </span>
-          <span>One Way Nepal</span>
+          <span>{siteName}</span>
         </Link>
 
-        <nav className="site-nav" aria-label="Primary">
+        <nav className="site-nav" aria-label={t(locale, "nav.ariaPrimary")}>
           <Link href={pathFor("home", locale) ?? "/"} className="site-nav-link">
             {t(locale, "nav.home")}
           </Link>
@@ -411,7 +441,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
             <div
               className="site-services-photo"
               role="img"
-              aria-label="Trabalhos de design e desenvolvimento"
+              aria-label={t(locale, "header.slideshowAria")}
             >
               {MENU_SLIDES.map((src, i) => (
                 <img
@@ -469,7 +499,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="site-drawer-head">
-              <span>One Way Nepal</span>
+              <span>{siteName}</span>
               <button
                 type="button"
                 aria-label={t(locale, "nav.closeMenu")}
@@ -479,7 +509,7 @@ export default function HeaderNav({ phone, services }: HeaderNavProps) {
               </button>
             </div>
 
-            <nav className="site-drawer-nav" aria-label="Mobile">
+            <nav className="site-drawer-nav" aria-label={t(locale, "nav.ariaMobile")}>
               <Link href={pathFor("home", locale) ?? "/"} onClick={() => setDrawerOpen(false)}>{t(locale, "nav.home")}</Link>
 
               <button

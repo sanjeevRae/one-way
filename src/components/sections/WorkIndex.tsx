@@ -6,6 +6,7 @@ import { workHasCase } from "./LogoStrip";
 import { caseImage } from "@/lib/serviceImages";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 
 /**
@@ -22,6 +23,7 @@ export default function WorkIndex({
   content: SiteContent;
   locale: Locale;
 }) {
+  primeContent(content);
   const works = content.works ?? [];
   const layout =
     works.length <= 1 ? "is-single" : works.length === 2 ? "is-pair" : "is-grid";

@@ -5,15 +5,16 @@ import ServicesMobileTabs from "./ServicesMobileTabs";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import type { SiteContent } from "@/lib/content";
 import {
-  SERVICE_PAIRINGS,
   serviceEn,
   serviceEnSlug,
   serviceLabel,
   serviceOneLiner,
+  servicePairings,
   t,
   whatsAppMessage,
   type Locale,
 } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { serviceAudienceImage, serviceImage } from "@/lib/serviceImages";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
@@ -53,6 +54,7 @@ export default function ServicesOverview({
   withHeading?: boolean;
   variant?: "strip" | "index";
 }) {
+  primeContent(content);
   const services = content.services ?? [];
   if (services.length === 0) return null;
 
@@ -182,9 +184,9 @@ export default function ServicesOverview({
       <section className="ow-pairings">
         <h2 data-reveal>{t(locale, "servicos.pairHeading")}</h2>
         <ul className="ow-pairings-list" data-reveal-group>
-          {SERVICE_PAIRINGS.map((pair) => (
-            <li data-reveal="small" key={pair.pt}>
-              {pair[locale]}
+          {servicePairings(locale).map((line) => (
+            <li data-reveal="small" key={line}>
+              {line}
             </li>
           ))}
         </ul>

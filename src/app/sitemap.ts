@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getContentStore } from "@/lib/db";
 import { pathFor, type RouteKey } from "@/lib/routes";
 import { serviceEnSlug } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { SITE_URL } from "@/lib/seo";
 
 // Content-driven (services, cases and posts come from the CMS), so the
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const content = await getContentStore();
+  primeContent(content);
   const entries: MetadataRoute.Sitemap = [];
   const seen = new Set<string>();
 

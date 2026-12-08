@@ -47,6 +47,11 @@ export function pricingPackageName(
   pkg: PricingPackage,
   locale: "pt" | "en"
 ): string {
+  /* The stored translation row (pricing_package_translations) wins
+   * in any locale that has one; the code dictionaries below are the
+   * interim net for rows without one. */
+  const fromDb = pkg.translations?.[locale]?.name;
+  if (fromDb?.trim()) return fromDb;
   if (locale !== "pt") return pkg.name;
   return (
     PACKAGE_NAME_PT[pkg.id] ??
@@ -68,9 +73,15 @@ const PLAN_NAME_PT: Record<string, string> = {
 };
 
 export function pricingPlanName(
-  name: string,
+  plan: PricingPlan | string,
   locale: "pt" | "en"
 ): string {
+  const name = typeof plan === "string" ? plan : plan.name;
+  /* The stored translation row (pricing_plan_translations) wins in
+   * any locale that has one; the dictionary is the interim net. */
+  const fromDb =
+    typeof plan === "string" ? undefined : plan.translations?.[locale]?.name;
+  if (fromDb?.trim()) return fromDb;
   if (locale !== "pt") return name;
   return PLAN_NAME_PT[name.trim().toLowerCase()] ?? name;
 }
@@ -112,20 +123,46 @@ const FEATURE_VALUE_PT: Record<string, string> = {
   "full seo management": "Gestão completa de SEO",
 };
 
+/* The shared feature vocabulary from pricing_feature_texts, primed
+ * from the content store (see src/lib/prime.ts): keyed by locale,
+ * then by the lower-cased source string, exactly like the code
+ * dictionaries below — which remain the interim net. */
+let featureTexts: Record<
+  string,
+  { label: Record<string, string>; value: Record<string, string> }
+> = {};
+
+export function setPricingFeatureTexts(
+  texts:
+    | Record<
+        string,
+        { label: Record<string, string>; value: Record<string, string> }
+      >
+    | undefined
+): void {
+  featureTexts = texts ?? {};
+}
+
 export function pricingFeatureLabel(
   label: string,
   locale: "pt" | "en"
 ): string {
+  const key = label.trim().toLowerCase();
+  const fromDb = featureTexts[locale]?.label[key];
+  if (fromDb) return fromDb;
   if (locale !== "pt") return label;
-  return FEATURE_LABEL_PT[label.trim().toLowerCase()] ?? label;
+  return FEATURE_LABEL_PT[key] ?? label;
 }
 
 export function pricingFeatureValue(
   value: string,
   locale: "pt" | "en"
 ): string {
+  const key = value.trim().toLowerCase();
+  const fromDb = featureTexts[locale]?.value[key];
+  if (fromDb) return fromDb;
   if (locale !== "pt") return value;
-  return FEATURE_VALUE_PT[value.trim().toLowerCase()] ?? value;
+  return FEATURE_VALUE_PT[key] ?? value;
 }
 
 const FEATURE_LABELS = [

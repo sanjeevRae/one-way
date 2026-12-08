@@ -20,7 +20,10 @@ export async function generateMetadata({
   const content = await getContentStore();
   const blog = content.blogs.find((b) => b.slug === slug);
   if (!blog) {
-    return { title: "Blog | One Way Nepal" };
+    /* The not-found fallback title comes from page_seo ('blogPost' —
+     * seeded with the literal that used to be hardcoded here). */
+    const fallback = content.pageSeo?.blogPost?.pt?.title?.trim();
+    return { title: fallback || "Blog | One Way Nepal" };
   }
   // Posts are single-language documents with no locale twin, so the
   // alternates reference only the post's own URL.

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getContentStore } from "@/lib/db";
 import ServicePage from "@/components/sections/ServicePage";
 import { serviceEn, serviceEnSlug, serviceOneLiner } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { pageMetadata, DEFAULT_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const content = await getContentStore();
+  primeContent(content);
   const service = (content.services ?? []).find((s) => s.slug === slug);
   if (!service) return {};
   const locale = "pt" as const;
@@ -40,6 +42,7 @@ export default async function ServiceDetailPage({
 }) {
   const { slug } = await params;
   const content = await getContentStore();
+  primeContent(content);
   const service = (content.services ?? []).find((s) => s.slug === slug);
   if (!service) notFound();
 

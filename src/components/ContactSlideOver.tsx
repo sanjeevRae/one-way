@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import emailjs from "@emailjs/browser";
 import { ArrowRight, X } from "lucide-react";
+import { localeFromPath, t } from "@/lib/i18n";
 
 interface ContactSlideOverProps {
   open: boolean;
@@ -17,8 +19,15 @@ interface ContactSlideOverProps {
  * - Sends the message through EmailJS using NEXT_PUBLIC_EMAILJS_* env vars.
  * - If the env vars are not configured yet, a clear notice is shown instead
  *   of silently failing.
+ * - Every label reads ui_strings (group "contact") via t(); the rows
+ *   are seeded with these English literals in both locales (the form
+ *   rendered English on both), so the dictionary in lib/i18n is the
+ *   interim net and the database wins once primed (the header nav
+ *   primes the same module from its props on every page).
  */
 export default function ContactSlideOver({ open, onClose }: ContactSlideOverProps) {
+  const pathname = usePathname() ?? "/";
+  const locale = localeFromPath(pathname);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -60,9 +69,7 @@ export default function ContactSlideOver({ open, onClose }: ContactSlideOverProp
     setStatus(null);
     try {
       if (!configured) {
-        throw new Error(
-          "Email service is not configured yet. Add NEXT_PUBLIC_EMAILJS_SERVICE_ID, NEXT_PUBLIC_EMAILJS_TEMPLATE_ID and NEXT_PUBLIC_EMAILJS_PUBLIC_KEY to .env.local."
-        );
+        throw new Error(t(locale, "contact.notConfigured"));
       }
       await emailjs.send(
         serviceId as string,
@@ -72,7 +79,7 @@ export default function ContactSlideOver({ open, onClose }: ContactSlideOverProp
       );
       setStatus({
         kind: "success",
-        text: "Thanks! Your message has been sent — we'll get back to you soon.",
+        text: t(locale, "contact.success"),
       });
       setName("");
       setEmail("");
@@ -80,7 +87,7 @@ export default function ContactSlideOver({ open, onClose }: ContactSlideOverProp
     } catch (err) {
       setStatus({
         kind: "error",
-        text: err instanceof Error ? err.message : "Something went wrong. Please try again.",
+        text: err instanceof Error ? err.message : t(locale, "contact.errorGeneric"),
       });
     } finally {
       setSending(false);
@@ -102,59 +109,59 @@ export default function ContactSlideOver({ open, onClose }: ContactSlideOverProp
         className={`contact-panel${open ? " open" : ""}`}
         role="dialog"
         aria-modal={open}
-        aria-label="Contact us"
+        aria-label={t(locale, "contact.aria")}
         aria-hidden={!open}
       >
         <div className="contact-panel-head">
-          <span className="contact-kicker">Let&apos;s talk</span>
-          <button className="contact-close" aria-label="Close contact form" onClick={onClose}>
+          <span className="contact-kicker">{t(locale, "contact.kicker")}</span>
+          <button className="contact-close" aria-label={t(locale, "contact.closeAria")} onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
         <div className="contact-panel-body">
           <h2>
-            Get in touch.
+            {t(locale, "contact.heading")}
           </h2>
           <p className="contact-sub">
-            Fill out the form below to connect with our team.
+            {t(locale, "contact.sub")}
           </p>
 
           <form className="contact-form" onSubmit={handleSubmit}>
             <div className="contact-row">
               <div className="contact-field">
-                <label htmlFor="contact-name">Name</label>
+                <label htmlFor="contact-name">{t(locale, "contact.nameLabel")}</label>
                 <input
                   id="contact-name"
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter your full name"
+                  placeholder={t(locale, "contact.namePlaceholder")}
                 />
               </div>
               <div className="contact-field">
-                <label htmlFor="contact-email">Your Email</label>
+                <label htmlFor="contact-email">{t(locale, "contact.emailLabel")}</label>
                 <input
                   id="contact-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
+                  placeholder={t(locale, "contact.emailPlaceholder")}
                 />
               </div>
             </div>
 
             <div className="contact-field">
-              <label htmlFor="contact-message">Tell us more about your project</label>
+              <label htmlFor="contact-message">{t(locale, "contact.messageLabel")}</label>
               <textarea
                 id="contact-message"
                 required
                 rows={8}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Something about your great idea"
+                placeholder={t(locale, "contact.messagePlaceholder")}
               />
             </div>
 
@@ -179,7 +186,7 @@ export default function ContactSlideOver({ open, onClose }: ContactSlideOverProp
               form?.requestSubmit();
             }}
           >
-            {sending ? "Sending…" : "Submit the request"} <ArrowRight size={16} />
+            {sending ? t(locale, "contact.sending") : t(locale, "contact.submit")} <ArrowRight size={16} />
           </button>
         </div>
       </aside>

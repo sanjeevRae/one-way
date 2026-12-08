@@ -15,6 +15,7 @@ import {
   DEFAULT_PRICING_NOTE_TEXT,
 } from "@/lib/content";
 import { t, whatsAppMessage, type Locale } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 import { breadcrumbSchema } from "@/lib/seo";
@@ -43,6 +44,7 @@ export default async function PricingView({ locale }: { locale: Locale }) {
 
   try {
     const store = await getContentStore();
+    primeContent(store);
     if (store.pricingPackages.length > 0) {
       pricingPackages = store.pricingPackages;
     }
@@ -57,13 +59,15 @@ export default async function PricingView({ locale }: { locale: Locale }) {
 
   /* Stored package names, plan tier names and feature strings are
    * English (defaults and CMS rows alike); the PT page shows them
-   * localised code-side, without a database edit. */
+   * localised from the stored translation rows / feature texts
+   * (pricing_*_translations, pricing_feature_texts), with the code
+   * dictionaries in lib/pricing as the interim net. */
   pricingPackages = pricingPackages.map((pkg) => ({
     ...pkg,
     name: pricingPackageName(pkg, locale),
     plans: pkg.plans.map((plan) => ({
       ...plan,
-      name: pricingPlanName(plan.name, locale),
+      name: pricingPlanName(plan, locale),
       features: plan.features.map((feature) => ({
         label: pricingFeatureLabel(feature.label, locale),
         value: pricingFeatureValue(feature.value, locale),

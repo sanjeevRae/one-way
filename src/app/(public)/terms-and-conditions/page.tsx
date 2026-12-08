@@ -6,9 +6,17 @@ import { getContentStore } from "@/lib/db";
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Terms & Conditions | One Way Nepal",
-};
+/* The tab title comes from page_seo ('terms' — seeded with the
+ * literal that used to be hardcoded here). The page is a single
+ * shared document for both locales, so the PT row is the canonical
+ * one, exactly as the static export behaved. */
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getContentStore();
+  const seo = content.pageSeo?.terms?.pt;
+  return {
+    title: seo?.title?.trim() || "Terms & Conditions | One Way Nepal",
+  };
+}
 
 export default async function TermsPage() {
   const { terms } = await getContentStore();

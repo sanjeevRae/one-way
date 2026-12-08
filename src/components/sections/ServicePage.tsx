@@ -18,6 +18,7 @@ import { caseImage, serviceImage } from "@/lib/serviceImages";
 import type { SiteContent } from "@/lib/content";
 import type { ProcessStep, ServiceExtra, ServiceItem } from "@/lib/sections";
 import { serviceEnSlug, serviceLabel, t, tr, whatsAppMessageFor, type Locale } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema, serviceSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
@@ -97,6 +98,7 @@ export default function ServicePage({
   service: ServiceItem;
   display: ServiceDisplay;
 }) {
+  primeContent(content);
   const slug = service.slug ?? "";
   // URLs and hreflang use the locale's own slug (design <-> design-grafico).
   const urlSlug =

@@ -4,6 +4,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, whatsAppMessage, type Locale } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
@@ -24,6 +25,7 @@ export default function Hero({
   content: SiteContent;
   locale: Locale;
 }) {
+  primeContent(content);
   const kicker = tr(locale, content.heroKicker, content.translations, "heroKicker");
   const heading = tr(locale, content.heroHeading, content.translations, "heroHeading");
   const outcome = tr(locale, content.heroOutcome, content.translations, "heroOutcome");
@@ -31,11 +33,24 @@ export default function Hero({
 
   const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
 
+  /* The hero photographs are data: the img_hero_desktop /
+   * img_hero_mobile settings slots first (seeded with today's
+   * photos), then the Branding hero-image upload (heroImage — it
+   * used to be written by the admin and rendered nowhere), then the
+   * long-standing paths as the interim net. */
+  const settings = content.siteSettings ?? {};
+  const heroDesktop =
+    settings.img_hero_desktop?.trim() ||
+    content.heroImage?.trim() ||
+    "/images/site/hero-wide.jpg";
+  const heroMobile =
+    settings.img_hero_mobile?.trim() || "/images/site/hero-mobile.jpg";
+
   return (
     <section className="ow-hero">
       <div className="ow-hero-bg" aria-hidden="true">
         <Image
-          src="/images/site/hero-wide.jpg"
+          src={heroDesktop}
           alt=""
           fill
           priority
@@ -48,7 +63,7 @@ export default function Hero({
             frame (faces in the upper half) takes over; CSS swaps
             which of the two renders. */}
         <Image
-          src="/images/site/hero-mobile.jpg"
+          src={heroMobile}
           alt=""
           fill
           priority
@@ -76,11 +91,7 @@ export default function Hero({
         </div>
         <div className="ow-hero-cue" aria-hidden="true">
           <CompassRose size={44} needle="#D9A93B" className="ow-hero-compass" />
-          <span className="ow-hero-coords">
-            {locale === "pt"
-              ? "27.655282° N, 85.316853° L · LALITPUR, NEPAL"
-              : "27.655282° N, 85.316853° E · LALITPUR, NEPAL"}
-          </span>
+          <span className="ow-hero-coords">{t(locale, "hero.coords")}</span>
         </div>
       </div>
     </section>

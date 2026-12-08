@@ -4,6 +4,7 @@ import PageHead from "./PageHead";
 import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, valueEn, type Locale } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
@@ -27,10 +28,15 @@ export default function AboutSections({
   content: SiteContent;
   locale: Locale;
 }) {
+  primeContent(content);
   const about = content.about;
   const hasFounder = Boolean(
     about?.founderPhoto.trim() && about?.founderGreeting.trim()
   );
+  /* The Boudhanath photograph is the img_about_main settings slot
+   * (seeded with today's path); the literal is the interim net. */
+  const aboutPhoto =
+    content.siteSettings?.img_about_main?.trim() || "/images/site/about-main.jpg";
 
   const whoWeAre = tr(locale, about?.whoWeAre ?? "", content.translations, "whoWeAre")
     .split(/\n{2,}/)
@@ -39,9 +45,9 @@ export default function AboutSections({
   const bridgeText = tr(locale, about?.bridgeText ?? "", content.translations, "bridgeText");
 
   const values = (about?.values ?? [])
-    .map((value) => {
+    .map((value, valueIndex) => {
       if (locale === "en") {
-        const en = valueEn(value.title);
+        const en = valueEn(value.title, valueIndex);
         return en ? { title: en.title, text: en.text } : null;
       }
       return value.title.trim() || value.text.trim() ? value : null;
@@ -83,7 +89,7 @@ export default function AboutSections({
         <div className="ow-wrap">
           <figure className="ow-about-figure" data-reveal="fade">
             <Image
-              src="/images/site/about-main.jpg"
+              src={aboutPhoto}
               alt={t(locale, "sobre.photoAlt")}
               width={1440}
               height={960}

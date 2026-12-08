@@ -9,12 +9,21 @@ import { pageMetadata } from "@/lib/seo";
 // posts are English — so the listing is the shared one.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = pageMetadata({
-  locale: "en",
-  routeKey: "blogs",
-  title: "Blogs | One Way Nepal",
-  description: "Ideas on design, development and AI from the One Way Nepal team.",
-});
+/* Title/description come from page_seo ('blogs', EN row — seeded
+ * with the literals that used to be hardcoded here). */
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getContentStore();
+  const seo = content.pageSeo?.blogs?.en;
+  return pageMetadata({
+    locale: "en",
+    routeKey: "blogs",
+    title: seo?.title?.trim() || "Blogs | One Way Nepal",
+    description:
+      seo?.description?.trim() ||
+      "Ideas on design, development and AI from the One Way Nepal team.",
+    ...(seo?.ogImage?.trim() ? { image: seo.ogImage.trim() } : {}),
+  });
+}
 
 export default async function EnglishBlogsPage() {
   const content = await getContentStore();

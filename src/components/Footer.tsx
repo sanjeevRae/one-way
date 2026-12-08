@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getContentStore } from "@/lib/db";
+import { primeContent } from "@/lib/prime";
 import { serviceEnSlug, serviceLabel, t, whatsAppHref, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
 import LocaleSwitchLink from "@/components/LocaleSwitchLink";
@@ -122,9 +123,22 @@ function TikTokIcon() {
 
 export default async function Footer() {
   const content = await getContentStore();
+  primeContent(content);
   const requestHeaders = await headers();
   const locale: Locale = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
   const otherLocale: Locale = locale === "pt" ? "en" : "pt";
+
+  /* Brand identity from site_settings (Phase 1 seed keys), with the
+   * long-standing literals as the interim net. */
+  const settings = content.siteSettings ?? {};
+  const siteName = settings.site_name?.trim() || "One Way Nepal";
+  const brandWordmark = settings.brand_wordmark?.trim() || "One Way";
+  const brandSub = settings.brand_sub?.trim() || "Technology Pvt. Ltd.";
+  const brandStrapline = settings.brand_strapline?.trim() || "Move Forward";
+  const companyLegalName =
+    settings.company_legal_name?.trim() || "One Way Technology Pvt. Ltd.";
+  const footerCompass =
+    settings.img_footer_compass?.trim() || "/logo-compass.png";
 
   const contactAddress = content.contactAddress?.trim() || DEFAULT_CONTACT_ADDRESS;
   const contactPhone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
@@ -136,7 +150,7 @@ export default async function Footer() {
     {
       key: "facebook",
       label: "Facebook",
-      token: "[FB]",
+      token: t(locale, "footer.tokenFacebook"),
       href: safeSocialUrl(content.socialFacebook),
       icon: <FacebookIcon />,
       visible: socialVisibility.facebook,
@@ -144,7 +158,7 @@ export default async function Footer() {
     {
       key: "instagram",
       label: "Instagram",
-      token: "[IG]",
+      token: t(locale, "footer.tokenInstagram"),
       href: safeSocialUrl(content.socialInstagram),
       icon: <InstagramIcon />,
       visible: socialVisibility.instagram,
@@ -152,7 +166,7 @@ export default async function Footer() {
     {
       key: "tiktok",
       label: "TikTok",
-      token: "[TT]",
+      token: t(locale, "footer.tokenTiktok"),
       href: safeSocialUrl(content.socialTiktok),
       icon: <TikTokIcon />,
       visible: socialVisibility.tiktok,
@@ -180,7 +194,7 @@ export default async function Footer() {
       "/servicos";
     return {
       id: String(s.id),
-      label: serviceLabel(locale, { label: String(s.label ?? ""), slug }),
+      label: serviceLabel(locale, s),
       href,
     };
   });
@@ -207,7 +221,7 @@ export default async function Footer() {
           <Link
             href={pathFor("home", locale) ?? "/"}
             className="site-footer-logo"
-            aria-label="One Way Nepal"
+            aria-label={siteName}
           >
             {/* Horizontal lockup: the original compass artwork
                 (public/logo-compass.png) beside the wordmark set as
@@ -218,7 +232,7 @@ export default async function Footer() {
                 in Meena's artwork (it wraps under the stack, as one
                 unit, when the row cannot fit). */}
             <Image
-              src="/logo-compass.png"
+              src={footerCompass}
               alt=""
               width={266}
               height={270}
@@ -231,11 +245,11 @@ export default async function Footer() {
                 exactly as before. */}
             <span className="site-footer-logo-divider" aria-hidden="true" />
             <span className="site-footer-logo-side">
-              <span className="site-footer-logo-wordmark">One Way</span>
-              <span className="site-footer-logo-sub">Technology Pvt. Ltd.</span>
+              <span className="site-footer-logo-wordmark">{brandWordmark}</span>
+              <span className="site-footer-logo-sub">{brandSub}</span>
               <span className="site-footer-tagline">
                 <span className="site-footer-tagline-rule" aria-hidden="true" />
-                <span className="site-footer-tagline-text">Move Forward</span>
+                <span className="site-footer-tagline-text">{brandStrapline}</span>
               </span>
             </span>
           </Link>
@@ -270,28 +284,28 @@ export default async function Footer() {
                 display:none at ≥768px, where the icons stay. */}
             <p>
               <span className="site-footer-contact-token" aria-hidden="true">
-                [A]
+                {t(locale, "footer.tokenAddress")}
               </span>
               <MapPin size={15} />
               <span>{contactAddress}</span>
             </p>
             <p>
               <span className="site-footer-contact-token" aria-hidden="true">
-                [T]
+                {t(locale, "footer.tokenPhone")}
               </span>
               <Phone size={15} />
               <a href={`tel:${telHref}`}>{contactPhone}</a>
             </p>
             <p>
               <span className="site-footer-contact-token" aria-hidden="true">
-                [M]
+                {t(locale, "footer.tokenEmail")}
               </span>
               <Mail size={15} />
               <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
             </p>
             <p className="site-footer-contact-wa">
               <span className="site-footer-contact-token" aria-hidden="true">
-                [W]
+                {t(locale, "footer.tokenWhatsapp")}
               </span>
               <WhatsAppIcon />
               <a
@@ -366,10 +380,10 @@ export default async function Footer() {
         <nav className="site-footer-col site-footer-col-legal" aria-label={t(locale, "footer.legal")}>
           <h3>{t(locale, "footer.legal")}</h3>
           <Link href={pathFor("privacy", locale) ?? "/privacy-policy"}>
-            {locale === "pt" ? "Política de Privacidade" : "Privacy Policy"}
+            {t(locale, "footer.privacyFull")}
           </Link>
           <Link href={pathFor("terms", locale) ?? "/terms-and-conditions"}>
-            {locale === "pt" ? "Termos e Condições" : "Terms & Conditions"}
+            {t(locale, "footer.termsFull")}
           </Link>
         </nav>
         </div>
@@ -394,7 +408,7 @@ export default async function Footer() {
 
       <div className="site-footer-bottom">
         <p>
-          © {new Date().getFullYear()} One Way Technology Pvt. Ltd. {t(locale, "footer.rights")}
+          © {new Date().getFullYear()} {companyLegalName} {t(locale, "footer.rights")}
         </p>
         {/* Mobile-only (round 19 mock): the legal pair as short
             arrowed links at the bottom bar's right edge (the Legal
