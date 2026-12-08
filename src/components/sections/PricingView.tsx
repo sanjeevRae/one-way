@@ -108,6 +108,8 @@ export default async function PricingView({ locale }: { locale: Locale }) {
           phone={phone}
           message={whatsAppMessage(locale, "precos")}
           ctaLabel={t(locale, "cta.contact")}
+          showAllLabel={t(locale, "precos.showAllFeatures")}
+          showLessLabel={t(locale, "precos.showLessFeatures")}
         />
 
         <section className="pricing-note" data-reveal>

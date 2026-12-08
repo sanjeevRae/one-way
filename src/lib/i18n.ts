@@ -124,6 +124,8 @@ export type UiKey =
   | "precos.heading"
   | "precos.intro"
   | "precos.different"
+  | "precos.showAllFeatures"
+  | "precos.showLessFeatures"
   | "chat.botName"
   | "chat.visitor"
   | "chat.bot"
@@ -322,6 +324,11 @@ const UI: Record<UiKey, Record<Locale, string>> = {
     pt: "Tem algo diferente em mente?",
     en: "Have something different in mind?",
   },
+  "precos.showAllFeatures": {
+    pt: "Ver todas as características",
+    en: "See all features",
+  },
+  "precos.showLessFeatures": { pt: "Ver menos", en: "Show less" },
   "chat.botName": { pt: "One Way Bot • Online", en: "One Way Bot • Online" },
   "chat.visitor": {
     pt: "Olá! Preciso de um site + atendimento automático.",

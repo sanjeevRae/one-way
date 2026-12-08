@@ -11611,3 +11611,51 @@ html[data-locale-switching] .ow-page-fade {
     scroll-snap-align: start;
   }
 }
+
+/* --- Round 6: pricing feature-list expander (mobile) ---
+   Each plan card's matrix runs to ~16 rows; on phones that is a long
+   dense stack before the CTA. Below 768px only the first six rows
+   show until the card's own toggle expands the rest in place (the
+   .is-expanded class is state, the hiding is purely this media
+   query). The toggle is display:none outside the query, so desktop
+   always renders the full list and never sees the button. */
+
+.pricing-features-toggle {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .pricing-plan-features:not(.is-expanded) li.pricing-feature-extra {
+    display: none;
+  }
+
+  .pricing-features-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 10px 16px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pricing-features-toggle-icon {
+    flex: none;
+    transition: transform 200ms ease;
+  }
+
+  .pricing-features-toggle[aria-expanded="true"] .pricing-features-toggle-icon {
+    transform: rotate(180deg);
+  }
+}
