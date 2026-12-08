@@ -48,6 +48,25 @@ export function localizeWork(
 }
 
 /**
+ * The live-site label with its ↗ bound to the last segment (the
+ * final dot-part of the domain, or the last word) inside a nowrap
+ * span, so the arrow can never orphan onto its own line — the same
+ * pattern as the process titles' .ow-process-tail.
+ */
+function SiteLabel({ label }: { label: string }) {
+  const cut = Math.max(label.lastIndexOf("."), label.lastIndexOf(" "));
+  if (cut <= 0 || cut === label.length - 1) {
+    return <span className="ow-case-tail">{label} ↗</span>;
+  }
+  return (
+    <>
+      {label.slice(0, cut)}
+      <span className="ow-case-tail">{label.slice(cut)} ↗</span>
+    </>
+  );
+}
+
+/**
  * Case study page body, shared by the PT page (/trabalhos/{slug}) and
  * its EN twin (/en/work/{slug}). Design V3: a light PageHead carries
  * the breadcrumb, title and summary. Below it, a sticky-split layout
@@ -188,7 +207,7 @@ export default function CaseStudy({
                       rel="noopener noreferrer"
                       className="ow-case-meta-link"
                     >
-                      {siteLabel} ↗
+                      <SiteLabel label={siteLabel} />
                     </a>
                   </span>
                 </>
@@ -296,7 +315,7 @@ export default function CaseStudy({
                         rel="noopener noreferrer"
                         className="ow-case-meta-link"
                       >
-                        {siteLabel} ↗
+                        <SiteLabel label={siteLabel} />
                       </a>
                     </p>
                   )}

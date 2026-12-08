@@ -86,7 +86,7 @@ export default async function Footer() {
   const telHref = contactPhone.replace(/[^+\d]/g, "");
 
   const socialVisibility = content.socialVisibility;
-  const socials = [
+  const allSocials = [
     {
       key: "facebook",
       label: "Facebook",
@@ -109,6 +109,13 @@ export default async function Footer() {
       visible: socialVisibility.tiktok,
     },
   ];
+
+  /* An icon renders ONLY when its configured URL is a real link:
+     safeSocialUrl degrades empty/invalid settings to "#", and a dead
+     "#" icon is worse than none. When nothing is configured the whole
+     social block (heading included) disappears; URLs entered later in
+     the admin bring the icons back with no code change. */
+  const socials = allSocials.filter((s) => s.visible && s.href !== "#");
 
   // Service links point at each service's own page, exactly like the
   // header panel: on EN, only the core slugs have an EN page, so the
@@ -196,25 +203,24 @@ export default async function Footer() {
               </a>
             </p>
           </div>
-          <div className="site-footer-social-wrap">
-            <h3>{t(locale, "footer.stayInTouch")}</h3>
-            <div className="site-footer-socials">
-              {socials
-                .filter((s) => s.visible)
-                .map((s) => (
+          {socials.length > 0 && (
+            <div className="site-footer-social-wrap">
+              <h3>{t(locale, "footer.stayInTouch")}</h3>
+              <div className="site-footer-socials">
+                {socials.map((s) => (
                   <a
                     key={s.key}
                     href={s.href}
                     aria-label={s.label}
-                    {...(s.href !== "#"
-                      ? { target: "_blank", rel: "noopener noreferrer" }
-                      : {})}
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
                     {s.icon}
                   </a>
                 ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className="site-footer-cols">

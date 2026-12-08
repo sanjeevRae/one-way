@@ -9210,11 +9210,14 @@ html {
 .ow-service-panel-wash {
   position: absolute;
   inset: 0;
+  /* Deepened (round 3): the old wash let bright photo highlights
+     reach the panel text. The scrim now holds 0.88 at the foot and
+     keeps a 0.45 veil to past halfway before clearing. */
   background: linear-gradient(
-    0deg,
-    rgba(4, 51, 46, 0.88) 0%,
-    rgba(4, 51, 46, 0.55) 34%,
-    rgba(4, 51, 46, 0) 62%
+    to top,
+    rgba(6, 44, 38, 0.88) 0%,
+    rgba(6, 44, 38, 0.45) 55%,
+    transparent 100%
   );
 }
 
@@ -10993,6 +10996,12 @@ html[data-locale-switching] .ow-page-fade {
   white-space: nowrap;
 }
 
+/* Same binding for the case pages' live-site label: its last
+   segment + ↗ travel together (both breakpoints). */
+.ow-case-tail {
+  white-space: nowrap;
+}
+
 /* Mobile-only process elements stay out of the desktop render. */
 .ow-process-line,
 .ow-process-stepnum {
@@ -11261,38 +11270,66 @@ html[data-locale-switching] .ow-page-fade {
     padding: 2px;
   }
 
+  /* Round 3: the segments' vertical padding grows 8px -> 11px so
+     the pill stands 40px tall (2+2 shell + 14.4 line + 22 padding)
+     and the anchors fill it — the drawer pill keeps its own size.
+     Inline padding drops to 6px: the bar's width budget (below)
+     needs the 8px back. */
   .site-lang-mobile .site-lang-seg a {
-    padding: 8px 8px;
+    padding: 11px 6px;
   }
 
   .site-lang-mobile .site-lang-seg.is-active {
-    padding: 8px 8px;
+    padding: 11px 6px;
   }
 
+  /* Round 3 width budget: at 360px the bar's contents (mark 36 +
+     wordmark + pill + CTA + burger + gaps) overran the 332px inner
+     width by ~26px, so the brand link shrank and the actions painted
+     over the wordmark's tail. Every gap/padding in the bar gives a
+     few px back: bar padding 14->12, gaps 8/6->6/5, brand gap 8->6,
+     CTA inline padding 14->8 (the .whatsapp-btn-primary rule won
+     over this block's plainer .site-header-cta rule, so it is the
+     one tightened here). Total content ~324px: fits 360 with slack,
+     and 390 keeps a clear gap before the pill. */
   .site-header-bar {
-    gap: 8px;
-    padding-inline: 14px;
+    gap: 6px;
+    padding-inline: 12px;
   }
 
   .site-header-actions {
-    gap: 6px;
+    gap: 5px;
   }
 
   .site-header-cta {
     padding: 8px 10px;
   }
 
+  .site-header-cta.whatsapp-btn-primary {
+    padding-inline: 8px;
+  }
+
   .site-brand {
-    gap: 8px;
+    gap: 6px;
+    flex: none;
+    /* Round 3: 13px (was 16px) so the two-line lockup fits its
+       measure with room to spare beside the pill. */
+    font-size: 13px;
   }
 
   /* With the pill, the CTA and the burger all in the phone bar, the
      wordmark stacks as a deliberate two-line lockup (One Way /
      Nepal — the same stack the hero state already produced) instead
-     of being crushed word by word into three lines. */
+     of being crushed word by word into three lines. Round 3: neither
+     the link nor the span flex-shrinks (that squeeze is what
+     produced the 3-line stack and the pill overlap), and the
+     measure is tuned to the smaller size: "One Way" measures
+     ~60px at 13px, so 62px keeps it whole on line one while
+     "Nepal" wraps to line two. */
   .site-brand > span:last-child {
-    max-width: 72px;
-    line-height: 1.12;
+    flex: none;
+    max-width: 62px;
+    line-height: 1.15;
   }
 
   .site-burger {
@@ -11374,10 +11411,10 @@ html[data-locale-switching] .ow-page-fade {
     padding-bottom: 2px;
     -webkit-mask-image: linear-gradient(
       to right,
-      #000 calc(100% - 24px),
+      #000 calc(100% - 36px),
       transparent
     );
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
   }
 
   .ow-services-index-list::-webkit-scrollbar {
@@ -11482,7 +11519,7 @@ html[data-locale-switching] .ow-page-fade {
   .site-footer-col a {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 44px;
     padding-block: 5px;
     font-size: 13px;
     line-height: 1.3;
@@ -11503,6 +11540,29 @@ html[data-locale-switching] .ow-page-fade {
   .site-footer .site-lang-switch .is-active {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 44px;
   }
+}
+
+/* --- Round 3: footer muted text up to full legibility ----------------
+   The bottom bar (copyright line) and the footer's language switch
+   sat at #9db8b2 / #8fa5a0 on the deep teal — under 80% white. They
+   (and the company line under the footer wordmark, 75% stone) now
+   meet the #b8d8d0 bar. Appended last so it wins over every earlier
+   footer generation; the active language stays pure white. */
+
+.site-footer-bottom {
+  color: #b8d8d0;
+}
+
+.site-footer .site-lang-switch {
+  color: #b8d8d0;
+}
+
+.site-footer .site-lang-switch a {
+  color: #b8d8d0;
+}
+
+.site-footer-logo-sub {
+  color: rgba(244, 241, 234, 0.88);
 }

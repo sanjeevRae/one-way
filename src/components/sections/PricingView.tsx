@@ -25,8 +25,9 @@ import JsonLd from "@/components/JsonLd";
  */
 export default async function PricingView({ locale }: { locale: Locale }) {
   let pricingPackages = DEFAULT_PRICING_PACKAGES;
-  // The owner's supplied banner ships as the default; a CMS-set
-  // pricingHero (admin panel) still overrides it when present.
+  // The default banner is a text-free stock photo (Pexels 845451,
+  // wide crop) — the old artwork had English words baked in. A
+  // CMS-set pricingHero (admin panel) still overrides it when present.
   let pricingHero = "/images/site/pricing-banner.jpg";
   let pricingNoteHeading = DEFAULT_PRICING_NOTE_HEADING;
   let pricingNoteText = DEFAULT_PRICING_NOTE_TEXT;
@@ -77,7 +78,7 @@ export default async function PricingView({ locale }: { locale: Locale }) {
               src={pricingHero}
               alt="Pricing banner"
               width={1920}
-              height={640}
+              height={860}
               priority
               unoptimized
               sizes="100vw"
