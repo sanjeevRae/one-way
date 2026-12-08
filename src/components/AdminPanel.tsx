@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Pencil, Plus, Save, Trash2, X, Upload, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Pencil, Plus, Save, Trash2, X, Upload, ChevronDown, Menu } from "lucide-react";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import type {
   AboutContent,
@@ -34,7 +34,7 @@ import {
   type SocialVisibility,
 } from "@/lib/site";
 
-type Tab = "blogs" | "privacy" | "terms" | "careers" | "testimonials" | "faqs" | "branding" | "intro" | "services" | "work" | "clients" | "about" | "pricing" | "uitext" | "seo";
+type Tab = "dashboard" | "blogs" | "privacy" | "terms" | "careers" | "testimonials" | "faqs" | "branding" | "intro" | "services" | "work" | "clients" | "about" | "pricing" | "uitext" | "seo";
 type Status = { kind: "success" | "error"; message: string } | null;
 
 // Local copy of the empty About block (content.ts itself is server-only).
@@ -102,23 +102,172 @@ const EMPTY_CONTENT: SiteContent = {
   contentVersion: 0,
 };
 
-const TABS: Array<{ key: Tab; label: string }> = [
-  { key: "blogs", label: "Blogs" },
-  { key: "privacy", label: "Privacy Policy" },
-  { key: "terms", label: "Terms & Conditions" },
-  { key: "careers", label: "Careers" },
-  { key: "testimonials", label: "Testimonials" },
-  { key: "faqs", label: "FAQs" },
-  { key: "intro", label: "Intro" },
-  { key: "services", label: "Services" },
-  { key: "work", label: "Work" },
-  { key: "clients", label: "Clients" },
-  { key: "about", label: "About" },
-  { key: "pricing", label: "Pricing" },
-  { key: "uitext", label: "UI Text" },
-  { key: "seo", label: "Page SEO" },
-  { key: "branding", label: "Branding" },
+/** Sidebar navigation: friendly names, grouped the way the owner thinks
+ *  about the site. Every editor that existed as a tab lives here. */
+const NAV_GROUPS: Array<{
+  heading?: string;
+  items: Array<{ key: Tab; label: string }>;
+}> = [
+  { items: [{ key: "dashboard", label: "Dashboard" }] },
+  {
+    heading: "Website",
+    items: [
+      { key: "intro", label: "Homepage" },
+      { key: "about", label: "About us" },
+      { key: "services", label: "Services" },
+      { key: "work", label: "Projects" },
+      { key: "clients", label: "Clients" },
+      { key: "testimonials", label: "Customer reviews" },
+      { key: "pricing", label: "Pricing" },
+    ],
+  },
+  {
+    heading: "Content",
+    items: [
+      { key: "blogs", label: "Blog posts" },
+      { key: "careers", label: "Careers" },
+      { key: "faqs", label: "Questions & answers" },
+    ],
+  },
+  {
+    heading: "Legal",
+    items: [
+      { key: "privacy", label: "Privacy Policy" },
+      { key: "terms", label: "Terms & Conditions" },
+    ],
+  },
+  {
+    heading: "Settings",
+    items: [
+      { key: "branding", label: "Logo, images & social" },
+      { key: "uitext", label: "Website wording" },
+      { key: "seo", label: "Google & search appearance" },
+    ],
+  },
 ];
+
+/** JSON with sorted object keys — the honest basis for dirty checks, so a
+ *  draft is "changed" only when a value actually changed. */
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value) ?? "null";
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(",")}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys
+    .map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`)
+    .join(",")}}`;
+}
+
+/** Every section's draft state in one bundle — the unit the save bar
+ *  snapshots, compares and restores. */
+type DraftsBundle = {
+  intro: {
+    heroKicker: string;
+    heroHeading: string;
+    heroOutcome: string;
+    heroEn: { heroKicker: string; heroHeading: string; heroOutcome: string };
+    introKicker: string;
+    introHeading: string;
+    introStats: IntroStat[];
+    homeProcess: ProcessStep[];
+  };
+  services: {
+    kicker: string;
+    heading: string;
+    more: number;
+    items: ServiceItem[];
+  };
+  work: { heading: string; subtext: string; items: WorkItem[] };
+  about: AboutContent;
+  pricing: {
+    packages: PricingPackage[];
+    hero: string;
+    noteHeading: string;
+    noteText: string;
+    noteContact: string;
+    featureTexts: SiteContent["pricingFeatureTexts"];
+  };
+  branding: {
+    heroLogo: string;
+    heroImage: string;
+    address: string;
+    phone: string;
+    email: string;
+    facebook: string;
+    instagram: string;
+    tiktok: string;
+    sectionVisibility: SectionVisibility;
+    socialVisibility: SocialVisibility;
+    siteSettings: Record<string, string>;
+  };
+  uitext: { ui: SiteContent["ui"]; uiGroups: Record<string, string> };
+  seo: SiteContent["pageSeo"];
+  privacy: { title: string; content: string };
+  terms: { title: string; content: string };
+};
+
+/** Friendly section titles for the Website wording (ui_strings) groups. */
+const UI_GROUP_LABELS: Record<string, string> = {
+  nav: "Menu",
+  header: "Top bar",
+  home: "Homepage",
+  hero: "Homepage headline area",
+  services: "Services",
+  work: "Projects",
+  cases: "Case studies",
+  pricing: "Pricing",
+  about: "About us",
+  blog: "Blog",
+  careers: "Careers",
+  contact: "Contact form",
+  chat: "Chat widget",
+  whatsapp: "WhatsApp",
+  footer: "Footer",
+  cta: "Buttons & calls to action",
+  language: "Language switch",
+  common: "Used in several places",
+  legal: "Legal pages",
+  notfound: "Page not found",
+  seo: "Search & sharing",
+};
+
+/** What each wording group is, in plain words — shown after the text's
+ *  friendly name (e.g. nav.home → "Home — menu label"). */
+const UI_GROUP_QUALIFIERS: Record<string, string> = {
+  nav: "menu label",
+  header: "top bar",
+  footer: "footer",
+  cta: "button text",
+  hero: "headline area",
+  whatsapp: "WhatsApp message",
+  chat: "chat widget",
+  language: "language switch",
+};
+
+/** "heroHeading" → "Hero heading"; "read_more" → "Read more". */
+function humanizeUiPart(part: string): string {
+  const words = part
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .trim()
+    .toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : part;
+}
+
+/** A friendly display name for one ui_strings key: the leaf segment in
+ *  plain words plus what kind of text it is (nav.home → "Home — menu
+ *  label"). The raw key stays visible underneath as a reference. */
+function uiFriendlyName(key: string, group: string): string {
+  const parts = key.split(".").filter(Boolean);
+  const leaf = parts.length > 1 ? parts[parts.length - 1] : parts[0] ?? key;
+  const name = humanizeUiPart(leaf);
+  const qualifier = UI_GROUP_QUALIFIERS[group];
+  return qualifier ? `${name} — ${qualifier}` : name;
+}
 
 function slugify(input: string): string {
   return input
@@ -269,7 +418,7 @@ async function uploadImage(file: File): Promise<string> {
 }
 
 export default function AdminPanel() {
-  const [tab, setTab] = useState<Tab>("blogs");
+  const [tab, setTab] = useState<Tab>("dashboard");
   const [content, setContent] = useState<SiteContent>(EMPTY_CONTENT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -332,6 +481,19 @@ export default function AdminPanel() {
   const [featureTextNew, setFeatureTextNew] = useState<
     Record<string, { key: string; text: string }>
   >({});
+  /* ---- Admin redesign: shell, master-detail selection, save bar ---- */
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
+  const [serviceLang, setServiceLang] = useState<"pt" | "en">("pt");
+  const [introLang, setIntroLang] = useState<"pt" | "en">("pt");
+  const [openBlocks, setOpenBlocks] = useState<Record<string, boolean>>({});
+  const [saveBarState, setSaveBarState] = useState<"idle" | "saved" | "error">("idle");
+  const savedTimer = useRef<number | null>(null);
+  const [snapshotJson, setSnapshotJson] = useState<string | null>(null);
+  const snapshotData = useRef<DraftsBundle | null>(null);
+  const recordSnapshots = useRef<Record<string, string>>({});
+  const [snapshotReady, setSnapshotReady] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -624,7 +786,17 @@ export default function AdminPanel() {
     };
   }, []);
 
-  async function persist(next: SiteContent) {
+  // Once the content has loaded, the seeded drafts ARE the saved state —
+  // snapshot them so the save bar only lights up for real edits.
+  useEffect(() => {
+    if (!loading && !snapshotReady) {
+      captureSnapshot();
+      setSnapshotReady(true);
+    }
+  }, [loading, snapshotReady]);
+
+  /** Full-store PUT. Resolves true when the server accepted the store. */
+  async function persist(next: SiteContent): Promise<boolean> {
     setSaving(true);
     setStatus(null);
     try {
@@ -639,96 +811,31 @@ export default function AdminPanel() {
       }
       setContent(next);
       setStatus({ kind: "success", message: "Saved successfully." });
+      return true;
     } catch (error) {
       setStatus({
         kind: "error",
         message: error instanceof Error ? error.message : "Failed to save changes.",
       });
+      return false;
     } finally {
       setSaving(false);
     }
   }
 
-  /**
-   * Sends one visibility object to the dedicated visibility endpoint, which
-   * merges it into the freshly stored content server-side — so a toggle can
-   * never overwrite other content with a stale snapshot. Resolves with the
-   * server's canonical visibility state; throws on failure so the caller can
-   * roll its switch back.
-   */
-  async function putVisibility(payload: {
-    sectionVisibility?: SectionVisibility;
-    socialVisibility?: SocialVisibility;
-  }): Promise<{ sectionVisibility: SectionVisibility; socialVisibility: SocialVisibility }> {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/content/visibility`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }
-    );
-    const data = (await res.json().catch(() => null)) as {
-      ok?: boolean;
-      error?: string;
-      sectionVisibility?: unknown;
-      socialVisibility?: unknown;
-    } | null;
-    if (!res.ok || !data?.ok) {
-      throw new Error(data?.error || "Server rejected the update");
-    }
-    return {
-      sectionVisibility: normalizeSectionVisibility(data.sectionVisibility),
-      socialVisibility: normalizeSocialVisibility(data.socialVisibility),
-    };
+  /* Visibility switches are ordinary draft state now: flipping one only
+   * changes the draft, and the save bar's full-store PUT persists it with
+   * everything else (saveContentStore writes the visible_* keys from the
+   * payload). Nothing is sent to the server on flip. */
+
+  /** Flips one homepage section's visibility in the draft. */
+  function toggleSectionVisibility(key: keyof SectionVisibility, checked: boolean) {
+    setSectionVisibilityDraft((prev) => ({ ...prev, [key]: checked }));
   }
 
-  /** Flips one homepage section's visibility; rolls the switch back on failure. */
-  async function toggleSectionVisibility(key: keyof SectionVisibility, checked: boolean) {
-    if (saving) return;
-    const previous = sectionVisibilityDraft;
-    const next = { ...previous, [key]: checked };
-    setSectionVisibilityDraft(next);
-    setSaving(true);
-    setStatus(null);
-    try {
-      const saved = await putVisibility({ sectionVisibility: next });
-      setSectionVisibilityDraft(saved.sectionVisibility);
-      setContent({ ...content, sectionVisibility: saved.sectionVisibility });
-      setStatus({ kind: "success", message: "Saved successfully." });
-    } catch (error) {
-      setSectionVisibilityDraft(previous);
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Failed to save changes.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  /** Flips one footer social icon's visibility; rolls the switch back on failure. */
-  async function toggleSocialVisibility(key: keyof SocialVisibility, checked: boolean) {
-    if (saving) return;
-    const previous = socialVisibilityDraft;
-    const next = { ...previous, [key]: checked };
-    setSocialVisibilityDraft(next);
-    setSaving(true);
-    setStatus(null);
-    try {
-      const saved = await putVisibility({ socialVisibility: next });
-      setSocialVisibilityDraft(saved.socialVisibility);
-      setContent({ ...content, socialVisibility: saved.socialVisibility });
-      setStatus({ kind: "success", message: "Saved successfully." });
-    } catch (error) {
-      setSocialVisibilityDraft(previous);
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Failed to save changes.",
-      });
-    } finally {
-      setSaving(false);
-    }
+  /** Flips one footer social icon's visibility in the draft. */
+  function toggleSocialVisibility(key: keyof SocialVisibility, checked: boolean) {
+    setSocialVisibilityDraft((prev) => ({ ...prev, [key]: checked }));
   }
 
   /** The show/hide switch inside each social field group in the Branding tab. */
@@ -741,14 +848,12 @@ export default function AdminPanel() {
           <input
             type="checkbox"
             checked={socialVisibilityDraft[key]}
-            disabled={saving}
             onChange={(e) => toggleSocialVisibility(key, e.target.checked)}
           />
           Show the {networkName} icon in the footer
         </label>
         <p className="admin-hint">
-          Saves immediately when you flip it. The link above is saved with the Save
-          branding button.
+          Like everything here, this takes effect when you press Save changes.
         </p>
       </>
     );
@@ -769,13 +874,12 @@ export default function AdminPanel() {
           <input
             type="checkbox"
             checked={sectionVisibilityDraft[key]}
-            disabled={saving}
             onChange={(e) => toggleSectionVisibility(key, e.target.checked)}
           />
           Show the {sectionName} section on the homepage
         </label>
         <p className="admin-hint">
-          Saves immediately when you flip it.{emptyNote ? ` ${emptyNote}` : ""}
+          Takes effect when you press Save changes.{emptyNote ? ` ${emptyNote}` : ""}
         </p>
       </div>
     );
@@ -794,78 +898,86 @@ export default function AdminPanel() {
 
   /* ---------------- Blogs ---------------- */
 
-  function saveBlog() {
-    if (!draftBlog) return;
+  /** Merges the open blog draft into a store copy (the save bar's step
+   *  for this editor). Returns null when validation stops the save. */
+  function applyBlog(
+    base: SiteContent
+  ): { next: SiteContent; final: BlogPost } | null {
+    if (!draftBlog) return null;
     if (!draftBlog.title.trim()) {
       setStatus({ kind: "error", message: "Blog title is required." });
-      return;
+      return null;
     }
     const final: BlogPost = {
       ...draftBlog,
       slug: draftBlog.slug.trim() || slugify(draftBlog.title),
       id: draftBlog.id || `blog-${Date.now()}`,
     };
-    const exists = content.blogs.some((b) => b.id === final.id);
+    const exists = base.blogs.some((b) => b.id === final.id);
     const blogs = exists
-      ? content.blogs.map((b) => (b.id === final.id ? final : b))
-      : [...content.blogs, final];
-    persist({ ...content, blogs });
-    setDraftBlog(null);
+      ? base.blogs.map((b) => (b.id === final.id ? final : b))
+      : [...base.blogs, final];
+    return { next: { ...base, blogs }, final };
   }
 
   function deleteBlog(id: string) {
     if (!window.confirm("Delete this blog post?")) return;
     persist({ ...content, blogs: content.blogs.filter((b) => b.id !== id) });
+    forgetRecord("blog", id, draftBlog?.id, () => setDraftBlog(null));
   }
 
   /* ---------------- Careers ---------------- */
 
-  function saveCareer() {
-    if (!draftCareer) return;
+  function applyCareer(
+    base: SiteContent
+  ): { next: SiteContent; final: Career } | null {
+    if (!draftCareer) return null;
     if (!draftCareer.title.trim()) {
       setStatus({ kind: "error", message: "Job title is required." });
-      return;
+      return null;
     }
     const final: Career = {
       ...draftCareer,
       id: draftCareer.id || `career-${Date.now()}`,
     };
-    const exists = content.careers.some((c) => c.id === final.id);
+    const exists = base.careers.some((c) => c.id === final.id);
     const careers = exists
-      ? content.careers.map((c) => (c.id === final.id ? final : c))
-      : [...content.careers, final];
-    persist({ ...content, careers });
-    setDraftCareer(null);
+      ? base.careers.map((c) => (c.id === final.id ? final : c))
+      : [...base.careers, final];
+    return { next: { ...base, careers }, final };
   }
 
   function deleteCareer(id: string) {
     if (!window.confirm("Delete this job posting?")) return;
     persist({ ...content, careers: content.careers.filter((c) => c.id !== id) });
+    forgetRecord("career", id, draftCareer?.id, () => setDraftCareer(null));
   }
 
   /* ---------------- Testimonials ---------------- */
 
-  function saveTestimonial() {
-    if (!draftTestimonial) return;
+  function applyTestimonial(
+    base: SiteContent
+  ): { next: SiteContent; final: Testimonial } | null {
+    if (!draftTestimonial) return null;
     if (!draftTestimonial.name.trim() || !draftTestimonial.quote.trim()) {
       setStatus({ kind: "error", message: "Name and review text are required." });
-      return;
+      return null;
     }
     const final: Testimonial = {
       ...draftTestimonial,
       id: draftTestimonial.id || `testimonial-${Date.now()}`,
     };
-    const exists = (content.testimonials ?? []).some((t) => t.id === final.id);
+    const exists = (base.testimonials ?? []).some((t) => t.id === final.id);
     const testimonials = exists
-      ? content.testimonials.map((t) => (t.id === final.id ? final : t))
-      : [...content.testimonials, final];
-    persist({ ...content, testimonials });
-    setDraftTestimonial(null);
+      ? base.testimonials.map((t) => (t.id === final.id ? final : t))
+      : [...base.testimonials, final];
+    return { next: { ...base, testimonials }, final };
   }
 
   function deleteTestimonial(id: string) {
     if (!window.confirm("Delete this testimonial?")) return;
     persist({ ...content, testimonials: content.testimonials.filter((t) => t.id !== id) });
+    forgetRecord("testimonial", id, draftTestimonial?.id, () => setDraftTestimonial(null));
   }
 
   async function handleTestimonialImage(file: File) {
@@ -887,27 +999,29 @@ export default function AdminPanel() {
 
   /* ---------------- FAQs ---------------- */
 
-  function saveFaq() {
-    if (!draftFaq) return;
+  function applyFaq(
+    base: SiteContent
+  ): { next: SiteContent; final: Faq } | null {
+    if (!draftFaq) return null;
     if (!draftFaq.question.trim() || !draftFaq.answer.trim()) {
       setStatus({ kind: "error", message: "Question and answer are required." });
-      return;
+      return null;
     }
     const final: Faq = {
       ...draftFaq,
       id: draftFaq.id || `faq-${Date.now()}`,
     };
-    const exists = (content.faqs ?? []).some((f) => f.id === final.id);
+    const exists = (base.faqs ?? []).some((f) => f.id === final.id);
     const faqs = exists
-      ? content.faqs.map((f) => (f.id === final.id ? final : f))
-      : [...content.faqs, final];
-    persist({ ...content, faqs });
-    setDraftFaq(null);
+      ? base.faqs.map((f) => (f.id === final.id ? final : f))
+      : [...base.faqs, final];
+    return { next: { ...base, faqs }, final };
   }
 
   function deleteFaq(id: string) {
     if (!window.confirm("Delete this FAQ?")) return;
     persist({ ...content, faqs: content.faqs.filter((f) => f.id !== id) });
+    forgetRecord("faq", id, draftFaq?.id, () => setDraftFaq(null));
   }
 
   /* ---------------- Branding (hero logo) ---------------- */
@@ -944,9 +1058,9 @@ export default function AdminPanel() {
     }
   }
 
-  function saveBranding() {
-    persist({
-      ...content,
+  function applyBranding(base: SiteContent): SiteContent {
+    return {
+      ...base,
       heroLogo: heroLogoDraft.trim(),
       heroImage: heroImageDraft.trim(),
       contactAddress: contactAddressDraft.trim(),
@@ -964,7 +1078,7 @@ export default function AdminPanel() {
           value.trim(),
         ])
       ),
-    });
+    };
   }
 
   /* -------- Site settings (Branding tab, Phase 4) -------- */
@@ -998,8 +1112,8 @@ export default function AdminPanel() {
     }));
   }
 
-  function saveUiText() {
-    persist({ ...content, ui: uiDraft, uiGroups: uiGroupsDraft });
+  function applyUiText(base: SiteContent): SiteContent {
+    return { ...base, ui: uiDraft, uiGroups: uiGroupsDraft };
   }
 
   /* ---------------- Page SEO (page_seo) ---------------- */
@@ -1042,21 +1156,21 @@ export default function AdminPanel() {
     }
   }
 
-  function savePageSeo() {
-    persist({ ...content, pageSeo: pageSeoDraft });
+  function applyPageSeo(base: SiteContent): SiteContent {
+    return { ...base, pageSeo: pageSeoDraft };
   }
 
-  function saveIntro() {
+  function applyIntro(base: SiteContent): SiteContent {
     // Merge the EN hero strings into the site translations map, keeping
     // any other translated keys (name meaning, home process) untouched.
-    const en: Record<string, string> = { ...(content.translations?.en ?? {}) };
+    const en: Record<string, string> = { ...(base.translations?.en ?? {}) };
     for (const key of ["heroKicker", "heroHeading", "heroOutcome"] as const) {
       const value = heroEnDraft[key].trim();
       if (value) en[key] = value;
       else delete en[key];
     }
-    persist({
-      ...content,
+    return {
+      ...base,
       heroKicker: heroKickerDraft.trim(),
       heroHeading: heroHeadingDraft.trim(),
       heroOutcome: heroOutcomeDraft.trim(),
@@ -1076,7 +1190,7 @@ export default function AdminPanel() {
         value: Number(s.value) || 0,
         label: s.label.trim(),
       })),
-    });
+    };
   }
 
   function updateHomeProcessStep(index: number, patch: Partial<ProcessStep>) {
@@ -1152,9 +1266,9 @@ export default function AdminPanel() {
     };
   }
 
-  function saveServices() {
-    persist({
-      ...content,
+  function applyServices(base: SiteContent): SiteContent {
+    return {
+      ...base,
       servicesKicker: servicesKickerDraft.trim(),
       servicesHeading: servicesHeadingDraft.trim(),
       servicesMore: Number(servicesMoreDraft) || 0,
@@ -1201,7 +1315,7 @@ export default function AdminPanel() {
             )
           : undefined,
       })),
-    });
+    };
   }
 
   function updateServiceStep(id: string, index: number, patch: Partial<ProcessStep>) {
@@ -1373,10 +1487,12 @@ export default function AdminPanel() {
   }
 
   function addService() {
+    const id = `srv${Date.now()}`;
+    setSelectedServiceId(id);
     setServicesDraft((prev) => [
       ...prev,
       {
-        id: `srv${Date.now()}`,
+        id,
         label: "",
         icon: "Code2",
         slug: "",
@@ -1707,9 +1823,9 @@ export default function AdminPanel() {
 
   /* ---------------- Work ---------------- */
 
-  function saveWork() {
-    persist({
-      ...content,
+  function applyWork(base: SiteContent): SiteContent {
+    return {
+      ...base,
       workHeading: workHeadingDraft.trim(),
       workSubtext: workSubtextDraft.trim(),
       works: worksDraft.map((w) => ({
@@ -1736,7 +1852,7 @@ export default function AdminPanel() {
         gallery: (w.gallery ?? []).map((g) => g.trim()).filter(Boolean),
         serviceSlugs: (w.serviceSlugs ?? []).map((t) => t.trim()).filter(Boolean),
       })),
-    });
+    };
   }
 
   function updateWork(id: string, patch: Partial<WorkItem>) {
@@ -1744,10 +1860,12 @@ export default function AdminPanel() {
   }
 
   function addWork() {
+    const id = `w${Date.now()}`;
+    setSelectedWorkId(id);
     setWorksDraft((prev) => [
       ...prev,
       {
-        id: `w${Date.now()}`,
+        id,
         title: "",
         text: "",
         image: "",
@@ -1844,11 +1962,13 @@ export default function AdminPanel() {
 
   /* ---------------- Clients ---------------- */
 
-  function saveClient() {
-    if (!draftClient) return;
+  function applyClient(
+    base: SiteContent
+  ): { next: SiteContent; final: ClientItem } | null {
+    if (!draftClient) return null;
     if (!draftClient.name.trim()) {
       setStatus({ kind: "error", message: "Client name is required." });
-      return;
+      return null;
     }
     const final: ClientItem = {
       ...draftClient,
@@ -1858,17 +1978,17 @@ export default function AdminPanel() {
       url: draftClient.url?.trim() || undefined,
       caseSlug: draftClient.caseSlug?.trim() || undefined,
     };
-    const exists = (content.clients ?? []).some((c) => c.id === final.id);
+    const exists = (base.clients ?? []).some((c) => c.id === final.id);
     const clients = exists
-      ? content.clients.map((c) => (c.id === final.id ? final : c))
-      : [...content.clients, final];
-    persist({ ...content, clients });
-    setDraftClient(null);
+      ? base.clients.map((c) => (c.id === final.id ? final : c))
+      : [...base.clients, final];
+    return { next: { ...base, clients }, final };
   }
 
   function deleteClient(id: string) {
     if (!window.confirm("Delete this client?")) return;
     persist({ ...content, clients: content.clients.filter((c) => c.id !== id) });
+    forgetRecord("client", id, draftClient?.id, () => setDraftClient(null));
   }
 
   async function handleClientLogoUpload(file: File) {
@@ -1890,9 +2010,9 @@ export default function AdminPanel() {
 
   /* ---------------- About ---------------- */
 
-  function saveAbout() {
-    persist({
-      ...content,
+  function applyAbout(base: SiteContent): SiteContent {
+    return {
+      ...base,
       about: {
         whoWeAre: aboutDraft.whoWeAre.trim(),
         founderPhoto: aboutDraft.founderPhoto.trim(),
@@ -1915,7 +2035,7 @@ export default function AdminPanel() {
         })),
         closingLine: aboutDraft.closingLine.trim(),
       },
-    });
+    };
   }
 
   function updateAboutStep(index: number, patch: Partial<{ title: string; text: string }>) {
@@ -1972,9 +2092,9 @@ export default function AdminPanel() {
 
   /* ---------------- Pricing ---------------- */
 
-  function savePricing() {
-    persist({
-      ...content,
+  function applyPricing(base: SiteContent): SiteContent {
+    return {
+      ...base,
       pricingPackages: pricingDraft.map((p) => ({
         id: p.id,
         name: p.name.trim(),
@@ -2011,7 +2131,7 @@ export default function AdminPanel() {
       pricingNoteHeading: pricingNoteHeadingDraft.trim(),
       pricingNoteText: pricingNoteTextDraft.trim(),
       pricingNoteContact: pricingNoteContactDraft.trim(),
-    });
+    };
   }
 
   /* -------- Pricing feature texts (shared vocabulary) -------- */
@@ -2185,482 +2305,1016 @@ export default function AdminPanel() {
     );
   }
 
-  function saveLegal(section: "privacy" | "terms") {
-    persist(
-      section === "privacy"
-        ? { ...content, privacyPolicy: privacyDraft }
-        : { ...content, terms: termsDraft }
+  function applyLegal(
+    section: "privacy" | "terms",
+    base: SiteContent
+  ): SiteContent {
+    return section === "privacy"
+      ? { ...base, privacyPolicy: privacyDraft }
+      : { ...base, terms: termsDraft };
+  }
+
+  /* ================= One save model: snapshot, dirty tracking, save bar ===
+   *
+   * Every section edits DRAFT state. A snapshot of all drafts is taken when
+   * the content loads and again after every successful save; the sticky
+   * save bar compares the live drafts against that snapshot (per section),
+   * so "unsaved changes" is always honest. Save folds ONLY the changed
+   * sections' merges into one full-store PUT — the same payload the old
+   * per-tab Save buttons sent, one section slice at a time.
+   */
+
+  function draftsBundle(): DraftsBundle {
+    return {
+      intro: {
+        heroKicker: heroKickerDraft,
+        heroHeading: heroHeadingDraft,
+        heroOutcome: heroOutcomeDraft,
+        heroEn: heroEnDraft,
+        introKicker: introKickerDraft,
+        introHeading: introHeadingDraft,
+        introStats: introStatsDraft,
+        homeProcess: homeProcessDraft,
+      },
+      services: {
+        kicker: servicesKickerDraft,
+        heading: servicesHeadingDraft,
+        more: servicesMoreDraft,
+        items: servicesDraft,
+      },
+      work: { heading: workHeadingDraft, subtext: workSubtextDraft, items: worksDraft },
+      about: aboutDraft,
+      pricing: {
+        packages: pricingDraft,
+        hero: pricingHeroDraft,
+        noteHeading: pricingNoteHeadingDraft,
+        noteText: pricingNoteTextDraft,
+        noteContact: pricingNoteContactDraft,
+        featureTexts: pricingFeatureTextsDraft,
+      },
+      branding: {
+        heroLogo: heroLogoDraft,
+        heroImage: heroImageDraft,
+        address: contactAddressDraft,
+        phone: contactPhoneDraft,
+        email: contactEmailDraft,
+        facebook: socialFacebookDraft,
+        instagram: socialInstagramDraft,
+        tiktok: socialTiktokDraft,
+        sectionVisibility: sectionVisibilityDraft,
+        socialVisibility: socialVisibilityDraft,
+        siteSettings: siteSettingsDraft,
+      },
+      uitext: { ui: uiDraft, uiGroups: uiGroupsDraft },
+      seo: pageSeoDraft,
+      privacy: privacyDraft,
+      terms: termsDraft,
+    };
+  }
+
+  function captureSnapshot() {
+    const bundle = draftsBundle();
+    snapshotData.current = JSON.parse(JSON.stringify(bundle)) as DraftsBundle;
+    setSnapshotJson(stableStringify(bundle));
+  }
+
+  function sliceDirty<K extends keyof DraftsBundle>(key: K): boolean {
+    const snap = snapshotData.current;
+    if (!snap) return false;
+    return stableStringify(draftsBundle()[key]) !== stableStringify(snap[key]);
+  }
+
+  function restoreBundle(bundle: DraftsBundle) {
+    const b = JSON.parse(JSON.stringify(bundle)) as DraftsBundle;
+    setHeroKickerDraft(b.intro.heroKicker);
+    setHeroHeadingDraft(b.intro.heroHeading);
+    setHeroOutcomeDraft(b.intro.heroOutcome);
+    setHeroEnDraft(b.intro.heroEn);
+    setIntroKickerDraft(b.intro.introKicker);
+    setIntroHeadingDraft(b.intro.introHeading);
+    setIntroStatsDraft(b.intro.introStats);
+    setHomeProcessDraft(b.intro.homeProcess);
+    setServicesKickerDraft(b.services.kicker);
+    setServicesHeadingDraft(b.services.heading);
+    setServicesMoreDraft(b.services.more);
+    setServicesDraft(b.services.items);
+    setWorkHeadingDraft(b.work.heading);
+    setWorkSubtextDraft(b.work.subtext);
+    setWorksDraft(b.work.items);
+    setAboutDraft(b.about);
+    setPricingDraft(b.pricing.packages);
+    setPricingHeroDraft(b.pricing.hero);
+    setPricingNoteHeadingDraft(b.pricing.noteHeading);
+    setPricingNoteTextDraft(b.pricing.noteText);
+    setPricingNoteContactDraft(b.pricing.noteContact);
+    setPricingFeatureTextsDraft(b.pricing.featureTexts);
+    setHeroLogoDraft(b.branding.heroLogo);
+    setHeroImageDraft(b.branding.heroImage);
+    setContactAddressDraft(b.branding.address);
+    setContactPhoneDraft(b.branding.phone);
+    setContactEmailDraft(b.branding.email);
+    setSocialFacebookDraft(b.branding.facebook);
+    setSocialInstagramDraft(b.branding.instagram);
+    setSocialTiktokDraft(b.branding.tiktok);
+    setSectionVisibilityDraft(b.branding.sectionVisibility);
+    setSocialVisibilityDraft(b.branding.socialVisibility);
+    setSiteSettingsDraft(b.branding.siteSettings);
+    setUiDraft(b.uitext.ui);
+    setUiGroupsDraft(b.uitext.uiGroups);
+    setPageSeoDraft(b.seo);
+    setPrivacyDraft(b.privacy);
+    setTermsDraft(b.terms);
+  }
+
+  /* -------- Record editors (blog, careers, reviews, FAQs, clients) ------ */
+
+  function isRecordDirty(kind: string, draft: unknown): boolean {
+    if (draft == null) return false;
+    const snap = recordSnapshots.current[kind];
+    if (snap === undefined) return false;
+    return stableStringify(draft) !== snap;
+  }
+
+  function anyRecordDirty(): boolean {
+    return (
+      isRecordDirty("blog", draftBlog) ||
+      isRecordDirty("career", draftCareer) ||
+      isRecordDirty("testimonial", draftTestimonial) ||
+      isRecordDirty("faq", draftFaq) ||
+      isRecordDirty("client", draftClient)
+    );
+  }
+
+  /** Opens a record in the detail pane, remembering its saved state. */
+  function openRecord<T>(kind: string, record: T, set: (r: T) => void) {
+    set(record);
+    recordSnapshots.current[kind] = stableStringify(record);
+  }
+
+  /** Starts a brand-new record, guarding an unsaved one already open. */
+  function startRecord<T>(
+    kind: string,
+    current: T | null,
+    blank: T,
+    set: (r: T | null) => void,
+    itemName: string
+  ) {
+    if (
+      current &&
+      isRecordDirty(kind, current) &&
+      !window.confirm(
+        `You haven't saved the ${itemName} you're editing. Start a new one and lose those changes?`
+      )
+    ) {
+      return;
+    }
+    set(blank);
+    recordSnapshots.current[kind] = stableStringify(blank);
+  }
+
+  /** Closes the detail pane, confirming first when the record has edits. */
+  function closeRecord<T>(
+    kind: string,
+    current: T | null,
+    set: (r: T | null) => void,
+    itemName: string
+  ) {
+    if (
+      current &&
+      isRecordDirty(kind, current) &&
+      !window.confirm(`Throw away the changes you made to this ${itemName}?`)
+    ) {
+      return;
+    }
+    set(null);
+    delete recordSnapshots.current[kind];
+  }
+
+  /** After a delete, forget an open editor that pointed at the record. */
+  function forgetRecord(kind: string, id: string, currentId: string | undefined, close: () => void) {
+    if (currentId !== undefined && currentId === id) {
+      close();
+      delete recordSnapshots.current[kind];
+    }
+  }
+
+  /* ------------------------- Save / discard ------------------------------ */
+
+  async function saveAll() {
+    if (saving) return;
+    let next = content;
+    const savedRecords: {
+      blog?: BlogPost;
+      career?: Career;
+      testimonial?: Testimonial;
+      faq?: Faq;
+      client?: ClientItem;
+    } = {};
+
+    // Record editors first — their validation can stop the whole save.
+    if (draftBlog && isRecordDirty("blog", draftBlog)) {
+      const r = applyBlog(next);
+      if (!r) return;
+      next = r.next;
+      savedRecords.blog = r.final;
+    }
+    if (draftCareer && isRecordDirty("career", draftCareer)) {
+      const r = applyCareer(next);
+      if (!r) return;
+      next = r.next;
+      savedRecords.career = r.final;
+    }
+    if (draftTestimonial && isRecordDirty("testimonial", draftTestimonial)) {
+      const r = applyTestimonial(next);
+      if (!r) return;
+      next = r.next;
+      savedRecords.testimonial = r.final;
+    }
+    if (draftFaq && isRecordDirty("faq", draftFaq)) {
+      const r = applyFaq(next);
+      if (!r) return;
+      next = r.next;
+      savedRecords.faq = r.final;
+    }
+    if (draftClient && isRecordDirty("client", draftClient)) {
+      const r = applyClient(next);
+      if (!r) return;
+      next = r.next;
+      savedRecords.client = r.final;
+    }
+
+    // Section slices — only the ones that actually changed.
+    if (sliceDirty("intro")) next = applyIntro(next);
+    if (sliceDirty("services")) next = applyServices(next);
+    if (sliceDirty("work")) next = applyWork(next);
+    if (sliceDirty("about")) next = applyAbout(next);
+    if (sliceDirty("pricing")) next = applyPricing(next);
+    if (sliceDirty("branding")) next = applyBranding(next);
+    if (sliceDirty("uitext")) next = applyUiText(next);
+    if (sliceDirty("seo")) next = applyPageSeo(next);
+    if (sliceDirty("privacy")) next = applyLegal("privacy", next);
+    if (sliceDirty("terms")) next = applyLegal("terms", next);
+
+    const ok = await persist(next);
+    if (!ok) {
+      setSaveBarState("error");
+      return;
+    }
+    // Keep open record editors open, now showing their saved state.
+    if (savedRecords.blog) {
+      setDraftBlog({ ...savedRecords.blog });
+      recordSnapshots.current.blog = stableStringify(savedRecords.blog);
+    }
+    if (savedRecords.career) {
+      setDraftCareer({ ...savedRecords.career });
+      recordSnapshots.current.career = stableStringify(savedRecords.career);
+    }
+    if (savedRecords.testimonial) {
+      setDraftTestimonial({ ...savedRecords.testimonial });
+      recordSnapshots.current.testimonial = stableStringify(savedRecords.testimonial);
+    }
+    if (savedRecords.faq) {
+      setDraftFaq({ ...savedRecords.faq });
+      recordSnapshots.current.faq = stableStringify(savedRecords.faq);
+    }
+    if (savedRecords.client) {
+      setDraftClient({ ...savedRecords.client });
+      recordSnapshots.current.client = stableStringify(savedRecords.client);
+    }
+    captureSnapshot();
+    setSaveBarState("saved");
+    if (savedTimer.current) window.clearTimeout(savedTimer.current);
+    savedTimer.current = window.setTimeout(() => setSaveBarState("idle"), 4000);
+  }
+
+  function discardAll() {
+    if (snapshotData.current) restoreBundle(snapshotData.current);
+    if (draftBlog && isRecordDirty("blog", draftBlog)) {
+      setDraftBlog(null);
+      delete recordSnapshots.current.blog;
+    }
+    if (draftCareer && isRecordDirty("career", draftCareer)) {
+      setDraftCareer(null);
+      delete recordSnapshots.current.career;
+    }
+    if (draftTestimonial && isRecordDirty("testimonial", draftTestimonial)) {
+      setDraftTestimonial(null);
+      delete recordSnapshots.current.testimonial;
+    }
+    if (draftFaq && isRecordDirty("faq", draftFaq)) {
+      setDraftFaq(null);
+      delete recordSnapshots.current.faq;
+    }
+    if (draftClient && isRecordDirty("client", draftClient)) {
+      setDraftClient(null);
+      delete recordSnapshots.current.client;
+    }
+    setSaveBarState("idle");
+    setStatus(null);
+  }
+
+  /** Section navigation with the unsaved-changes guard. */
+  function goTab(nextTab: Tab): boolean {
+    if (nextTab === tab) {
+      setDrawerOpen(false);
+      return true;
+    }
+    if (
+      dirty &&
+      !window.confirm(
+        "You have unsaved changes. Leave this section anyway? They stay unsaved (and listed here) until you press Save changes."
+      )
+    ) {
+      return false;
+    }
+    setTab(nextTab);
+    setDrawerOpen(false);
+    return true;
+  }
+
+  /* ------------------------- Small shared pieces ------------------------- */
+
+  /** PT | EN segmented toggle for editors with per-language fields. */
+  function renderLangToggle(
+    value: "pt" | "en",
+    set: (v: "pt" | "en") => void,
+    label: string
+  ) {
+    return (
+      <div className="admin-lang-toggle" role="tablist" aria-label={label}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={value === "pt"}
+          className={value === "pt" ? "active" : ""}
+          onClick={() => set("pt")}
+        >
+          PT · Português
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={value === "en"}
+          className={value === "en" ? "active" : ""}
+          onClick={() => set("en")}
+        >
+          EN · English
+        </button>
+      </div>
+    );
+  }
+
+  /** A collapsible block, used on the long settings-style pages. */
+  function renderDisclosure(
+    id: string,
+    title: string,
+    children: React.ReactNode,
+    defaultOpen = false
+  ) {
+    const open = openBlocks[id] ?? defaultOpen;
+    return (
+      <div className="admin-disclosure" key={id}>
+        <button
+          type="button"
+          className="admin-disclosure-head"
+          aria-expanded={open}
+          onClick={() =>
+            setOpenBlocks((prev) => ({ ...prev, [id]: !open }))
+          }
+        >
+          <span>{title}</span>
+          <ChevronDown
+            size={16}
+            style={{ transform: open ? "rotate(180deg)" : "none", flex: "none" }}
+          />
+        </button>
+        {open && <div className="admin-disclosure-body">{children}</div>}
+      </div>
+    );
+  }
+
+  /* ------------------------------ Dashboard ------------------------------ */
+
+  function renderDashboard() {
+    const counts: Array<{ tab: Tab; label: string; n: number }> = [
+      { tab: "services", label: "Services", n: content.services.length },
+      { tab: "work", label: "Projects", n: content.works.length },
+      { tab: "blogs", label: "Blog posts", n: content.blogs.length },
+      { tab: "testimonials", label: "Customer reviews", n: content.testimonials.length },
+      { tab: "careers", label: "Careers", n: content.careers.length },
+    ];
+    const actions: Array<{ label: string; hint: string; run: () => void }> = [
+      { label: "Edit homepage", hint: "Headline, intro and process steps", run: () => goTab("intro") },
+      { label: "Update services", hint: "What you offer, in both languages", run: () => goTab("services") },
+      {
+        label: "Write a blog post",
+        hint: "News and stories for the blog",
+        run: () => {
+          if (goTab("blogs")) {
+            startRecord("blog", draftBlog, blankBlog(), setDraftBlog, "post");
+          }
+        },
+      },
+      { label: "Update pricing", hint: "Packages, plans and prices", run: () => goTab("pricing") },
+    ];
+    return (
+      <div className="admin-dash">
+        <div className="admin-card">
+          <div className="admin-card-head">
+            <h2>Welcome back</h2>
+            {backend === "mysql" ? (
+              <span className="admin-backend admin-backend-mysql">● Connected to MySQL</span>
+            ) : (
+              <span className="admin-backend admin-backend-json">● Database not configured</span>
+            )}
+          </div>
+          <p className="admin-hint" style={{ marginBottom: 18 }}>
+            This is your website&apos;s control room. Pick something below, or
+            use the menu on the left. Everything you change is saved with the
+            same <strong>Save changes</strong> button. Nothing goes live until
+            you press it.
+          </p>
+          <div className="admin-dash-actions">
+            {actions.map((a) => (
+              <button
+                key={a.label}
+                type="button"
+                className="admin-action-card"
+                onClick={a.run}
+              >
+                <strong>{a.label}</strong>
+                <span>{a.hint}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="admin-dash-counts">
+          {counts.map((c) => (
+            <button
+              key={c.tab}
+              type="button"
+              className="admin-count-card"
+              onClick={() => goTab(c.tab)}
+            >
+              <strong>{c.n}</strong>
+              <span>{c.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     );
   }
 
   /* ---------------- Render: Blogs ---------------- */
 
   function renderBlogList() {
-    if (draftBlog) {
-      return (
-        <div className="admin-card">
-          <div className="admin-card-head">
-            <h2>{draftBlog.id ? "Edit blog post" : "New blog post"}</h2>
-            <button className="admin-btn" onClick={() => setDraftBlog(null)}>
-              <X size={14} /> Cancel
-            </button>
-          </div>
-          <div className="admin-form">
-            <div className="admin-field">
-              <label>Title *</label>
-              <input
-                className="admin-input"
-                value={draftBlog.title}
-                onChange={(e) =>
-                  setDraftBlog({
-                    ...draftBlog,
-                    title: e.target.value,
-                    slug: draftBlog.slug || slugify(e.target.value),
-                  })
-                }
-                placeholder="Post title"
-              />
-            </div>
-            <div className="admin-form-row">
-              <div className="admin-field">
-                <label>Slug (URL)</label>
-                <input
-                  className="admin-input"
-                  value={draftBlog.slug}
-                  onChange={(e) => setDraftBlog({ ...draftBlog, slug: e.target.value })}
-                  placeholder="auto-from-title"
-                />
-              </div>
-              <div className="admin-field">
-                <label>Date</label>
-                <input
-                  className="admin-input"
-                  type="date"
-                  value={draftBlog.date}
-                  onChange={(e) => setDraftBlog({ ...draftBlog, date: e.target.value })}
-                />
-              </div>
-              <div className="admin-field">
-                <label>Language</label>
-                <select
-                  className="admin-input"
-                  value={draftBlog.lang === "pt" ? "pt" : "en"}
-                  onChange={(e) =>
-                    setDraftBlog({
-                      ...draftBlog,
-                      lang: e.target.value === "pt" ? "pt" : "en",
-                    })
-                  }
-                >
-                  <option value="en">English</option>
-                  <option value="pt">Português</option>
-                </select>
-                <p className="admin-hint">
-                  The language this post is written in — stored with the post
-                  and used wherever the site labels a post by language.
-                </p>
-              </div>
-            </div>
-            <div className="admin-field">
-              <label>Excerpt</label>
-              <textarea
-                className="admin-textarea"
-                rows={2}
-                value={draftBlog.excerpt}
-                onChange={(e) => setDraftBlog({ ...draftBlog, excerpt: e.target.value })}
-                placeholder="Short summary shown on the blog list"
-              />
-            </div>
-                        <div className="admin-field">
-              <label>Image URL (optional)</label>
-              <input
-                className="admin-input"
-                value={draftBlog.image ?? ""}
-                onChange={(e) => setDraftBlog({ ...draftBlog, image: e.target.value || undefined })}
-                placeholder="/images/blog-preview.png"
-              />
-              <p className="admin-hint">
-                e.g. /images/my-post.png. Leave blank for no image.
-              </p>
-            </div>
-            <div className="admin-field">
-              <label>Content</label>
-              <MarkdownEditor
-                value={draftBlog.content}
-                onChange={(v) => setDraftBlog({ ...draftBlog, content: v })}
-                rows={12}
-                placeholder="Write your post here…"
-              />
-             
-            </div>
-            <div className="admin-form-actions">
-              <button className="admin-btn admin-btn-primary" onClick={saveBlog} disabled={saving}>
-                <Save size={14} /> {saving ? "Saving…" : "Save blog"}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     return (
       <div className="admin-card">
         <div className="admin-card-head">
           <h2>Blog posts ({content.blogs.length})</h2>
-          <button className="admin-btn admin-btn-primary" onClick={() => setDraftBlog(blankBlog())}>
-            <Plus size={14} /> New blog
-          </button>
         </div>
-        {content.blogs.length === 0 ? (
-          <p className="empty-state">No blog posts yet. Click “New blog” to create one.</p>
-        ) : (
-          <div className="admin-list">
-            {content.blogs.map((blog) => (
-              <div className="admin-item" key={blog.id}>
-                <div className="admin-item-title">
-                  <strong>{blog.title}</strong>
-                  <span>
-                    /{blog.slug} · {blog.date} · {blog.lang === "pt" ? "PT" : "EN"}
-                  </span>
-                </div>
-                <div className="admin-item-actions">
-                  <button className="admin-btn" onClick={() => setDraftBlog({ ...blog })}>
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button className="admin-btn admin-btn-danger" onClick={() => deleteBlog(blog.id)}>
-                    <Trash2 size={14} /> Delete
-                  </button>
-                </div>
-              </div>
-            ))}
+        <div className="admin-md">
+          <div className="admin-md-side">
+            <div className="admin-md-list">
+              {content.blogs.length === 0 ? (
+                <p className="empty-state">No blog posts yet. Write your first one.</p>
+              ) : (
+                content.blogs.map((blog) => (
+                  <div key={blog.id} className="admin-md-row">
+                    <button
+                      type="button"
+                      className={`admin-md-item${draftBlog?.id === blog.id ? " active" : ""}`}
+                      onClick={() =>
+                        openRecord("blog", { ...blog }, setDraftBlog)
+                      }
+                    >
+                      <strong>{blog.title}</strong>
+                      <span>
+                        /{blog.slug} · {blog.date} · {blog.lang === "pt" ? "PT" : "EN"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => deleteBlog(blog.id)}
+                      aria-label={`Delete post ${blog.title}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              style={{ marginTop: 10 }}
+              onClick={() =>
+                startRecord("blog", draftBlog, blankBlog(), setDraftBlog, "post")
+              }
+            >
+              <Plus size={14} /> Write a blog post
+            </button>
           </div>
-        )}
+          <div className="admin-md-detail">
+            {draftBlog ? (
+              <>
+                <div className="admin-card-head">
+                  <h2>{draftBlog.id ? "Edit blog post" : "New blog post"}</h2>
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    onClick={() => closeRecord("blog", draftBlog, setDraftBlog, "post")}
+                  >
+                    <X size={14} /> Close
+                  </button>
+                </div>
+                <div className="admin-form">
+                  <div className="admin-field">
+                    <label>Title *</label>
+                    <input
+                      className="admin-input"
+                      value={draftBlog.title}
+                      onChange={(e) =>
+                        setDraftBlog({
+                          ...draftBlog,
+                          title: e.target.value,
+                          slug: draftBlog.slug || slugify(e.target.value),
+                        })
+                      }
+                      placeholder="Post title"
+                    />
+                  </div>
+                  <div className="admin-form-row">
+                    <div className="admin-field">
+                      <label>Slug (URL)</label>
+                      <input
+                        className="admin-input"
+                        value={draftBlog.slug}
+                        onChange={(e) => setDraftBlog({ ...draftBlog, slug: e.target.value })}
+                        placeholder="auto-from-title"
+                      />
+                    </div>
+                    <div className="admin-field">
+                      <label>Date</label>
+                      <input
+                        className="admin-input"
+                        type="date"
+                        value={draftBlog.date}
+                        onChange={(e) => setDraftBlog({ ...draftBlog, date: e.target.value })}
+                      />
+                    </div>
+                    <div className="admin-field">
+                      <label>Language</label>
+                      <select
+                        className="admin-input"
+                        value={draftBlog.lang === "pt" ? "pt" : "en"}
+                        onChange={(e) =>
+                          setDraftBlog({
+                            ...draftBlog,
+                            lang: e.target.value === "pt" ? "pt" : "en",
+                          })
+                        }
+                      >
+                        <option value="en">English</option>
+                        <option value="pt">Português</option>
+                      </select>
+                      <p className="admin-hint">
+                        The language this post is written in. It is stored with the post
+                        and used wherever the site labels a post by language.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="admin-field">
+                    <label>Excerpt</label>
+                    <textarea
+                      className="admin-textarea"
+                      rows={2}
+                      value={draftBlog.excerpt}
+                      onChange={(e) => setDraftBlog({ ...draftBlog, excerpt: e.target.value })}
+                      placeholder="Short summary shown on the blog list"
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Image URL (optional)</label>
+                    <input
+                      className="admin-input"
+                      value={draftBlog.image ?? ""}
+                      onChange={(e) => setDraftBlog({ ...draftBlog, image: e.target.value || undefined })}
+                      placeholder="/images/blog-preview.png"
+                    />
+                    <p className="admin-hint">
+                      e.g. /images/my-post.png. Leave blank for no image.
+                    </p>
+                  </div>
+                  <div className="admin-field">
+                    <label>Content</label>
+                    <MarkdownEditor
+                      value={draftBlog.content}
+                      onChange={(v) => setDraftBlog({ ...draftBlog, content: v })}
+                      rows={12}
+                      placeholder="Write your post here…"
+                    />
+                  </div>
+                  <p className="admin-hint">
+                    When you&apos;re done, press <strong>Save changes</strong> in
+                    the bar at the bottom. That&apos;s what puts the post on the
+                    website.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <p className="empty-state">
+                Pick a post on the left to edit it, or write a new one.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
 /* ---------------- Render: Careers ---------------- */
 
   function renderCareerList() {
-    if (draftCareer) {
-      return (
-        <div className="admin-card">
-          <div className="admin-card-head">
-            <h2>{draftCareer.id ? "Edit job posting" : "New job posting"}</h2>
-            <button className="admin-btn" onClick={() => setDraftCareer(null)}>
-              <X size={14} /> Cancel
-            </button>
-          </div>
-          <div className="admin-form">
-            <div className="admin-field">
-              <label>Job title *</label>
-              <input
-                className="admin-input"
-                value={draftCareer.title}
-                onChange={(e) => setDraftCareer({ ...draftCareer, title: e.target.value })}
-                placeholder="e.g. Senior Product Designer"
-              />
-            </div>
-            <div className="admin-form-row">
-              <div className="admin-field">
-                <label>Location</label>
-                <input
-                  className="admin-input"
-                  value={draftCareer.location}
-                  onChange={(e) => setDraftCareer({ ...draftCareer, location: e.target.value })}
-                  placeholder="Kathmandu (Hybrid)"
-                />
-              </div>
-              <div className="admin-field">
-                <label>Type</label>
-                <input
-                  className="admin-input"
-                  value={draftCareer.type}
-                  onChange={(e) => setDraftCareer({ ...draftCareer, type: e.target.value })}
-                  placeholder="Full-time"
-                />
-              </div>
-            </div>
-            <div className="admin-field">
-              <label>Description</label>
-              <MarkdownEditor
-                value={draftCareer.description}
-                onChange={(v) => setDraftCareer({ ...draftCareer, description: v })}
-                rows={5}
-                placeholder="Describe the role…"
-              />
-              
-            </div>
-            <div className="admin-form-actions">
-              <button className="admin-btn admin-btn-primary" onClick={saveCareer} disabled={saving}>
-                <Save size={14} /> {saving ? "Saving…" : "Save job"}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     return (
       <div className="admin-card">
         <div className="admin-card-head">
           <h2>Careers ({content.careers.length})</h2>
-          <button className="admin-btn admin-btn-primary" onClick={() => setDraftCareer(blankCareer())}>
-            <Plus size={14} /> New job
-          </button>
         </div>
-        {content.careers.length === 0 ? (
-          <p className="empty-state">No job postings yet. Click “New job” to create one.</p>
-        ) : (
-          <div className="admin-list">
-            {content.careers.map((job) => (
-              <div className="admin-item" key={job.id}>
-                <div className="admin-item-title">
-                  <strong>{job.title}</strong>
-                  <span>{job.type} · {job.location}</span>
-                </div>
-                <div className="admin-item-actions">
-                  <button className="admin-btn" onClick={() => setDraftCareer({ ...job })}>
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button className="admin-btn admin-btn-danger" onClick={() => deleteCareer(job.id)}>
-                    <Trash2 size={14} /> Delete
-                  </button>
-                </div>
-              </div>
-            ))}
+        <div className="admin-md">
+          <div className="admin-md-side">
+            <div className="admin-md-list">
+              {content.careers.length === 0 ? (
+                <p className="empty-state">No job postings yet. Add your first one.</p>
+              ) : (
+                content.careers.map((job) => (
+                  <div key={job.id} className="admin-md-row">
+                    <button
+                      type="button"
+                      className={`admin-md-item${draftCareer?.id === job.id ? " active" : ""}`}
+                      onClick={() =>
+                        openRecord("career", { ...job }, setDraftCareer)
+                      }
+                    >
+                      <strong>{job.title}</strong>
+                      <span>{job.type} · {job.location}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => deleteCareer(job.id)}
+                      aria-label={`Delete job ${job.title}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              style={{ marginTop: 10 }}
+              onClick={() =>
+                startRecord("career", draftCareer, blankCareer(), setDraftCareer, "job posting")
+              }
+            >
+              <Plus size={14} /> New job
+            </button>
           </div>
-        )}
+          <div className="admin-md-detail">
+            {draftCareer ? (
+              <>
+                <div className="admin-card-head">
+                  <h2>{draftCareer.id ? "Edit job posting" : "New job posting"}</h2>
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    onClick={() => closeRecord("career", draftCareer, setDraftCareer, "job posting")}
+                  >
+                    <X size={14} /> Close
+                  </button>
+                </div>
+                <div className="admin-form">
+                  <div className="admin-field">
+                    <label>Job title *</label>
+                    <input
+                      className="admin-input"
+                      value={draftCareer.title}
+                      onChange={(e) => setDraftCareer({ ...draftCareer, title: e.target.value })}
+                      placeholder="e.g. Senior Product Designer"
+                    />
+                  </div>
+                  <div className="admin-form-row">
+                    <div className="admin-field">
+                      <label>Location</label>
+                      <input
+                        className="admin-input"
+                        value={draftCareer.location}
+                        onChange={(e) => setDraftCareer({ ...draftCareer, location: e.target.value })}
+                        placeholder="Kathmandu (Hybrid)"
+                      />
+                    </div>
+                    <div className="admin-field">
+                      <label>Type</label>
+                      <input
+                        className="admin-input"
+                        value={draftCareer.type}
+                        onChange={(e) => setDraftCareer({ ...draftCareer, type: e.target.value })}
+                        placeholder="Full-time"
+                      />
+                    </div>
+                  </div>
+                  <div className="admin-field">
+                    <label>Description</label>
+                    <MarkdownEditor
+                      value={draftCareer.description}
+                      onChange={(v) => setDraftCareer({ ...draftCareer, description: v })}
+                      rows={5}
+                      placeholder="Describe the role…"
+                    />
+                  </div>
+                  <p className="admin-hint">
+                    Press <strong>Save changes</strong> in the bar at the bottom
+                    to put this posting on the website.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <p className="empty-state">
+                Pick a job posting on the left to edit it, or add a new one.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
 /* ---------------- Render: Testimonials ---------------- */
 
   function renderTestimonialList() {
-    if (draftTestimonial) {
-      return (
-        <div className="admin-card">
-          <div className="admin-card-head">
-            <h2>{draftTestimonial.id ? "Edit testimonial" : "New testimonial"}</h2>
-            <button className="admin-btn" onClick={() => setDraftTestimonial(null)}>
-              <X size={14} /> Cancel
-            </button>
-          </div>
-          <div className="admin-form">
-            {renderSectionToggle("testimonials", "Testimonials", "It also stays hidden while there are no testimonials.")}
-            <div className="admin-field">
-              <label>Review *</label>
-              <textarea
-                className="admin-textarea"
-                rows={3}
-                value={draftTestimonial.quote}
-                onChange={(e) => setDraftTestimonial({ ...draftTestimonial, quote: e.target.value })}
-                placeholder="What the client said…"
-              />
-            </div>
-            <div className="admin-form-row">
-              <div className="admin-field">
-                <label>Name *</label>
-                <input
-                  className="admin-input"
-                  value={draftTestimonial.name}
-                  onChange={(e) => setDraftTestimonial({ ...draftTestimonial, name: e.target.value })}
-                  placeholder="e.g. Ram Sherpa"
-                />
-              </div>
-              <div className="admin-field">
-                <label>Designation</label>
-                <input
-                  className="admin-input"
-                  value={draftTestimonial.role}
-                  onChange={(e) => setDraftTestimonial({ ...draftTestimonial, role: e.target.value })}
-                  placeholder="e.g. Founder of XYZ Pvt. Ltd."
-                />
-              </div>
-            </div>
-            <div className="admin-field">
-              <label>Company</label>
-              <input
-                className="admin-input"
-                value={draftTestimonial.company}
-                onChange={(e) => setDraftTestimonial({ ...draftTestimonial, company: e.target.value })}
-                placeholder="e.g. XYZ Pvt. Ltd."
-              />
-            </div>
-            <div className="admin-field">
-              <label>Photo</label>
-              <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                {draftTestimonial.image && (
-                  <Image
-                    src={draftTestimonial.image}
-                    alt="Preview"
-                    width={56}
-                    height={56}
-                    unoptimized
-                    style={{ borderRadius: "50%", objectFit: "cover" }}
-                  />
-                )}
-                <label className="admin-btn" style={{ cursor: "pointer" }}>
-                  <Upload size={14} /> {uploading ? "Uploading…" : "Upload photo"}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                    style={{ display: "none" }}
-                    disabled={uploading}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleTestimonialImage(file);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-                {draftTestimonial.image && (
-                  <button
-                    className="admin-btn admin-btn-danger"
-                    onClick={() => setDraftTestimonial({ ...draftTestimonial, image: "" })}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              <input
-                className="admin-input"
-                style={{ marginTop: 10 }}
-                value={draftTestimonial.image ?? ""}
-                onChange={(e) => setDraftTestimonial({ ...draftTestimonial, image: e.target.value || "" })}
-                placeholder="…or paste an image URL (/uploads/photo.webp or https://…)"
-              />
-              <p className="admin-hint">Upload a square image, up to 4 MB. JPG, PNG, WebP, AVIF or GIF.</p>
-            </div>
-            <div className="admin-form-actions">
-              <button className="admin-btn admin-btn-primary" onClick={saveTestimonial} disabled={saving}>
-                <Save size={14} /> {saving ? "Saving…" : "Save testimonial"}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>Testimonials ({content.testimonials.length})</h2>
-          <button className="admin-btn admin-btn-primary" onClick={() => setDraftTestimonial(blankTestimonial())}>
-            <Plus size={14} /> New testimonial
-          </button>
+          <h2>Customer reviews ({content.testimonials.length})</h2>
         </div>
-        {renderSectionToggle("testimonials", "Testimonials", "It also stays hidden while there are no testimonials.")}
-        {content.testimonials.length === 0 ? (
-          <p className="empty-state">No testimonials yet. Click “New testimonial” to add one.</p>
-        ) : (
-          <div className="admin-list">
-            {content.testimonials.map((t) => (
-              <div className="admin-item" key={t.id}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  {t.image && (
-                    <Image
-                      src={t.image}
-                      alt={t.name}
-                      width={40}
-                      height={40}
-                      unoptimized
-                      style={{ borderRadius: "50%", objectFit: "cover" }}
-                    />
-                  )}
-                  <div className="admin-item-title">
-                    <strong>{t.name}</strong>
-                    <span>{t.role}{t.company ? ` · ${t.company}` : ""} — “{t.quote.slice(0, 60)}{t.quote.length > 60 ? "…" : ""}”</span>
+        {renderSectionToggle("testimonials", "Customer reviews", "It also stays hidden while there are no reviews.")}
+        <div className="admin-md" style={{ marginTop: 16 }}>
+          <div className="admin-md-side">
+            <div className="admin-md-list">
+              {content.testimonials.length === 0 ? (
+                <p className="empty-state">No reviews yet. Add your first one.</p>
+              ) : (
+                content.testimonials.map((t) => (
+                  <div key={t.id} className="admin-md-row">
+                    <button
+                      type="button"
+                      className={`admin-md-item${draftTestimonial?.id === t.id ? " active" : ""}`}
+                      onClick={() =>
+                        openRecord(
+                          "testimonial",
+                          { ...t, image: t.image ?? "" },
+                          setDraftTestimonial
+                        )
+                      }
+                    >
+                      <strong>{t.name}</strong>
+                      <span>
+                        {t.role}{t.company ? ` · ${t.company}` : ""} — “{t.quote.slice(0, 60)}{t.quote.length > 60 ? "…" : ""}”
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => deleteTestimonial(t.id)}
+                      aria-label={`Delete review by ${t.name}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
-                </div>
-                <div className="admin-item-actions">
-                  <button className="admin-btn" onClick={() => setDraftTestimonial({ ...t, image: t.image ?? "" })}>
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button className="admin-btn admin-btn-danger" onClick={() => deleteTestimonial(t.id)}>
-                    <Trash2 size={14} /> Delete
-                  </button>
-                </div>
-              </div>
-            ))}
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              style={{ marginTop: 10 }}
+              onClick={() =>
+                startRecord("testimonial", draftTestimonial, blankTestimonial(), setDraftTestimonial, "review")
+              }
+            >
+              <Plus size={14} /> New review
+            </button>
           </div>
-        )}
+          <div className="admin-md-detail">
+            {draftTestimonial ? (
+              <>
+                <div className="admin-card-head">
+                  <h2>{draftTestimonial.id ? "Edit review" : "New review"}</h2>
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    onClick={() => closeRecord("testimonial", draftTestimonial, setDraftTestimonial, "review")}
+                  >
+                    <X size={14} /> Close
+                  </button>
+                </div>
+                <div className="admin-form">
+                  <div className="admin-field">
+                    <label>Review *</label>
+                    <textarea
+                      className="admin-textarea"
+                      rows={3}
+                      value={draftTestimonial.quote}
+                      onChange={(e) => setDraftTestimonial({ ...draftTestimonial, quote: e.target.value })}
+                      placeholder="What the client said…"
+                    />
+                  </div>
+                  <div className="admin-form-row">
+                    <div className="admin-field">
+                      <label>Name *</label>
+                      <input
+                        className="admin-input"
+                        value={draftTestimonial.name}
+                        onChange={(e) => setDraftTestimonial({ ...draftTestimonial, name: e.target.value })}
+                        placeholder="e.g. Ram Sherpa"
+                      />
+                    </div>
+                    <div className="admin-field">
+                      <label>Designation</label>
+                      <input
+                        className="admin-input"
+                        value={draftTestimonial.role}
+                        onChange={(e) => setDraftTestimonial({ ...draftTestimonial, role: e.target.value })}
+                        placeholder="e.g. Founder of XYZ Pvt. Ltd."
+                      />
+                    </div>
+                  </div>
+                  <div className="admin-field">
+                    <label>Company</label>
+                    <input
+                      className="admin-input"
+                      value={draftTestimonial.company}
+                      onChange={(e) => setDraftTestimonial({ ...draftTestimonial, company: e.target.value })}
+                      placeholder="e.g. XYZ Pvt. Ltd."
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Photo</label>
+                    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                      {draftTestimonial.image && (
+                        <Image
+                          src={draftTestimonial.image}
+                          alt="Preview"
+                          width={56}
+                          height={56}
+                          unoptimized
+                          style={{ borderRadius: "50%", objectFit: "cover" }}
+                        />
+                      )}
+                      <label className="admin-btn" style={{ cursor: "pointer" }}>
+                        <Upload size={14} /> {uploading ? "Uploading…" : "Upload photo"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                          style={{ display: "none" }}
+                          disabled={uploading}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleTestimonialImage(file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {draftTestimonial.image && (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-danger"
+                          onClick={() => setDraftTestimonial({ ...draftTestimonial, image: "" })}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      className="admin-input"
+                      style={{ marginTop: 10 }}
+                      value={draftTestimonial.image ?? ""}
+                      onChange={(e) => setDraftTestimonial({ ...draftTestimonial, image: e.target.value || "" })}
+                      placeholder="…or paste an image URL (/uploads/photo.webp or https://…)"
+                    />
+                    <p className="admin-hint">Upload a square image, up to 4 MB. JPG, PNG, WebP, AVIF or GIF.</p>
+                  </div>
+                  <p className="admin-hint">
+                    Press <strong>Save changes</strong> in the bar at the bottom
+                    to put this review on the website.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <p className="empty-state">
+                Pick a review on the left to edit it, or add a new one.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
 /* ---------------- Render: FAQs ---------------- */
 
   function renderFaqList() {
-    if (draftFaq) {
-      return (
-        <div className="admin-card">
-          <div className="admin-card-head">
-            <h2>{draftFaq.id ? "Edit FAQ" : "New FAQ"}</h2>
-            <button className="admin-btn" onClick={() => setDraftFaq(null)}>
-              <X size={14} /> Cancel
-            </button>
-          </div>
-          <div className="admin-form">
-            {renderSectionToggle("faqs", "FAQs", "It also stays hidden while there are no FAQs.")}
-            <div className="admin-field">
-              <label>Question *</label>
-              <input
-                className="admin-input"
-                value={draftFaq.question}
-                onChange={(e) => setDraftFaq({ ...draftFaq, question: e.target.value })}
-                placeholder="e.g. How long does a project take?"
-              />
-            </div>
-            <div className="admin-field">
-              <label>Answer *</label>
-              <textarea
-                className="admin-textarea"
-                rows={5}
-                value={draftFaq.answer}
-                onChange={(e) => setDraftFaq({ ...draftFaq, answer: e.target.value })}
-                placeholder="Write the answer here…"
-              />
-            </div>
-            <div className="admin-form-actions">
-              <button className="admin-btn admin-btn-primary" onClick={saveFaq} disabled={saving}>
-                <Save size={14} /> {saving ? "Saving…" : "Save FAQ"}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>FAQs ({content.faqs.length})</h2>
-          <button className="admin-btn admin-btn-primary" onClick={() => setDraftFaq(blankFaq())}>
-            <Plus size={14} /> New FAQ
-          </button>
+          <h2>Questions &amp; answers ({content.faqs.length})</h2>
         </div>
-        {renderSectionToggle("faqs", "FAQs", "It also stays hidden while there are no FAQs.")}
-        {content.faqs.length === 0 ? (
-          <p className="empty-state">No FAQs yet. Click “New FAQ” to add one.</p>
-        ) : (
-          <div className="admin-list">
-            {content.faqs.map((f) => (
-              <div className="admin-item" key={f.id}>
-                <div className="admin-item-title">
-                  <strong>{f.question}</strong>
-                  <span>{f.answer.slice(0, 80)}{f.answer.length > 80 ? "…" : ""}</span>
-                </div>
-                <div className="admin-item-actions">
-                  <button className="admin-btn" onClick={() => setDraftFaq({ ...f })}>
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button className="admin-btn admin-btn-danger" onClick={() => deleteFaq(f.id)}>
-                    <Trash2 size={14} /> Delete
-                  </button>
-                </div>
-              </div>
-            ))}
+        {renderSectionToggle("faqs", "Questions & answers", "It also stays hidden while there are no questions.")}
+        <div className="admin-md" style={{ marginTop: 16 }}>
+          <div className="admin-md-side">
+            <div className="admin-md-list">
+              {content.faqs.length === 0 ? (
+                <p className="empty-state">No questions yet. Add your first one.</p>
+              ) : (
+                content.faqs.map((f) => (
+                  <div key={f.id} className="admin-md-row">
+                    <button
+                      type="button"
+                      className={`admin-md-item${draftFaq?.id === f.id ? " active" : ""}`}
+                      onClick={() => openRecord("faq", { ...f }, setDraftFaq)}
+                    >
+                      <strong>{f.question}</strong>
+                      <span>{f.answer.slice(0, 80)}{f.answer.length > 80 ? "…" : ""}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => deleteFaq(f.id)}
+                      aria-label={`Delete question ${f.question}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              style={{ marginTop: 10 }}
+              onClick={() =>
+                startRecord("faq", draftFaq, blankFaq(), setDraftFaq, "question")
+              }
+            >
+              <Plus size={14} /> New question
+            </button>
           </div>
-        )}
+          <div className="admin-md-detail">
+            {draftFaq ? (
+              <>
+                <div className="admin-card-head">
+                  <h2>{draftFaq.id ? "Edit question" : "New question"}</h2>
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    onClick={() => closeRecord("faq", draftFaq, setDraftFaq, "question")}
+                  >
+                    <X size={14} /> Close
+                  </button>
+                </div>
+                <div className="admin-form">
+                  <div className="admin-field">
+                    <label>Question *</label>
+                    <input
+                      className="admin-input"
+                      value={draftFaq.question}
+                      onChange={(e) => setDraftFaq({ ...draftFaq, question: e.target.value })}
+                      placeholder="e.g. How long does a project take?"
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Answer *</label>
+                    <textarea
+                      className="admin-textarea"
+                      rows={5}
+                      value={draftFaq.answer}
+                      onChange={(e) => setDraftFaq({ ...draftFaq, answer: e.target.value })}
+                      placeholder="Write the answer here…"
+                    />
+                  </div>
+                  <p className="admin-hint">
+                    Press <strong>Save changes</strong> in the bar at the bottom
+                    to put this answer on the website.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <p className="empty-state">
+                Pick a question on the left to edit it, or add a new one.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
@@ -2670,68 +3324,87 @@ export default function AdminPanel() {
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>Intro section (We are…)</h2>
+          <h2>Homepage</h2>
         </div>
         <div className="admin-form">
           {renderSectionToggle("intro", "Intro")}
+
           <div className="admin-field">
-            <label>Hero kicker (small text above the homepage headline)</label>
-            <input
-              className="admin-input"
-              value={heroKickerDraft}
-              onChange={(e) => setHeroKickerDraft(e.target.value)}
-              placeholder="estúdio digital — brasil + nepal"
-            />
+            <label>Homepage headline area</label>
+            {renderLangToggle(introLang, setIntroLang, "Hero language")}
+            {introLang === "pt" ? (
+              <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
+                <div className="admin-field">
+                  <label>Small line above the headline</label>
+                  <input
+                    className="admin-input"
+                    value={heroKickerDraft}
+                    onChange={(e) => setHeroKickerDraft(e.target.value)}
+                    placeholder="estúdio digital — brasil + nepal"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Headline (use *word* for the italic accent)</label>
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={heroHeadingDraft}
+                    onChange={(e) => setHeroHeadingDraft(e.target.value)}
+                    placeholder="Websites, *chatbots* e presença digital para *pequenas e médias empresas*"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Line below the headline</label>
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={heroOutcomeDraft}
+                    onChange={(e) => setHeroOutcomeDraft(e.target.value)}
+                    placeholder="Transformamos visitantes em clientes no WhatsApp…"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
+                <div className="admin-field">
+                  <label>Small line above the headline (English)</label>
+                  <input
+                    className="admin-input"
+                    value={heroEnDraft.heroKicker}
+                    onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroKicker: e.target.value })}
+                    placeholder="digital studio — brazil + nepal"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Headline (English). Use *word* for the italic accent</label>
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={heroEnDraft.heroHeading}
+                    onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroHeading: e.target.value })}
+                    placeholder="Websites, *chatbots* and digital presence…"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Line below the headline (English)</label>
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={heroEnDraft.heroOutcome}
+                    onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroOutcome: e.target.value })}
+                    placeholder="We turn visitors into WhatsApp customers…"
+                  />
+                </div>
+                <p className="admin-hint">
+                  The English headline area is optional. Leave a field empty and
+                  the English site uses the Portuguese text there instead.
+                </p>
+              </div>
+            )}
           </div>
+
           <div className="admin-field">
-            <label>Hero heading (use *word* for the italic accent)</label>
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={heroHeadingDraft}
-              onChange={(e) => setHeroHeadingDraft(e.target.value)}
-              placeholder="Websites, *chatbots* e presença digital para *pequenas e médias empresas*"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Hero outcome line (below the heading)</label>
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={heroOutcomeDraft}
-              onChange={(e) => setHeroOutcomeDraft(e.target.value)}
-              placeholder="Transformamos visitantes em clientes no WhatsApp…"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Hero — English (optional, used on /en)</label>
-            <input
-              className="admin-input"
-              value={heroEnDraft.heroKicker}
-              onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroKicker: e.target.value })}
-              placeholder="EN kicker — digital studio — brazil + nepal"
-              style={{ marginBottom: 8 }}
-            />
-            <input
-              className="admin-input"
-              value={heroEnDraft.heroHeading}
-              onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroHeading: e.target.value })}
-              placeholder="EN heading — Websites, *chatbots* and digital presence…"
-              style={{ marginBottom: 8 }}
-            />
-            <input
-              className="admin-input"
-              value={heroEnDraft.heroOutcome}
-              onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroOutcome: e.target.value })}
-              placeholder="EN outcome — We turn visitors into WhatsApp customers…"
-            />
-            <p className="admin-hint">
-              Stored in the site translations map. Leave a field empty to fall back to the
-              Portuguese text on the English site.
-            </p>
-          </div>
-          <div className="admin-field">
-            <label>Kicker (small text above the heading)</label>
+            <label>Small line above the heading</label>
             <input
               className="admin-input"
               value={introKickerDraft}
@@ -2776,6 +3449,7 @@ export default function AdminPanel() {
                   placeholder="Label (e.g. Digital Ideas)"
                 />
                 <button
+                  type="button"
                   className="admin-btn admin-btn-danger"
                   onClick={() => removeIntroStat(stat.id)}
                   aria-label={`Remove stat ${stat.label || ""}`}
@@ -2784,13 +3458,13 @@ export default function AdminPanel() {
                 </button>
               </div>
             ))}
-            <button className="admin-btn" onClick={addIntroStat}>
+            <button type="button" className="admin-btn" onClick={addIntroStat}>
               <Plus size={14} /> Add stat
             </button>
           </div>
 
           <div className="admin-field">
-            <label>Home process steps (shown on the homepage, in order)</label>
+            <label>Process steps (shown on the homepage, in order)</label>
             {homeProcessDraft.length === 0 && (
               <p className="admin-hint">No steps yet — the process section stays hidden while empty.</p>
             )}
@@ -2814,6 +3488,7 @@ export default function AdminPanel() {
                     placeholder="One line about this step"
                   />
                   <button
+                    type="button"
                     className="admin-btn admin-btn-danger"
                     onClick={() => removeHomeProcessStep(i)}
                     aria-label={`Remove step ${step.title || i + 1}`}
@@ -2838,18 +3513,8 @@ export default function AdminPanel() {
                 </div>
               </div>
             ))}
-            <button className="admin-btn" onClick={addHomeProcessStep}>
+            <button type="button" className="admin-btn" onClick={addHomeProcessStep}>
               <Plus size={14} /> Add step
-            </button>
-          </div>
-
-          <div className="admin-form-actions">
-            <button
-              className="admin-btn admin-btn-primary"
-              onClick={saveIntro}
-              disabled={saving}
-            >
-              <Save size={14} /> {saving ? "Saving…" : "Save intro"}
             </button>
           </div>
         </div>
@@ -3240,16 +3905,377 @@ export default function AdminPanel() {
     );
   }
 
+  /** The detail pane for one service: shared bits on top, then the PT or
+   *  EN fields depending on the language toggle. */
+  function renderServiceDetail(service: ServiceItem) {
+    return (
+      <div>
+        <div className="admin-md-detail-head">
+          <strong>{service.label || "Untitled service"}</strong>
+          <button
+            type="button"
+            className="admin-btn admin-btn-danger"
+            onClick={() => removeService(service.id)}
+            aria-label={`Remove service ${service.label || ""}`}
+          >
+            <Trash2 size={14} /> Delete service
+          </button>
+        </div>
+
+        <div className="admin-field" style={{ marginBottom: 14 }}>
+          <label>
+            Icon <span className="admin-shared-tag">Same for both languages</span>
+          </label>
+          <select
+            className="admin-input"
+            style={{ width: 190 }}
+            value={service.icon}
+            onChange={(e) => updateService(service.id, { icon: e.target.value })}
+            aria-label="Icon"
+          >
+            {SERVICE_ICONS.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {renderLangToggle(serviceLang, setServiceLang, "Service language")}
+
+        <div style={{ marginTop: 14 }}>
+          {serviceLang === "pt" ? (
+            renderServiceFieldsPt(service)
+          ) : (
+            <>
+              <p className="admin-hint" style={{ marginBottom: 10 }}>
+                This is the English copy for this service, shown on the /en
+                pages. Fields left empty here don&apos;t appear in English.
+              </p>
+              {renderServiceTranslation(service, "en")}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  /** The Portuguese fields of one service (the detail pane, PT view). */
+  function renderServiceFieldsPt(service: ServiceItem) {
+    return (
+      <div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+          <input
+            className="admin-input"
+            value={service.label}
+            onChange={(e) => updateService(service.id, { label: e.target.value })}
+            placeholder="Service name (e.g. Websites)"
+            aria-label="Service name"
+          />
+          <input
+            className="admin-input"
+            style={{ width: 220, flex: "none" }}
+            value={service.slug ?? ""}
+            onChange={(e) => updateService(service.id, { slug: e.target.value })}
+            placeholder="Slug (e.g. websites)"
+            aria-label="Slug"
+          />
+        </div>
+        <input
+          className="admin-input"
+          value={service.pageTitle ?? ""}
+          onChange={(e) => updateService(service.id, { pageTitle: e.target.value })}
+          placeholder="Page heading (on the service's own page)"
+          style={{ marginBottom: 8 }}
+          aria-label="Page heading"
+        />
+        <textarea
+          className="admin-input"
+          rows={2}
+          value={service.summary ?? ""}
+          onChange={(e) => updateService(service.id, { summary: e.target.value })}
+          placeholder="One-line summary (cards + menu panel)"
+          style={{ marginBottom: 8 }}
+          aria-label="One-line summary"
+        />
+        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+          <input
+            className="admin-input"
+            value={service.includesTitle ?? ""}
+            onChange={(e) => updateService(service.id, { includesTitle: e.target.value })}
+            placeholder="Includes heading override (optional)"
+            aria-label="Includes heading override"
+          />
+          <input
+            className="admin-input"
+            value={service.fitLine ?? ""}
+            onChange={(e) => updateService(service.id, { fitLine: e.target.value })}
+            placeholder="Situation line for /servicos (e.g. My business only shows up on Instagram.)"
+            aria-label="Situation line"
+          />
+        </div>
+        <textarea
+          className="admin-input"
+          rows={4}
+          value={(service.includes ?? []).join("\n")}
+          onChange={(e) =>
+            updateService(service.id, {
+              includes: e.target.value.split("\n"),
+            })
+          }
+          placeholder={"What's included — one item per line"}
+          style={{ marginBottom: 8 }}
+          aria-label="What's included"
+        />
+        <input
+          className="admin-input"
+          value={service.audienceTitle ?? ""}
+          onChange={(e) => updateService(service.id, { audienceTitle: e.target.value })}
+          placeholder="“Who this is for” heading (service page)"
+          style={{ marginBottom: 8 }}
+          aria-label="Who this is for heading"
+        />
+        <textarea
+          className="admin-input"
+          rows={4}
+          value={(service.audience ?? []).join("\n")}
+          onChange={(e) =>
+            updateService(service.id, {
+              audience: e.target.value.split("\n"),
+            })
+          }
+          placeholder={"Situation cards — one first-person line per line"}
+          style={{ marginBottom: 8 }}
+          aria-label="Situation cards"
+        />
+        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+          <input
+            className="admin-input"
+            value={service.audienceNote ?? ""}
+            onChange={(e) => updateService(service.id, { audienceNote: e.target.value })}
+            placeholder="Honest line under the cards (optional)"
+            aria-label="Honest line under the cards"
+          />
+          <input
+            className="admin-input"
+            style={{ width: 260, flex: "none" }}
+            value={service.audienceImage ?? ""}
+            onChange={(e) => updateService(service.id, { audienceImage: e.target.value })}
+            placeholder="Audience photo path"
+            aria-label="Audience photo path"
+          />
+        </div>
+        <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
+          Process steps on the service page
+        </label>
+        {(service.processSteps ?? []).map((step, i) => (
+          <div
+            key={i}
+            style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+          >
+            <input
+              className="admin-input"
+              style={{ width: 200, flex: "none" }}
+              value={step.title}
+              onChange={(e) => updateServiceStep(service.id, i, { title: e.target.value })}
+              placeholder={`Step ${i + 1} title`}
+            />
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={step.text}
+              onChange={(e) => updateServiceStep(service.id, i, { text: e.target.value })}
+              placeholder="One line about this step"
+            />
+            <button
+              type="button"
+              className="admin-btn admin-btn-danger"
+              onClick={() => removeServiceStep(service.id, i)}
+              aria-label={`Remove step ${step.title || i + 1}`}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ))}
+        <button type="button" className="admin-btn" onClick={() => addServiceStep(service.id)}>
+          <Plus size={14} /> Add step
+        </button>
+        <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
+          Extra sections on the service page
+        </label>
+        {(service.extras ?? []).map((extra, xi) => (
+          <div
+            key={xi}
+            style={{
+              border: "1px solid #e2e6e2",
+              borderRadius: 8,
+              padding: 10,
+              marginBottom: 8,
+            }}
+          >
+            <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+              <input
+                className="admin-input"
+                value={extra.heading}
+                onChange={(e) =>
+                  updateServiceExtra(service.id, xi, { heading: e.target.value })
+                }
+                placeholder={`Extra section ${xi + 1} heading`}
+              />
+              <button
+                type="button"
+                className="admin-btn admin-btn-danger"
+                onClick={() => removeServiceExtra(service.id, xi)}
+                aria-label={`Remove extra section ${extra.heading || xi + 1}`}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={extra.intro}
+              onChange={(e) =>
+                updateServiceExtra(service.id, xi, { intro: e.target.value })
+              }
+              placeholder="Intro line (optional)"
+              style={{ marginBottom: 6 }}
+            />
+            {extra.items.map((item, ii) => (
+              <div
+                key={ii}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+              >
+                <input
+                  className="admin-input"
+                  style={{ width: 200, flex: "none" }}
+                  value={item.title}
+                  onChange={(e) =>
+                    updateServiceExtraItem(service.id, xi, ii, { title: e.target.value })
+                  }
+                  placeholder={`Item ${ii + 1} title`}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={item.text}
+                  onChange={(e) =>
+                    updateServiceExtraItem(service.id, xi, ii, { text: e.target.value })
+                  }
+                  placeholder="One line about this item"
+                />
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-danger"
+                  onClick={() => removeServiceExtraItem(service.id, xi, ii)}
+                  aria-label={`Remove item ${item.title || ii + 1}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={() => addServiceExtraItem(service.id, xi)}
+              style={{ marginBottom: 6 }}
+            >
+              <Plus size={14} /> Add item
+            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                className="admin-input"
+                value={extra.note}
+                onChange={(e) =>
+                  updateServiceExtra(service.id, xi, { note: e.target.value })
+                }
+                placeholder="Closing line (optional)"
+              />
+              <input
+                className="admin-input"
+                style={{ width: 220, flex: "none" }}
+                value={extra.image}
+                onChange={(e) =>
+                  updateServiceExtra(service.id, xi, { image: e.target.value })
+                }
+                placeholder="Photo path (optional)"
+              />
+              <input
+                className="admin-input"
+                style={{ width: 130, flex: "none" }}
+                value={extra.visual}
+                onChange={(e) =>
+                  updateServiceExtra(service.id, xi, { visual: e.target.value })
+                }
+                placeholder="Visual (chat)"
+              />
+            </div>
+          </div>
+        ))}
+        <button type="button" className="admin-btn" onClick={() => addServiceExtra(service.id)}>
+          <Plus size={14} /> Add extra section
+        </button>
+        <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
+          “Working with us” columns on the service page
+        </label>
+        {(service.workStyle ?? []).map((col, i) => (
+          <div
+            key={i}
+            style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+          >
+            <input
+              className="admin-input"
+              style={{ width: 200, flex: "none" }}
+              value={col.title}
+              onChange={(e) => updateServiceWork(service.id, i, { title: e.target.value })}
+              placeholder={`Column ${i + 1} title`}
+            />
+            <textarea
+              className="admin-input"
+              rows={2}
+              value={col.text}
+              onChange={(e) => updateServiceWork(service.id, i, { text: e.target.value })}
+              placeholder="One short paragraph"
+            />
+            <button
+              type="button"
+              className="admin-btn admin-btn-danger"
+              onClick={() => removeServiceWork(service.id, i)}
+              aria-label={`Remove column ${col.title || i + 1}`}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ))}
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <button type="button" className="admin-btn" onClick={() => addServiceWork(service.id)}>
+            <Plus size={14} /> Add column
+          </button>
+          <input
+            className="admin-input"
+            style={{ width: 260 }}
+            value={service.workImage ?? ""}
+            onChange={(e) => updateService(service.id, { workImage: e.target.value })}
+            placeholder="Working-with-us photo path"
+            aria-label="Working-with-us photo path"
+          />
+        </div>
+      </div>
+    );
+  }
+
   function renderServices() {
+    const selected =
+      servicesDraft.find((s) => s.id === selectedServiceId) ?? servicesDraft[0];
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>Services section</h2>
+          <h2>Services</h2>
         </div>
         <div className="admin-form">
           {renderSectionToggle("services", "Services", "It also stays hidden while there are no services in the database.")}
           <div className="admin-field">
-            <label>Kicker (small text)</label>
+            <label>Small line above the heading</label>
             <input
               className="admin-input"
               value={servicesKickerDraft}
@@ -3266,329 +4292,8 @@ export default function AdminPanel() {
               placeholder="We aim to provide solutions…"
             />
           </div>
-
           <div className="admin-field">
-            <label>Service items</label>
-            {servicesDraft.map((service) => (
-              <div
-                key={service.id}
-                style={{
-                  border: "1px solid #e2e6e2",
-                  borderRadius: 10,
-                  padding: 14,
-                  marginBottom: 12,
-                }}
-              >
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-                  <select
-                    className="admin-input"
-                    style={{ width: 150, flex: "none" }}
-                    value={service.icon}
-                    onChange={(e) => updateService(service.id, { icon: e.target.value })}
-                    aria-label="Icon"
-                  >
-                    {SERVICE_ICONS.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    className="admin-input"
-                    value={service.label}
-                    onChange={(e) => updateService(service.id, { label: e.target.value })}
-                    placeholder="Service name (e.g. Websites)"
-                  />
-                  <button
-                    className="admin-btn admin-btn-danger"
-                    onClick={() => removeService(service.id)}
-                    aria-label={`Remove service ${service.label || ""}`}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                  <input
-                    className="admin-input"
-                    style={{ width: 220, flex: "none" }}
-                    value={service.slug ?? ""}
-                    onChange={(e) => updateService(service.id, { slug: e.target.value })}
-                    placeholder="Slug (e.g. websites)"
-                  />
-                  <input
-                    className="admin-input"
-                    value={service.pageTitle ?? ""}
-                    onChange={(e) => updateService(service.id, { pageTitle: e.target.value })}
-                    placeholder="Page heading (on the service's own page)"
-                  />
-                </div>
-                <textarea
-                  className="admin-input"
-                  rows={2}
-                  value={service.summary ?? ""}
-                  onChange={(e) => updateService(service.id, { summary: e.target.value })}
-                  placeholder="One-line summary (cards + menu panel)"
-                  style={{ marginBottom: 8 }}
-                />
-                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                  <input
-                    className="admin-input"
-                    value={service.includesTitle ?? ""}
-                    onChange={(e) => updateService(service.id, { includesTitle: e.target.value })}
-                    placeholder="Includes heading override (optional)"
-                  />
-                  <input
-                    className="admin-input"
-                    value={service.fitLine ?? ""}
-                    onChange={(e) => updateService(service.id, { fitLine: e.target.value })}
-                    placeholder="Situation line for /servicos (e.g. My business only shows up on Instagram.)"
-                  />
-                </div>
-                <textarea
-                  className="admin-input"
-                  rows={4}
-                  value={(service.includes ?? []).join("\n")}
-                  onChange={(e) =>
-                    updateService(service.id, {
-                      includes: e.target.value.split("\n"),
-                    })
-                  }
-                  placeholder={"What's included — one item per line"}
-                  style={{ marginBottom: 8 }}
-                />
-                <input
-                  className="admin-input"
-                  value={service.audienceTitle ?? ""}
-                  onChange={(e) => updateService(service.id, { audienceTitle: e.target.value })}
-                  placeholder="“Who this is for” heading (service page)"
-                  style={{ marginBottom: 8 }}
-                />
-                <textarea
-                  className="admin-input"
-                  rows={4}
-                  value={(service.audience ?? []).join("\n")}
-                  onChange={(e) =>
-                    updateService(service.id, {
-                      audience: e.target.value.split("\n"),
-                    })
-                  }
-                  placeholder={"Situation cards — one first-person line per line"}
-                  style={{ marginBottom: 8 }}
-                />
-                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                  <input
-                    className="admin-input"
-                    value={service.audienceNote ?? ""}
-                    onChange={(e) => updateService(service.id, { audienceNote: e.target.value })}
-                    placeholder="Honest line under the cards (optional)"
-                  />
-                  <input
-                    className="admin-input"
-                    style={{ width: 260, flex: "none" }}
-                    value={service.audienceImage ?? ""}
-                    onChange={(e) => updateService(service.id, { audienceImage: e.target.value })}
-                    placeholder="Audience photo path"
-                  />
-                </div>
-                <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
-                  Process steps on the service page
-                </label>
-                {(service.processSteps ?? []).map((step, i) => (
-                  <div
-                    key={i}
-                    style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
-                  >
-                    <input
-                      className="admin-input"
-                      style={{ width: 200, flex: "none" }}
-                      value={step.title}
-                      onChange={(e) => updateServiceStep(service.id, i, { title: e.target.value })}
-                      placeholder={`Step ${i + 1} title`}
-                    />
-                    <textarea
-                      className="admin-input"
-                      rows={2}
-                      value={step.text}
-                      onChange={(e) => updateServiceStep(service.id, i, { text: e.target.value })}
-                      placeholder="One line about this step"
-                    />
-                    <button
-                      className="admin-btn admin-btn-danger"
-                      onClick={() => removeServiceStep(service.id, i)}
-                      aria-label={`Remove step ${step.title || i + 1}`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
-                <button className="admin-btn" onClick={() => addServiceStep(service.id)}>
-                  <Plus size={14} /> Add step
-                </button>
-                <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
-                  Extra sections on the service page
-                </label>
-                {(service.extras ?? []).map((extra, xi) => (
-                  <div
-                    key={xi}
-                    style={{
-                      border: "1px solid #e2e6e2",
-                      borderRadius: 8,
-                      padding: 10,
-                      marginBottom: 8,
-                    }}
-                  >
-                    <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-                      <input
-                        className="admin-input"
-                        value={extra.heading}
-                        onChange={(e) =>
-                          updateServiceExtra(service.id, xi, { heading: e.target.value })
-                        }
-                        placeholder={`Extra section ${xi + 1} heading`}
-                      />
-                      <button
-                        className="admin-btn admin-btn-danger"
-                        onClick={() => removeServiceExtra(service.id, xi)}
-                        aria-label={`Remove extra section ${extra.heading || xi + 1}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                    <textarea
-                      className="admin-input"
-                      rows={2}
-                      value={extra.intro}
-                      onChange={(e) =>
-                        updateServiceExtra(service.id, xi, { intro: e.target.value })
-                      }
-                      placeholder="Intro line (optional)"
-                      style={{ marginBottom: 6 }}
-                    />
-                    {extra.items.map((item, ii) => (
-                      <div
-                        key={ii}
-                        style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
-                      >
-                        <input
-                          className="admin-input"
-                          style={{ width: 200, flex: "none" }}
-                          value={item.title}
-                          onChange={(e) =>
-                            updateServiceExtraItem(service.id, xi, ii, { title: e.target.value })
-                          }
-                          placeholder={`Item ${ii + 1} title`}
-                        />
-                        <textarea
-                          className="admin-input"
-                          rows={2}
-                          value={item.text}
-                          onChange={(e) =>
-                            updateServiceExtraItem(service.id, xi, ii, { text: e.target.value })
-                          }
-                          placeholder="One line about this item"
-                        />
-                        <button
-                          className="admin-btn admin-btn-danger"
-                          onClick={() => removeServiceExtraItem(service.id, xi, ii)}
-                          aria-label={`Remove item ${item.title || ii + 1}`}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      className="admin-btn"
-                      onClick={() => addServiceExtraItem(service.id, xi)}
-                      style={{ marginBottom: 6 }}
-                    >
-                      <Plus size={14} /> Add item
-                    </button>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <input
-                        className="admin-input"
-                        value={extra.note}
-                        onChange={(e) =>
-                          updateServiceExtra(service.id, xi, { note: e.target.value })
-                        }
-                        placeholder="Closing line (optional)"
-                      />
-                      <input
-                        className="admin-input"
-                        style={{ width: 220, flex: "none" }}
-                        value={extra.image}
-                        onChange={(e) =>
-                          updateServiceExtra(service.id, xi, { image: e.target.value })
-                        }
-                        placeholder="Photo path (optional)"
-                      />
-                      <input
-                        className="admin-input"
-                        style={{ width: 130, flex: "none" }}
-                        value={extra.visual}
-                        onChange={(e) =>
-                          updateServiceExtra(service.id, xi, { visual: e.target.value })
-                        }
-                        placeholder="Visual (chat)"
-                      />
-                    </div>
-                  </div>
-                ))}
-                <button className="admin-btn" onClick={() => addServiceExtra(service.id)}>
-                  <Plus size={14} /> Add extra section
-                </button>
-                <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
-                  “Working with us” columns on the service page
-                </label>
-                {(service.workStyle ?? []).map((col, i) => (
-                  <div
-                    key={i}
-                    style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
-                  >
-                    <input
-                      className="admin-input"
-                      style={{ width: 200, flex: "none" }}
-                      value={col.title}
-                      onChange={(e) => updateServiceWork(service.id, i, { title: e.target.value })}
-                      placeholder={`Column ${i + 1} title`}
-                    />
-                    <textarea
-                      className="admin-input"
-                      rows={2}
-                      value={col.text}
-                      onChange={(e) => updateServiceWork(service.id, i, { text: e.target.value })}
-                      placeholder="One short paragraph"
-                    />
-                    <button
-                      className="admin-btn admin-btn-danger"
-                      onClick={() => removeServiceWork(service.id, i)}
-                      aria-label={`Remove column ${col.title || i + 1}`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <button className="admin-btn" onClick={() => addServiceWork(service.id)}>
-                    <Plus size={14} /> Add column
-                  </button>
-                  <input
-                    className="admin-input"
-                    style={{ width: 260 }}
-                    value={service.workImage ?? ""}
-                    onChange={(e) => updateService(service.id, { workImage: e.target.value })}
-                    placeholder="Working-with-us photo path"
-                  />
-                </div>
-                {renderServiceTranslation(service, "en")}
-              </div>
-            ))}
-            <button className="admin-btn" onClick={addService}>
-              <Plus size={14} /> Add service
-            </button>
-          </div>
-
-          <div className="admin-field">
-            <label>"+N More" card</label>
+            <label>&quot;+N More&quot; card</label>
             <input
               className="admin-input"
               type="number"
@@ -3597,31 +4302,343 @@ export default function AdminPanel() {
               value={servicesMoreDraft}
               onChange={(e) => setServicesMoreDraft(Number(e.target.value))}
             />
-            <p className="admin-hint">Set 0 to hide the "+N More" card.</p>
+            <p className="admin-hint">Set 0 to hide the &quot;+N More&quot; card.</p>
           </div>
+        </div>
 
-          <div className="admin-form-actions">
+        <div className="admin-md" style={{ marginTop: 20 }}>
+          <div className="admin-md-side">
+            <div className="admin-md-list">
+              {servicesDraft.length === 0 ? (
+                <p className="empty-state">No services yet. Add your first one.</p>
+              ) : (
+                servicesDraft.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`admin-md-item${selected?.id === s.id ? " active" : ""}`}
+                    onClick={() => setSelectedServiceId(s.id)}
+                  >
+                    <strong>{s.label || "Untitled service"}</strong>
+                    <span>
+                      {s.slug ? `/${s.slug}` : "no page link yet"}
+                      {s.translations?.en ? " · English ready" : " · English missing"}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
             <button
+              type="button"
               className="admin-btn admin-btn-primary"
-              onClick={saveServices}
-              disabled={saving}
+              style={{ marginTop: 10 }}
+              onClick={addService}
             >
-              <Save size={14} /> {saving ? "Saving…" : "Save services"}
+              <Plus size={14} /> Add service
             </button>
+          </div>
+          <div className="admin-md-detail">
+            {selected ? (
+              renderServiceDetail(selected)
+            ) : (
+              <p className="empty-state">
+                Add a service to start editing.
+              </p>
+            )}
           </div>
         </div>
       </div>
     );
   }
 
+  /** The detail pane for one project (the old stacked work form, one item). */
+  function renderWorkDetail(work: WorkItem) {
+    return (
+      <div>
+        <div className="admin-md-detail-head">
+          <strong>{work.title || "Untitled project"}</strong>
+          <button
+            type="button"
+            className="admin-btn admin-btn-danger"
+            onClick={() => removeWork(work.id)}
+            aria-label={`Remove work ${work.title || ""}`}
+          >
+            <Trash2 size={14} /> Delete project
+          </button>
+        </div>
+        <input
+          className="admin-input"
+          value={work.title}
+          onChange={(e) => updateWork(work.id, { title: e.target.value })}
+          placeholder="Project title"
+          aria-label="Project title"
+          style={{ marginBottom: 8 }}
+        />
+        <textarea
+          className="admin-input"
+          rows={2}
+          value={work.text}
+          onChange={(e) => updateWork(work.id, { text: e.target.value })}
+          placeholder="Short description shown on hover"
+          style={{ marginBottom: 8 }}
+          aria-label="Short description"
+        />
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+          {work.image && (
+            <Image
+              src={work.image}
+              alt={work.title || "Work preview"}
+              width={72}
+              height={48}
+              unoptimized
+              style={{ objectFit: "cover", borderRadius: 6 }}
+            />
+          )}
+          <label className="admin-btn" style={{ cursor: "pointer" }}>
+            <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+              style={{ display: "none" }}
+              disabled={uploading}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleWorkImageUpload(work.id, file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+        <input
+          className="admin-input"
+          value={work.image}
+          onChange={(e) => updateWork(work.id, { image: e.target.value })}
+          placeholder="…or paste an image URL (/brand.avif or https://…)"
+          style={{ marginBottom: 8 }}
+          aria-label="Image URL"
+        />
+        <input
+          className="admin-input"
+          value={work.tags.join(", ")}
+          onChange={(e) =>
+            updateWork(work.id, {
+              tags: e.target.value.split(",").map((t) => t.trim()),
+            })
+          }
+          placeholder="Tags, comma-separated (e.g. Branding, Strategy, Creative)"
+          style={{ marginBottom: 8 }}
+          aria-label="Tags"
+        />
+        <input
+          className="admin-input"
+          value={work.slug ?? ""}
+          onChange={(e) => updateWork(work.id, { slug: e.target.value })}
+          placeholder="Case slug (e.g. organoeste) — derived from the title when empty"
+          style={{ marginBottom: 8 }}
+          aria-label="Case slug"
+        />
+        <textarea
+          className="admin-input"
+          rows={3}
+          value={work.caseProblem ?? ""}
+          onChange={(e) => updateWork(work.id, { caseProblem: e.target.value })}
+          placeholder="Case study — the problem"
+          style={{ marginBottom: 8 }}
+          aria-label="Case study — the problem"
+        />
+        <textarea
+          className="admin-input"
+          rows={3}
+          value={work.caseSolution ?? ""}
+          onChange={(e) => updateWork(work.id, { caseSolution: e.target.value })}
+          placeholder="Case study — what we built"
+          style={{ marginBottom: 8 }}
+          aria-label="Case study — what we built"
+        />
+        <textarea
+          className="admin-input"
+          rows={2}
+          value={work.caseResults ?? ""}
+          onChange={(e) => updateWork(work.id, { caseResults: e.target.value })}
+          placeholder="Case study — results (optional; leave empty when there are no real figures)"
+          style={{ marginBottom: 8 }}
+          aria-label="Case study — results"
+        />
+        <textarea
+          className="admin-input"
+          rows={2}
+          value={(work.gallery ?? []).join("\n")}
+          onChange={(e) =>
+            updateWork(work.id, { gallery: e.target.value.split("\n") })
+          }
+          placeholder="Gallery image URLs — one per line"
+          style={{ marginBottom: 8 }}
+          aria-label="Gallery image URLs"
+        />
+        <input
+          className="admin-input"
+          value={(work.serviceSlugs ?? []).join(", ")}
+          onChange={(e) =>
+            updateWork(work.id, {
+              serviceSlugs: e.target.value.split(",").map((t) => t.trim()),
+            })
+          }
+          placeholder="Service slugs, comma-separated (e.g. websites, chatbots)"
+          style={{ marginBottom: 8 }}
+          aria-label="Service slugs"
+        />
+        <div
+          style={{
+            border: "1px dashed #b9cdc9",
+            borderRadius: 10,
+            padding: 12,
+            background: "#f7faf9",
+          }}
+        >
+          <label
+            className="admin-hint"
+            style={{ display: "block", marginBottom: 8, fontWeight: 600 }}
+          >
+            Extended case layout (optional — the case page grows these
+            sections only when they carry content)
+          </label>
+          <textarea
+            className="admin-input"
+            rows={4}
+            value={(work.caseClient ?? []).join("\n\n")}
+            onChange={(e) =>
+              updateWork(work.id, {
+                caseClient: e.target.value.split(/\n\s*\n/),
+              })
+            }
+            placeholder={"“The client” paragraphs — blank line between paragraphs"}
+            style={{ marginBottom: 8 }}
+            aria-label="The client paragraphs"
+          />
+          <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
+            Client figures (the client&apos;s own published numbers)
+          </label>
+          {(work.caseStats ?? []).map((stat, si) => (
+            <div
+              key={si}
+              style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}
+            >
+              <input
+                className="admin-input"
+                style={{ width: 180, flex: "none" }}
+                value={stat.value}
+                onChange={(e) =>
+                  updateWorkStat(work.id, si, { value: e.target.value })
+                }
+                placeholder="Figure (e.g. 40 kg)"
+              />
+              <input
+                className="admin-input"
+                value={stat.label}
+                onChange={(e) =>
+                  updateWorkStat(work.id, si, { label: e.target.value })
+                }
+                placeholder="What the figure means"
+              />
+              <button
+                type="button"
+                className="admin-btn admin-btn-danger"
+                onClick={() => removeWorkStat(work.id, si)}
+                aria-label={`Remove figure ${stat.value || si + 1}`}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="admin-btn"
+            onClick={() => addWorkStat(work.id)}
+            style={{ marginBottom: 8 }}
+          >
+            <Plus size={14} /> Add figure
+          </button>
+          <input
+            className="admin-input"
+            value={work.caseStatsCaption ?? ""}
+            onChange={(e) =>
+              updateWork(work.id, { caseStatsCaption: e.target.value })
+            }
+            placeholder="Caption under the figures (optional)"
+            style={{ marginBottom: 8 }}
+            aria-label="Caption under the figures"
+          />
+          <div
+            style={{
+              display: "flex",
+              gap: 8,
+              alignItems: "center",
+              flexWrap: "wrap",
+              marginBottom: 8,
+            }}
+          >
+            {work.caseBreakImage && (
+              <Image
+                src={work.caseBreakImage}
+                alt="Case break preview"
+                width={72}
+                height={48}
+                unoptimized
+                style={{ objectFit: "cover", borderRadius: 6 }}
+              />
+            )}
+            <label className="admin-btn" style={{ cursor: "pointer" }}>
+              <Upload size={14} /> {uploading ? "Uploading…" : "Upload break photo"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                style={{ display: "none" }}
+                disabled={uploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleWorkBreakImageUpload(work.id, file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+          <input
+            className="admin-input"
+            value={work.caseBreakImage ?? ""}
+            onChange={(e) =>
+              updateWork(work.id, { caseBreakImage: e.target.value })
+            }
+            placeholder="…or paste the full-width break photo URL (shown after “The client”)"
+            style={{ marginBottom: 8 }}
+            aria-label="Break photo URL"
+          />
+          <textarea
+            className="admin-input"
+            rows={3}
+            value={(work.caseDeliverables ?? []).join("\n")}
+            onChange={(e) =>
+              updateWork(work.id, {
+                caseDeliverables: e.target.value.split("\n"),
+              })
+            }
+            placeholder={"Deliverables (“what we did”) — one per line"}
+            aria-label="Deliverables"
+          />
+        </div>
+      </div>
+    );
+  }
+
   function renderWork() {
+    const selected =
+      worksDraft.find((w) => w.id === selectedWorkId) ?? worksDraft[0];
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>Selected work gallery</h2>
+          <h2>Projects</h2>
         </div>
         <div className="admin-form">
-          {renderSectionToggle("work", "Selected Work", "It also stays hidden while there is no work in the database.")}
+          {renderSectionToggle("work", "Projects", "It also stays hidden while there is no work in the database.")}
           <div className="admin-field">
             <label>Heading</label>
             <input
@@ -3641,236 +4658,379 @@ export default function AdminPanel() {
               placeholder="A selection of work…"
             />
           </div>
+          <p className="admin-hint">
+            The filter buttons on the site are built from the projects&apos;
+            tags automatically.
+          </p>
+        </div>
 
-          <div className="admin-field">
-            <label>Work items (filters build from tags automatically)</label>
-            {worksDraft.map((work) => (
-              <div
-                key={work.id}
-                style={{
-                  border: "1px solid #e2e6e2",
-                  borderRadius: 10,
-                  padding: 14,
-                  marginBottom: 12,
-                }}
-              >
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-                  <input
-                    className="admin-input"
-                    value={work.title}
-                    onChange={(e) => updateWork(work.id, { title: e.target.value })}
-                    placeholder="Project title"
-                  />
+        <div className="admin-md" style={{ marginTop: 20 }}>
+          <div className="admin-md-side">
+            <div className="admin-md-list">
+              {worksDraft.length === 0 ? (
+                <p className="empty-state">No projects yet. Add your first one.</p>
+              ) : (
+                worksDraft.map((w) => (
                   <button
-                    className="admin-btn admin-btn-danger"
-                    onClick={() => removeWork(work.id)}
-                    aria-label={`Remove work ${work.title || ""}`}
+                    key={w.id}
+                    type="button"
+                    className={`admin-md-item${selected?.id === w.id ? " active" : ""}`}
+                    onClick={() => setSelectedWorkId(w.id)}
                   >
-                    <Trash2 size={14} />
+                    <strong>{w.title || "Untitled project"}</strong>
+                    <span>
+                      {w.slug ? `/${w.slug}` : "no page link yet"}
+                      {w.tags.length > 0 ? ` · ${w.tags.join(", ")}` : ""}
+                    </span>
                   </button>
-                </div>
-                <textarea
-                  className="admin-input"
-                  rows={2}
-                  value={work.text}
-                  onChange={(e) => updateWork(work.id, { text: e.target.value })}
-                  placeholder="Short description shown on hover"
-                  style={{ marginBottom: 8 }}
-                />
-                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
-                  {work.image && (
-                    <Image
-                      src={work.image}
-                      alt={work.title || "Work preview"}
-                      width={72}
-                      height={48}
-                      unoptimized
-                      style={{ objectFit: "cover", borderRadius: 6 }}
-                    />
-                  )}
-                  <label className="admin-btn" style={{ cursor: "pointer" }}>
-                    <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                      style={{ display: "none" }}
-                      disabled={uploading}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleWorkImageUpload(work.id, file);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                </div>
-                <input
-                  className="admin-input"
-                  value={work.image}
-                  onChange={(e) => updateWork(work.id, { image: e.target.value })}
-                  placeholder="…or paste an image URL (/brand.avif or https://…)"
-                  style={{ marginBottom: 8 }}
-                />
-                <input
-                  className="admin-input"
-                  value={work.tags.join(", ")}
-                  onChange={(e) =>
-                    updateWork(work.id, {
-                      tags: e.target.value.split(",").map((t) => t.trim()),
-                    })
-                  }
-                  placeholder="Tags, comma-separated (e.g. Branding, Strategy, Creative)"
-                  style={{ marginBottom: 8 }}
-                />
-                <input
-                  className="admin-input"
-                  value={work.slug ?? ""}
-                  onChange={(e) => updateWork(work.id, { slug: e.target.value })}
-                  placeholder="Case slug (e.g. organoeste) — derived from the title when empty"
-                  style={{ marginBottom: 8 }}
-                />
-                <textarea
-                  className="admin-input"
-                  rows={3}
-                  value={work.caseProblem ?? ""}
-                  onChange={(e) => updateWork(work.id, { caseProblem: e.target.value })}
-                  placeholder="Case study — the problem"
-                  style={{ marginBottom: 8 }}
-                />
-                <textarea
-                  className="admin-input"
-                  rows={3}
-                  value={work.caseSolution ?? ""}
-                  onChange={(e) => updateWork(work.id, { caseSolution: e.target.value })}
-                  placeholder="Case study — what we built"
-                  style={{ marginBottom: 8 }}
-                />
-                <textarea
-                  className="admin-input"
-                  rows={2}
-                  value={work.caseResults ?? ""}
-                  onChange={(e) => updateWork(work.id, { caseResults: e.target.value })}
-                  placeholder="Case study — results (optional; leave empty when there are no real figures)"
-                  style={{ marginBottom: 8 }}
-                />
-                <textarea
-                  className="admin-input"
-                  rows={2}
-                  value={(work.gallery ?? []).join("\n")}
-                  onChange={(e) =>
-                    updateWork(work.id, { gallery: e.target.value.split("\n") })
-                  }
-                  placeholder="Gallery image URLs — one per line"
-                  style={{ marginBottom: 8 }}
-                />
-                <input
-                  className="admin-input"
-                  value={(work.serviceSlugs ?? []).join(", ")}
-                  onChange={(e) =>
-                    updateWork(work.id, {
-                      serviceSlugs: e.target.value.split(",").map((t) => t.trim()),
-                    })
-                  }
-                  placeholder="Service slugs, comma-separated (e.g. websites, chatbots)"
-                  style={{ marginBottom: 8 }}
-                />
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              style={{ marginTop: 10 }}
+              onClick={addWork}
+            >
+              <Plus size={14} /> Add project
+            </button>
+          </div>
+          <div className="admin-md-detail">
+            {selected ? (
+              renderWorkDetail(selected)
+            ) : (
+              <p className="empty-state">Add a project to start editing.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /** The detail pane for one pricing package: names + its plans. */
+  function renderPricingPackageDetail(pkg: PricingPackage) {
+    return (
+      <div>
+        <div className="admin-md-detail-head">
+          <strong>{pkg.name || "Untitled package"}</strong>
+          <button
+            type="button"
+            className="admin-btn admin-btn-danger"
+            onClick={() => removePricingPackage(pkg.id)}
+            aria-label={`Remove package ${pkg.name || ""}`}
+          >
+            <Trash2 size={14} /> Delete package
+          </button>
+        </div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
+          <input
+            className="admin-input"
+            value={pkg.name}
+            onChange={(e) => updatePricingPackage(pkg.id, { name: e.target.value })}
+            placeholder="Package name (e.g. BUSINESS PACKAGE)"
+            style={{ fontWeight: 700, textTransform: "uppercase" }}
+            aria-label="Package name"
+          />
+          <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
+            {pkg.plans.length} plans
+          </span>
+        </div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "center" }}>
+          <input
+            className="admin-input"
+            value={pkg.translations?.pt?.name ?? ""}
+            onChange={(e) =>
+              updatePricingPackage(pkg.id, {
+                translations: {
+                  ...(pkg.translations ?? {}),
+                  pt: { name: e.target.value },
+                },
+              })
+            }
+            placeholder="Package name in Portuguese (shown on /precos)"
+            style={{ fontWeight: 700, textTransform: "uppercase" }}
+            aria-label="Package name in Portuguese"
+          />
+          <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
+            PT name
+          </span>
+        </div>
+        {pkg.plans.map((plan, planIndex) => (
+          <div
+            key={planIndex}
+            style={{
+              border: "1px solid #eef1ef",
+              borderRadius: 8,
+              padding: 12,
+              marginBottom: 12,
+              background: "#fdfdfd",
+            }}
+          >
+            <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+              <input
+                className="admin-input"
+                style={{ width: 150, fontWeight: 600 }}
+                value={plan.name}
+                onChange={(e) =>
+                  updatePricingPlan(pkg.id, planIndex, { name: e.target.value })
+                }
+                placeholder="Plan name (e.g. ECONOMIC)"
+                aria-label="Plan name"
+              />
+              <input
+                className="admin-input"
+                style={{ width: 170 }}
+                value={plan.translations?.pt?.name ?? ""}
+                onChange={(e) =>
+                  updatePricingPlan(pkg.id, planIndex, {
+                    translations: {
+                      ...(plan.translations ?? {}),
+                      pt: { name: e.target.value },
+                    },
+                  })
+                }
+                placeholder="PT name (e.g. Económico)"
+                aria-label="Plan name in Portuguese"
+              />
+              <input
+                className="admin-input"
+                value={plan.price}
+                onChange={(e) =>
+                  updatePricingPlan(pkg.id, planIndex, { price: e.target.value })
+                }
+                placeholder="Price (e.g. Rs. 40,000)"
+                aria-label="Price"
+              />
+            </div>
+
+            <div style={{ display: "grid", gap: 6 }}>
+              {plan.features.map((feature, fi) => (
                 <div
+                  key={fi}
                   style={{
-                    border: "1px dashed #b9cdc9",
-                    borderRadius: 10,
-                    padding: 12,
-                    background: "#f7faf9",
+                    display: "grid",
+                    gridTemplateColumns: "minmax(0, 1fr) 120px auto",
+                    gap: 6,
+                    alignItems: "center",
                   }}
                 >
-                  <label
-                    className="admin-hint"
-                    style={{ display: "block", marginBottom: 8, fontWeight: 600 }}
-                  >
-                    Extended case layout (optional — the case page grows these
-                    sections only when they carry content)
-                  </label>
-                  <textarea
-                    className="admin-input"
-                    rows={4}
-                    value={(work.caseClient ?? []).join("\n\n")}
-                    onChange={(e) =>
-                      updateWork(work.id, {
-                        caseClient: e.target.value.split(/\n\s*\n/),
-                      })
-                    }
-                    placeholder={"“The client” paragraphs — blank line between paragraphs"}
-                    style={{ marginBottom: 8 }}
-                  />
-                  <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
-                    Client figures (the client&apos;s own published numbers)
-                  </label>
-                  {(work.caseStats ?? []).map((stat, si) => (
-                    <div
-                      key={si}
-                      style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}
-                    >
-                      <input
-                        className="admin-input"
-                        style={{ width: 180, flex: "none" }}
-                        value={stat.value}
-                        onChange={(e) =>
-                          updateWorkStat(work.id, si, { value: e.target.value })
-                        }
-                        placeholder="Figure (e.g. 40 kg)"
-                      />
-                      <input
-                        className="admin-input"
-                        value={stat.label}
-                        onChange={(e) =>
-                          updateWorkStat(work.id, si, { label: e.target.value })
-                        }
-                        placeholder="What the figure means"
-                      />
-                      <button
-                        className="admin-btn admin-btn-danger"
-                        onClick={() => removeWorkStat(work.id, si)}
-                        aria-label={`Remove figure ${stat.value || si + 1}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    className="admin-btn"
-                    onClick={() => addWorkStat(work.id)}
-                    style={{ marginBottom: 8 }}
-                  >
-                    <Plus size={14} /> Add figure
-                  </button>
                   <input
                     className="admin-input"
-                    value={work.caseStatsCaption ?? ""}
+                    value={feature.label}
                     onChange={(e) =>
-                      updateWork(work.id, { caseStatsCaption: e.target.value })
+                      updatePricingFeature(pkg.id, planIndex, fi, {
+                        label: e.target.value,
+                      })
                     }
-                    placeholder="Caption under the figures (optional)"
-                    style={{ marginBottom: 8 }}
+                    placeholder="Feature (e.g. Hosting)"
+                    aria-label="Feature name"
                   />
+                  <input
+                    className="admin-input"
+                    value={feature.value}
+                    onChange={(e) =>
+                      updatePricingFeature(pkg.id, planIndex, fi, {
+                        value: e.target.value,
+                      })
+                    }
+                    placeholder="✅ / ❌ / value"
+                    aria-label="Feature value"
+                  />
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-danger"
+                    onClick={() => removePricingFeature(pkg.id, planIndex, fi)}
+                    aria-label={`Remove ${feature.label || "feature"}`}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="admin-btn"
+              style={{ marginTop: 10 }}
+              onClick={() => addPricingFeature(pkg.id, planIndex)}
+            >
+              <Plus size={13} /> Add feature
+            </button>
+          </div>
+        ))}
+
+        <p className="admin-hint" style={{ marginTop: 0 }}>
+          Left box = feature name · right box = value (✅ / ❌ or text such as
+          &quot;4 GB&quot;).
+        </p>
+      </div>
+    );
+  }
+
+  /** The shared Portuguese vocabulary for pricing tables, in a disclosure. */
+  function renderPricingFeatureTexts() {
+    return (
+      <>
+        <p className="admin-hint" style={{ marginTop: 0 }}>
+          The /precos page translates feature names and values through this
+          shared list, matched by the stored English text (shown on the
+          left, lowercased). Edit the Portuguese on the right; add a row
+          when a new feature wording appears in a plan above.
+        </p>
+        {(Object.keys(pricingFeatureTextsDraft).length === 0
+          ? ["pt"]
+          : Object.keys(pricingFeatureTextsDraft)
+        ).map((locale) =>
+          (["label", "value"] as const).map((kind) => {
+            const entries = Object.entries(
+              pricingFeatureTextsDraft[locale]?.[kind] ?? {}
+            ).sort(([a], [b]) => a.localeCompare(b));
+            const slot = `${locale}:${kind}`;
+            return (
+              <div key={slot} style={{ marginBottom: 12 }}>
+                <label
+                  className="admin-hint"
+                  style={{ display: "block", marginBottom: 6 }}
+                >
+                  {kind === "label" ? "Feature names" : "Feature values"} ·{" "}
+                  {locale.toUpperCase()} ({entries.length})
+                </label>
+                {entries.map(([sourceKey, text]) => (
                   <div
+                    key={sourceKey}
                     style={{
-                      display: "flex",
-                      gap: 8,
+                      display: "grid",
+                      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
+                      gap: 6,
                       alignItems: "center",
-                      flexWrap: "wrap",
-                      marginBottom: 8,
+                      marginBottom: 6,
                     }}
                   >
-                    {work.caseBreakImage && (
+                    <span
+                      className="admin-hint"
+                      style={{ margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      title={sourceKey}
+                    >
+                      {sourceKey}
+                    </span>
+                    <input
+                      className="admin-input"
+                      value={text}
+                      onChange={(e) =>
+                        updateFeatureText(locale, kind, sourceKey, e.target.value)
+                      }
+                      placeholder="Portuguese text"
+                      aria-label={`Portuguese for ${sourceKey}`}
+                    />
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => removeFeatureText(locale, kind, sourceKey)}
+                      aria-label={`Remove feature text ${sourceKey}`}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
+                    gap: 6,
+                    alignItems: "center",
+                  }}
+                >
+                  <input
+                    className="admin-input"
+                    value={featureTextNew[slot]?.key ?? ""}
+                    onChange={(e) =>
+                      setFeatureTextNew((prev) => ({
+                        ...prev,
+                        [slot]: {
+                          key: e.target.value,
+                          text: prev[slot]?.text ?? "",
+                        },
+                      }))
+                    }
+                    placeholder="Stored English text (lookup key)"
+                    aria-label="Stored English text"
+                  />
+                  <input
+                    className="admin-input"
+                    value={featureTextNew[slot]?.text ?? ""}
+                    onChange={(e) =>
+                      setFeatureTextNew((prev) => ({
+                        ...prev,
+                        [slot]: {
+                          key: prev[slot]?.key ?? "",
+                          text: e.target.value,
+                        },
+                      }))
+                    }
+                    placeholder="Portuguese text"
+                    aria-label="Portuguese text"
+                  />
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    onClick={() => addFeatureText(locale, kind)}
+                  >
+                    <Plus size={13} /> Add
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </>
+    );
+  }
+
+  function renderPricing() {
+    const selected =
+      pricingDraft.find((p) => p.id === expandedPackage) ?? pricingDraft[0];
+    return (
+      <div className="admin-card">
+        <div className="admin-card-head">
+          <h2>Pricing</h2>
+        </div>
+        <div className="admin-form">
+          <p className="admin-hint">
+            Pick a package on the left to edit its plans. Tip: use ✅ and
+            ❌ as feature values to show ticks and crosses on the site.
+          </p>
+
+          <div>
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={() => setPricingSettingsOpen((v) => !v)}
+              style={{ justifyContent: "flex-start" }}
+            >
+              <ChevronDown
+                size={14}
+                style={{ transform: pricingSettingsOpen ? "rotate(180deg)" : "none" }}
+              />
+              {pricingSettingsOpen ? "Hide" : "Edit"} page banner &amp; footer text
+            </button>
+
+            {pricingSettingsOpen && (
+              <div style={{ display: "grid", gap: 16, marginTop: 14 }}>
+                <div className="admin-field">
+                  <label>Top banner image (optional, full-width, 30% of screen height)</label>
+                  <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                    {pricingHeroDraft && (
                       <Image
-                        src={work.caseBreakImage}
-                        alt="Case break preview"
-                        width={72}
-                        height={48}
+                        src={pricingHeroDraft}
+                        alt="Pricing banner preview"
+                        width={120}
+                        height={56}
                         unoptimized
-                        style={{ objectFit: "cover", borderRadius: 6 }}
+                        style={{ objectFit: "cover", borderRadius: 8 }}
                       />
                     )}
                     <label className="admin-btn" style={{ cursor: "pointer" }}>
-                      <Upload size={14} /> {uploading ? "Uploading…" : "Upload break photo"}
+                      <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
@@ -3878,483 +5038,110 @@ export default function AdminPanel() {
                         disabled={uploading}
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          if (file) handleWorkBreakImageUpload(work.id, file);
+                          if (file) handlePricingHeroUpload(file);
                           e.target.value = "";
                         }}
                       />
                     </label>
+                    {pricingHeroDraft && (
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-danger"
+                        onClick={() => setPricingHeroDraft("")}
+                      >
+                        Remove image
+                      </button>
+                    )}
                   </div>
                   <input
                     className="admin-input"
-                    value={work.caseBreakImage ?? ""}
-                    onChange={(e) =>
-                      updateWork(work.id, { caseBreakImage: e.target.value })
-                    }
-                    placeholder="…or paste the full-width break photo URL (shown after “The client”)"
-                    style={{ marginBottom: 8 }}
+                    style={{ marginTop: 10 }}
+                    value={pricingHeroDraft}
+                    onChange={(e) => setPricingHeroDraft(e.target.value)}
+                    placeholder="…or paste an image URL (/uploads/banner.jpg or https://…)"
                   />
+                  <p className="admin-hint">
+                    Leave empty to hide the banner completely. A wide image (1920×600 or
+                    similar) looks best.
+                  </p>
+                </div>
+
+                <div className="admin-field">
+                  <label>&quot;Every project includes&quot; heading</label>
+                  <input
+                    className="admin-input"
+                    value={pricingNoteHeadingDraft}
+                    onChange={(e) => setPricingNoteHeadingDraft(e.target.value)}
+                    placeholder="Every project includes"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>&quot;Every project includes&quot; text</label>
                   <textarea
                     className="admin-input"
                     rows={3}
-                    value={(work.caseDeliverables ?? []).join("\n")}
-                    onChange={(e) =>
-                      updateWork(work.id, {
-                        caseDeliverables: e.target.value.split("\n"),
-                      })
-                    }
-                    placeholder={"Deliverables (“what we did”) — one per line"}
+                    value={pricingNoteTextDraft}
+                    onChange={(e) => setPricingNoteTextDraft(e.target.value)}
                   />
                 </div>
-              </div>
-            ))}
-            <button className="admin-btn" onClick={addWork}>
-              <Plus size={14} /> Add work
-            </button>
-          </div>
-
-          <div className="admin-form-actions">
-            <button
-              className="admin-btn admin-btn-primary"
-              onClick={saveWork}
-              disabled={saving}
-            >
-              <Save size={14} /> {saving ? "Saving…" : "Save work"}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  function renderPricing() {
-    return (
-      <div className="admin-card">
-        <div className="admin-card-head">
-          <h2>Pricing packages (interactive selector)</h2>
-        </div>
-        <div className="admin-form">
-          <p className="admin-hint">
-             Click a package to edit it. Tip: use ✅ and
-            ❌ as feature values to show ticks and crosses on the site.
-          </p>
-
-          <button
-            type="button"
-            className="admin-btn"
-            onClick={() => setPricingSettingsOpen((v) => !v)}
-            style={{ marginBottom: 14, justifyContent: "flex-start" }}
-          >
-            <ChevronDown
-              size={14}
-              style={{ transform: pricingSettingsOpen ? "rotate(180deg)" : "none" }}
-            />
-            {pricingSettingsOpen ? "Hide" : "Edit"} page banner & footer text
-          </button>
-
-          {pricingSettingsOpen && (
-            <>
-          <div className="admin-field">
-            <label>Top banner image (optional, full-width, 30% of screen height)</label>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              {pricingHeroDraft && (
-                <Image
-                  src={pricingHeroDraft}
-                  alt="Pricing banner preview"
-                  width={120}
-                  height={56}
-                  unoptimized
-                  style={{ objectFit: "cover", borderRadius: 8 }}
-                />
-              )}
-              <label className="admin-btn" style={{ cursor: "pointer" }}>
-                <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                  style={{ display: "none" }}
-                  disabled={uploading}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handlePricingHeroUpload(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {pricingHeroDraft && (
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => setPricingHeroDraft("")}
-                >
-                  Remove image
-                </button>
-              )}
-            </div>
-            <input
-              className="admin-input"
-              style={{ marginTop: 10 }}
-              value={pricingHeroDraft}
-              onChange={(e) => setPricingHeroDraft(e.target.value)}
-              placeholder="…or paste an image URL (/uploads/banner.jpg or https://…)"
-            />
-            <p className="admin-hint">
-              Leave empty to hide the banner completely. A wide image (1920×600 or
-              similar) looks best.
-            </p>
-          </div>
-
-          <div className="admin-field">
-            <label>"Every project includes" heading</label>
-            <input
-              className="admin-input"
-              value={pricingNoteHeadingDraft}
-              onChange={(e) => setPricingNoteHeadingDraft(e.target.value)}
-              placeholder="Every project includes"
-            />
-          </div>
-          <div className="admin-field">
-            <label>"Every project includes" text</label>
-            <textarea
-              className="admin-input"
-              rows={3}
-              value={pricingNoteTextDraft}
-              onChange={(e) => setPricingNoteTextDraft(e.target.value)}
-            />
-          </div>
-          <div className="admin-field">
-            <label>Contact email (shown at the bottom)</label>
-            <input
-              className="admin-input"
-              type="email"
-              value={pricingNoteContactDraft}
-              onChange={(e) => setPricingNoteContactDraft(e.target.value)}
-              placeholder="info@onewaynepal.com"
-            />
-          </div>
-            </>
-          )}
-
-          <label className="admin-hint" style={{ display: "block", marginBottom: 8 }}>
-            {pricingDraft.length} package{pricingDraft.length === 1 ? "" : "s"}
-          </label>
-
-          {pricingDraft.map((pkg) => {
-            const open = expandedPackage === pkg.id;
-            return (
-              <div
-                key={pkg.id}
-                style={{
-                  border: `1px solid ${open ? "#0d5b53" : "#e2e6e2"}`,
-                  borderRadius: 10,
-                  marginBottom: 10,
-                  overflow: "hidden",
-                }}
-              >
-                {/* Collapsed row — click Edit to open this package */}
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 8,
-                    alignItems: "center",
-                    padding: 10,
-                    background: open ? "#f3f8f7" : "#ffffff",
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="admin-btn"
-                    onClick={() => setExpandedPackage(open ? null : pkg.id)}
-                    aria-expanded={open}
-                    style={{ flex: "none" }}
-                  >
-                    <ChevronDown
-                      size={14}
-                      style={{ transform: open ? "rotate(180deg)" : "none" }}
-                    />
-                    {open ? "Close" : "Edit"}
-                  </button>
+                <div className="admin-field">
+                  <label>Contact email (shown at the bottom)</label>
                   <input
                     className="admin-input"
-                    value={pkg.name}
-                    onChange={(e) => updatePricingPackage(pkg.id, { name: e.target.value })}
-                    placeholder="Package name (e.g. BUSINESS PACKAGE)"
-                    style={{ fontWeight: 700, textTransform: "uppercase" }}
+                    type="email"
+                    value={pricingNoteContactDraft}
+                    onChange={(e) => setPricingNoteContactDraft(e.target.value)}
+                    placeholder="info@onewaynepal.com"
                   />
-                  <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
-                    {pkg.plans.length} plans
-                  </span>
-                  <button
-                    className="admin-btn admin-btn-danger"
-                    onClick={() => removePricingPackage(pkg.id)}
-                    aria-label={`Remove package ${pkg.name || ""}`}
-                    style={{ flex: "none" }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
                 </div>
-
-                {open && (
-                  <div style={{ padding: "12px 12px 4px" }}>
-                    <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "center" }}>
-                      <input
-                        className="admin-input"
-                        value={pkg.translations?.pt?.name ?? ""}
-                        onChange={(e) =>
-                          updatePricingPackage(pkg.id, {
-                            translations: {
-                              ...(pkg.translations ?? {}),
-                              pt: { name: e.target.value },
-                            },
-                          })
-                        }
-                        placeholder="Package name in Portuguese (shown on /precos)"
-                        style={{ fontWeight: 700, textTransform: "uppercase" }}
-                      />
-                      <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
-                        PT name
-                      </span>
-                    </div>
-                    {pkg.plans.map((plan, planIndex) => (
-                      <div
-                        key={planIndex}
-                        style={{
-                          border: "1px solid #eef1ef",
-                          borderRadius: 8,
-                          padding: 12,
-                          marginBottom: 12,
-                          background: "#fdfdfd",
-                        }}
-                      >
-                        <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-                          <input
-                            className="admin-input"
-                            style={{ width: 150, fontWeight: 600 }}
-                            value={plan.name}
-                            onChange={(e) =>
-                              updatePricingPlan(pkg.id, planIndex, { name: e.target.value })
-                            }
-                            placeholder="Plan name (e.g. ECONOMIC)"
-                          />
-                          <input
-                            className="admin-input"
-                            style={{ width: 170 }}
-                            value={plan.translations?.pt?.name ?? ""}
-                            onChange={(e) =>
-                              updatePricingPlan(pkg.id, planIndex, {
-                                translations: {
-                                  ...(plan.translations ?? {}),
-                                  pt: { name: e.target.value },
-                                },
-                              })
-                            }
-                            placeholder="PT name (e.g. Económico)"
-                          />
-                          <input
-                            className="admin-input"
-                            value={plan.price}
-                            onChange={(e) =>
-                              updatePricingPlan(pkg.id, planIndex, { price: e.target.value })
-                            }
-                            placeholder="Price (e.g. Rs. 40,000)"
-                          />
-                        </div>
-
-                  <div style={{ display: "grid", gap: 6 }}>
-                          {plan.features.map((feature, fi) => (
-                            <div
-                              key={fi}
-                              style={{
-                                display: "grid",
-                                gridTemplateColumns: "minmax(0, 1fr) 120px auto",
-                                gap: 6,
-                                alignItems: "center",
-                              }}
-                            >
-                              <input
-                                className="admin-input"
-                                value={feature.label}
-                                onChange={(e) =>
-                                  updatePricingFeature(pkg.id, planIndex, fi, {
-                                    label: e.target.value,
-                                  })
-                                }
-                                placeholder="Feature (e.g. Hosting)"
-                              />
-                              <input
-                                className="admin-input"
-                                value={feature.value}
-                                onChange={(e) =>
-                                  updatePricingFeature(pkg.id, planIndex, fi, {
-                                    value: e.target.value,
-                                  })
-                                }
-                                placeholder="✅ / ❌ / value"
-                              />
-                              <button
-                                className="admin-btn admin-btn-danger"
-                                onClick={() => removePricingFeature(pkg.id, planIndex, fi)}
-                                aria-label={`Remove ${feature.label || "feature"}`}
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-
-                        <button
-                          className="admin-btn"
-                          style={{ marginTop: 10 }}
-                          onClick={() => addPricingFeature(pkg.id, planIndex)}
-                        >
-                          <Plus size={13} /> Add feature
-                        </button>
-                      </div>
-                    ))}
-
-                    <p className="admin-hint" style={{ marginTop: 0 }}>
-                      Left box = feature name · right box = value (✅ / ❌ or text such as
-                      &quot;4 GB&quot;).
-                    </p>
-                  </div>
-                )}
               </div>
-            );
-          })}
-
-          <div
-            style={{
-              border: "1px dashed #b9cdc9",
-              borderRadius: 10,
-              padding: 12,
-              marginBottom: 12,
-              background: "#f7faf9",
-            }}
-          >
-            <label className="admin-hint" style={{ display: "block", marginBottom: 4, fontWeight: 600 }}>
-              Feature texts in Portuguese (shared vocabulary)
-            </label>
-            <p className="admin-hint" style={{ marginTop: 0 }}>
-              The /precos page translates feature names and values through this
-              shared list, matched by the stored English text (shown on the
-              left, lowercased). Edit the Portuguese on the right; add a row
-              when a new feature wording appears in a plan above.
-            </p>
-            {(Object.keys(pricingFeatureTextsDraft).length === 0
-              ? ["pt"]
-              : Object.keys(pricingFeatureTextsDraft)
-            ).map((locale) =>
-              (["label", "value"] as const).map((kind) => {
-                const entries = Object.entries(
-                  pricingFeatureTextsDraft[locale]?.[kind] ?? {}
-                ).sort(([a], [b]) => a.localeCompare(b));
-                const slot = `${locale}:${kind}`;
-                return (
-                  <div key={slot} style={{ marginBottom: 12 }}>
-                    <label
-                      className="admin-hint"
-                      style={{ display: "block", marginBottom: 6 }}
-                    >
-                      {kind === "label" ? "Feature names" : "Feature values"} ·{" "}
-                      {locale.toUpperCase()} ({entries.length})
-                    </label>
-                    {entries.map(([sourceKey, text]) => (
-                      <div
-                        key={sourceKey}
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
-                          gap: 6,
-                          alignItems: "center",
-                          marginBottom: 6,
-                        }}
-                      >
-                        <span
-                          className="admin-hint"
-                          style={{ margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                          title={sourceKey}
-                        >
-                          {sourceKey}
-                        </span>
-                        <input
-                          className="admin-input"
-                          value={text}
-                          onChange={(e) =>
-                            updateFeatureText(locale, kind, sourceKey, e.target.value)
-                          }
-                          placeholder="Portuguese text"
-                        />
-                        <button
-                          className="admin-btn admin-btn-danger"
-                          onClick={() => removeFeatureText(locale, kind, sourceKey)}
-                          aria-label={`Remove feature text ${sourceKey}`}
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    ))}
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
-                        gap: 6,
-                        alignItems: "center",
-                      }}
-                    >
-                      <input
-                        className="admin-input"
-                        value={featureTextNew[slot]?.key ?? ""}
-                        onChange={(e) =>
-                          setFeatureTextNew((prev) => ({
-                            ...prev,
-                            [slot]: {
-                              key: e.target.value,
-                              text: prev[slot]?.text ?? "",
-                            },
-                          }))
-                        }
-                        placeholder="Stored English text (lookup key)"
-                      />
-                      <input
-                        className="admin-input"
-                        value={featureTextNew[slot]?.text ?? ""}
-                        onChange={(e) =>
-                          setFeatureTextNew((prev) => ({
-                            ...prev,
-                            [slot]: {
-                              key: prev[slot]?.key ?? "",
-                              text: e.target.value,
-                            },
-                          }))
-                        }
-                        placeholder="Portuguese text"
-                      />
-                      <button
-                        className="admin-btn"
-                        onClick={() => addFeatureText(locale, kind)}
-                      >
-                        <Plus size={13} /> Add
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
             )}
           </div>
+        </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-            <button className="admin-btn" onClick={addPricingPackage}>
+        <div className="admin-md" style={{ marginTop: 20 }}>
+          <div className="admin-md-side">
+            <div className="admin-md-list">
+              {pricingDraft.length === 0 ? (
+                <p className="empty-state">No packages yet. Add your first one.</p>
+              ) : (
+                pricingDraft.map((pkg) => (
+                  <button
+                    key={pkg.id}
+                    type="button"
+                    className={`admin-md-item${selected?.id === pkg.id ? " active" : ""}`}
+                    onClick={() => setExpandedPackage(pkg.id)}
+                  >
+                    <strong>{pkg.name || "Untitled package"}</strong>
+                    <span>{pkg.plans.length} plan{pkg.plans.length === 1 ? "" : "s"}</span>
+                  </button>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              style={{ marginTop: 10 }}
+              onClick={addPricingPackage}
+            >
               <Plus size={14} /> Add package
             </button>
           </div>
-
-          <div className="admin-form-actions">
-            <button
-              className="admin-btn admin-btn-primary"
-              onClick={savePricing}
-              disabled={saving}
-            >
-              <Save size={14} /> {saving ? "Saving…" : "Save pricing"}
-            </button>
+          <div className="admin-md-detail">
+            {selected ? (
+              renderPricingPackageDetail(selected)
+            ) : (
+              <p className="empty-state">Add a package to start editing.</p>
+            )}
           </div>
+        </div>
+
+        <div style={{ marginTop: 16 }}>
+          {renderDisclosure(
+            "pricing-vocab",
+            "Portuguese wording for pricing tables",
+            renderPricingFeatureTexts()
+          )}
         </div>
       </div>
     );
@@ -4432,506 +5219,548 @@ export default function AdminPanel() {
   }
 
   function renderBranding() {
+    const logoBlock = (
+      <div style={{ display: "grid", gap: 16 }}>
+        <div className="admin-field">
+          <label>Navbar logo (hero logo)</label>
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            <Image
+              src={heroLogoDraft || "/logo-transparent.png"}
+              alt="Logo preview"
+              width={56}
+              height={56}
+              unoptimized
+              style={{ objectFit: "contain", background: "#fff", borderRadius: 8, padding: 4 }}
+            />
+            <label className="admin-btn" style={{ cursor: "pointer" }}>
+              <Upload size={14} /> {uploading ? "Uploading…" : "Upload logo"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
+                style={{ display: "none" }}
+                disabled={uploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleHeroLogoUpload(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {heroLogoDraft && (
+              <button
+                type="button"
+                className="admin-btn admin-btn-danger"
+                onClick={() => setHeroLogoDraft("")}
+              >
+                Reset to default
+              </button>
+            )}
+          </div>
+          <input
+            className="admin-input"
+            style={{ marginTop: 10 }}
+            value={heroLogoDraft}
+            onChange={(e) => setHeroLogoDraft(e.target.value)}
+            placeholder="…or paste an image URL (/uploads/logo.webp or https://…)"
+          />
+          <p className="admin-hint">
+            Leave empty to use the default logo (/logo-transparent.png). A transparent PNG/WebP around
+            132×44 px looks best. Shown in the navbar at the top of every page.
+          </p>
+        </div>
+        <div className="admin-field">
+          <label>Hero image (building)</label>
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            {heroImageDraft ? (
+              <Image
+                src={heroImageDraft}
+                alt="Hero image preview"
+                width={120}
+                height={80}
+                unoptimized
+                style={{ objectFit: "cover", background: "#fff", borderRadius: 8 }}
+              />
+            ) : (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  height: 80,
+                  padding: "0 14px",
+                  border: "1px dashed #cbd5d0",
+                  borderRadius: 8,
+                  color: "#6b736f",
+                  fontSize: 13,
+                }}
+              >
+                No image — hero image hidden
+              </span>
+            )}
+            <label className="admin-btn" style={{ cursor: "pointer" }}>
+              <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                style={{ display: "none" }}
+                disabled={uploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleHeroImageUpload(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {heroImageDraft && (
+              <button
+                type="button"
+                className="admin-btn admin-btn-danger"
+                onClick={() => setHeroImageDraft("")}
+              >
+                Reset to default
+              </button>
+            )}
+          </div>
+          <input
+            className="admin-input"
+            style={{ marginTop: 10 }}
+            value={heroImageDraft}
+            onChange={(e) => setHeroImageDraft(e.target.value)}
+            placeholder="…or paste an image URL (/uploads/hero.webp or https://…)"
+          />
+          <p className="admin-hint">
+            Leave empty to hide the hero image completely — only your uploaded
+            image is shown. A wide image (roughly 4:3 ratio) looks best.
+          </p>
+        </div>
+        {renderSiteImageSlot("img_hero_desktop", "Hero photo (desktop)")}
+        {renderSiteImageSlot("img_hero_mobile", "Hero photo (mobile)")}
+        {renderSiteImageSlot("img_logo_light", "Header logo (light, on dark header)")}
+        {renderSiteImageSlot("img_logo_teal", "Header logo (teal)")}
+        {renderSiteImageSlot("img_footer_compass", "Footer compass artwork")}
+        {renderSiteImageSlot("img_about_main", "About page main photo")}
+      </div>
+    );
+
+    const contactBlock = (
+      <div style={{ display: "grid", gap: 16 }}>
+        <div className="admin-field">
+          <label>Footer address</label>
+          <input
+            className="admin-input"
+            value={contactAddressDraft}
+            onChange={(e) => setContactAddressDraft(e.target.value)}
+            placeholder=""
+          />
+          <p className="admin-hint">
+            Shown in the footer. Leave empty to show nothing there.
+          </p>
+        </div>
+        <div className="admin-field">
+          <label>Footer phone</label>
+          <input
+            className="admin-input"
+            value={contactPhoneDraft}
+            onChange={(e) => setContactPhoneDraft(e.target.value)}
+            placeholder=""
+          />
+          <p className="admin-hint">
+            Shown in the footer and tapped-to-call on mobile. Leave empty to show
+            nothing there.
+          </p>
+        </div>
+        <div className="admin-field">
+          <label>Footer email</label>
+          <input
+            className="admin-input"
+            value={contactEmailDraft}
+            onChange={(e) => setContactEmailDraft(e.target.value)}
+            placeholder=""
+          />
+          <p className="admin-hint">
+            Shown in the footer. Leave empty to show nothing there.
+          </p>
+        </div>
+        <div className="admin-field">
+          <label>Facebook link</label>
+          <input
+            className="admin-input"
+            value={socialFacebookDraft}
+            onChange={(e) => setSocialFacebookDraft(e.target.value)}
+            placeholder="https://www.facebook.com/yourpage"
+          />
+          <p className="admin-hint">
+            Full link to your Facebook page. Leave empty and the footer icon stays unlinked.
+          </p>
+          {renderSocialToggle("facebook", "Facebook")}
+        </div>
+        <div className="admin-field">
+          <label>Instagram link</label>
+          <input
+            className="admin-input"
+            value={socialInstagramDraft}
+            onChange={(e) => setSocialInstagramDraft(e.target.value)}
+            placeholder="https://www.instagram.com/yourpage"
+          />
+          <p className="admin-hint">
+            Full link to your Instagram profile. Leave empty and the footer icon stays unlinked.
+          </p>
+          {renderSocialToggle("instagram", "Instagram")}
+        </div>
+        <div className="admin-field">
+          <label>TikTok link</label>
+          <input
+            className="admin-input"
+            value={socialTiktokDraft}
+            onChange={(e) => setSocialTiktokDraft(e.target.value)}
+            placeholder="https://www.tiktok.com/@yourpage"
+          />
+          <p className="admin-hint">
+            Full link to your TikTok profile. Leave empty and the footer icon stays unlinked.
+          </p>
+          {renderSocialToggle("tiktok", "TikTok")}
+        </div>
+      </div>
+    );
+
+    const identityBlock = (
+      <div style={{ display: "grid", gap: 16 }}>
+        <p className="admin-hint" style={{ marginTop: 0 }}>
+          These values are read by the whole site — the header and footer
+          brand, and the chat widget on every page.
+        </p>
+        <div className="admin-form-row">
+          <div className="admin-field">
+            <label>Site name</label>
+            <input
+              className="admin-input"
+              value={siteSettingsDraft.site_name ?? ""}
+              onChange={(e) => updateSiteSetting("site_name", e.target.value)}
+              placeholder="One Way Nepal"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Site URL</label>
+            <input
+              className="admin-input"
+              value={siteSettingsDraft.site_url ?? ""}
+              onChange={(e) => updateSiteSetting("site_url", e.target.value)}
+              placeholder="https://onewaynepal.com"
+            />
+          </div>
+        </div>
+        <div className="admin-form-row">
+          <div className="admin-field">
+            <label>Brand wordmark</label>
+            <input
+              className="admin-input"
+              value={siteSettingsDraft.brand_wordmark ?? ""}
+              onChange={(e) => updateSiteSetting("brand_wordmark", e.target.value)}
+              placeholder="ONE WAY"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Brand sub-line</label>
+            <input
+              className="admin-input"
+              value={siteSettingsDraft.brand_sub ?? ""}
+              onChange={(e) => updateSiteSetting("brand_sub", e.target.value)}
+              placeholder="NEPAL"
+            />
+          </div>
+        </div>
+        <div className="admin-field">
+          <label>Brand strapline</label>
+          <input
+            className="admin-input"
+            value={siteSettingsDraft.brand_strapline ?? ""}
+            onChange={(e) => updateSiteSetting("brand_strapline", e.target.value)}
+            placeholder="Move Forward"
+          />
+        </div>
+        <div className="admin-field">
+          <label>Legal company name (footer copyright)</label>
+          <input
+            className="admin-input"
+            value={siteSettingsDraft.company_legal_name ?? ""}
+            onChange={(e) => updateSiteSetting("company_legal_name", e.target.value)}
+            placeholder="One Way Technology Pvt. Ltd."
+          />
+        </div>
+        <div className="admin-form-row">
+          <div className="admin-field">
+            <label>Chat widget script URL</label>
+            <input
+              className="admin-input"
+              value={siteSettingsDraft.chat_widget_src ?? ""}
+              onChange={(e) => updateSiteSetting("chat_widget_src", e.target.value)}
+              placeholder="https://…/widget.js"
+            />
+          </div>
+          <div className="admin-field">
+            <label>Chat widget organisation ID</label>
+            <input
+              className="admin-input"
+              value={siteSettingsDraft.chat_widget_org ?? ""}
+              onChange={(e) => updateSiteSetting("chat_widget_org", e.target.value)}
+              placeholder="Organisation UUID"
+            />
+          </div>
+        </div>
+        <p className="admin-hint">
+          The chat widget loads on every page with these two values. Change
+          the organisation ID when the chat account changes; leave both as
+          they are otherwise.
+        </p>
+      </div>
+    );
+
+    const slotsBlock = (
+      <div style={{ display: "grid", gap: 16 }}>
+        <p className="admin-hint" style={{ marginTop: 0 }}>
+          One photo slot per service and project. Leave a slot empty to keep
+          the built-in image.
+        </p>
+        {content.services.map((s) => {
+          const slug = (s.slug ?? "").trim() || slugify(s.label);
+          if (!slug) return null;
+          return (
+            <div key={`svc-img-${slug}`}>
+              {renderSiteImageSlot(`img_service_${slug}`, `Service photo — ${s.label}`)}
+              {renderSiteImageSlot(`img_service_menu_${slug}`, `Menu photo — ${s.label}`)}
+              {renderSiteImageSlot(`img_service_audience_${slug}`, `Audience photo — ${s.label}`)}
+            </div>
+          );
+        })}
+        {content.works.map((w) => {
+          const slug = (w.slug ?? "").trim() || slugify(w.title);
+          if (!slug) return null;
+          return (
+            <div key={`case-img-${slug}`}>
+              {renderSiteImageSlot(`img_case_${slug}`, `Case photo — ${w.title}`)}
+            </div>
+          );
+        })}
+      </div>
+    );
+
+    const sectionsBlock = (
+      <div className="admin-field">
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {(
+            [
+              ["intro", "Intro (About)"],
+              ["services", "Our Services"],
+              ["work", "Selected Work"],
+              ["process", "Process (How We Work)"],
+              ["testimonials", "Testimonials (Client Reviews)"],
+              ["faqs", "FAQs"],
+            ] as Array<[keyof SectionVisibility, string]>
+          ).map(([key, label]) => (
+            <label
+              key={key}
+              style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 400, cursor: "pointer" }}
+            >
+              <input
+                type="checkbox"
+                checked={sectionVisibilityDraft[key]}
+                onChange={(e) => toggleSectionVisibility(key, e.target.checked)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="admin-hint">
+          Turn a section off to hide it on the homepage, then press Save
+          changes. The same switch also appears in each section&apos;s own
+          page. Services, Projects, Reviews and Questions also stay hidden
+          automatically while they have no content. Process is controlled
+          only from here.
+        </p>
+      </div>
+    );
+
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>Branding</h2>
+          <h2>Logo, images &amp; social</h2>
         </div>
-        <div className="admin-form">
-          <div className="admin-field">
-            <label>Navbar logo (hero logo)</label>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <Image
-                src={heroLogoDraft || "/logo-transparent.png"}
-                alt="Logo preview"
-                width={56}
-                height={56}
-                unoptimized
-                style={{ objectFit: "contain", background: "#fff", borderRadius: 8, padding: 4 }}
-              />
-              <label className="admin-btn" style={{ cursor: "pointer" }}>
-                <Upload size={14} /> {uploading ? "Uploading…" : "Upload logo"}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
-                  style={{ display: "none" }}
-                  disabled={uploading}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleHeroLogoUpload(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {heroLogoDraft && (
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => setHeroLogoDraft("")}
-                >
-                  Reset to default
-                </button>
-              )}
-            </div>
-            <input
-              className="admin-input"
-              style={{ marginTop: 10 }}
-              value={heroLogoDraft}
-              onChange={(e) => setHeroLogoDraft(e.target.value)}
-              placeholder="…or paste an image URL (/uploads/logo.webp or https://…)"
-            />
-            <p className="admin-hint">
-              Leave empty to use the default logo (/logo-transparent.png). A transparent PNG/WebP around
-              132×44 px looks best. Shown in the navbar at the top of every page.
-            </p>
-          </div>
-          <div className="admin-field">
-            <label>Hero image (building)</label>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              {heroImageDraft ? (
-                <Image
-                  src={heroImageDraft}
-                  alt="Hero image preview"
-                  width={120}
-                  height={80}
-                  unoptimized
-                  style={{ objectFit: "cover", background: "#fff", borderRadius: 8 }}
-                />
-              ) : (
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    height: 80,
-                    padding: "0 14px",
-                    border: "1px dashed #cbd5d0",
-                    borderRadius: 8,
-                    color: "#6b736f",
-                    fontSize: 13,
-                  }}
-                >
-                  No image — hero image hidden
-                </span>
-              )}
-              <label className="admin-btn" style={{ cursor: "pointer" }}>
-                <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                  style={{ display: "none" }}
-                  disabled={uploading}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleHeroImageUpload(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {heroImageDraft && (
-                <button
-                  className="admin-btn admin-btn-danger"
-                  onClick={() => setHeroImageDraft("")}
-                >
-                  Reset to default
-                </button>
-              )}
-            </div>
-            <input
-              className="admin-input"
-              style={{ marginTop: 10 }}
-              value={heroImageDraft}
-              onChange={(e) => setHeroImageDraft(e.target.value)}
-              placeholder="…or paste an image URL (/uploads/hero.webp or https://…)"
-            />
-            <p className="admin-hint">
-              Leave empty to hide the hero image completely — only your uploaded
-              image is shown. A wide image (roughly 4:3 ratio) looks best.
-            </p>
-          </div>
-          <div className="admin-field">
-            <label>Footer address</label>
-            <input
-              className="admin-input"
-              value={contactAddressDraft}
-              onChange={(e) => setContactAddressDraft(e.target.value)}
-              placeholder=""
-            />
-            <p className="admin-hint">
-              Shown in the footer. Leave empty to show nothing there.
-            </p>
-          </div>
-          <div className="admin-field">
-            <label>Footer phone</label>
-            <input
-              className="admin-input"
-              value={contactPhoneDraft}
-              onChange={(e) => setContactPhoneDraft(e.target.value)}
-              placeholder=""
-            />
-            <p className="admin-hint">
-              Shown in the footer and tapped-to-call on mobile. Leave empty to show
-              nothing there.
-            </p>
-          </div>
-          <div className="admin-field">
-            <label>Footer email</label>
-            <input
-              className="admin-input"
-              value={contactEmailDraft}
-              onChange={(e) => setContactEmailDraft(e.target.value)}
-              placeholder=""
-            />
-            <p className="admin-hint">
-              Shown in the footer. Leave empty to show nothing there.
-            </p>
-          </div>
-          <div className="admin-field">
-            <label>Facebook link</label>
-            <input
-              className="admin-input"
-              value={socialFacebookDraft}
-              onChange={(e) => setSocialFacebookDraft(e.target.value)}
-              placeholder="https://www.facebook.com/yourpage"
-            />
-            <p className="admin-hint">
-              Full link to your Facebook page. Leave empty and the footer icon stays unlinked.
-            </p>
-            {renderSocialToggle("facebook", "Facebook")}
-          </div>
-          <div className="admin-field">
-            <label>Instagram link</label>
-            <input
-              className="admin-input"
-              value={socialInstagramDraft}
-              onChange={(e) => setSocialInstagramDraft(e.target.value)}
-              placeholder="https://www.instagram.com/yourpage"
-            />
-            <p className="admin-hint">
-              Full link to your Instagram profile. Leave empty and the footer icon stays unlinked.
-            </p>
-            {renderSocialToggle("instagram", "Instagram")}
-          </div>
-          <div className="admin-field">
-            <label>TikTok link</label>
-            <input
-              className="admin-input"
-              value={socialTiktokDraft}
-              onChange={(e) => setSocialTiktokDraft(e.target.value)}
-              placeholder="https://www.tiktok.com/@yourpage"
-            />
-            <p className="admin-hint">
-              Full link to your TikTok profile. Leave empty and the footer icon stays unlinked.
-            </p>
-            {renderSocialToggle("tiktok", "TikTok")}
-          </div>
-          <div className="admin-field">
-            <label>Homepage sections</label>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {(
-                [
-                  ["intro", "Intro (About)"],
-                  ["services", "Our Services"],
-                  ["work", "Selected Work"],
-                  ["process", "Process (How We Work)"],
-                  ["testimonials", "Testimonials (Client Reviews)"],
-                  ["faqs", "FAQs"],
-                ] as Array<[keyof SectionVisibility, string]>
-              ).map(([key, label]) => (
-                <label
-                  key={key}
-                  style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 400, cursor: "pointer" }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={sectionVisibilityDraft[key]}
-                    disabled={saving}
-                    onChange={(e) => toggleSectionVisibility(key, e.target.checked)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-            <p className="admin-hint">
-              Switches save immediately when flipped. Turn a section off to hide it on the
-              homepage — the same switch also appears in each section&apos;s own tab. Services,
-              Work, Testimonials and FAQs also stay hidden automatically while they have no
-              content in the database. Process is controlled only from here.
-            </p>
-          </div>
-          <div
-            style={{
-              border: "1px dashed #b9cdc9",
-              borderRadius: 10,
-              padding: 14,
-              background: "#f7faf9",
-            }}
-          >
-            <label
-              className="admin-hint"
-              style={{ display: "block", marginBottom: 4, fontWeight: 600 }}
-            >
-              Site identity, chat widget & media slots
-            </label>
-            <p className="admin-hint" style={{ marginTop: 0 }}>
-              These values live in the site settings and are read by the whole
-              site — the header and footer brand, the chat widget on every
-              page, and the photos the pages fall back to. Leave a photo slot
-              empty to keep the built-in image.
-            </p>
-            <div className="admin-form-row">
-              <div className="admin-field">
-                <label>Site name</label>
-                <input
-                  className="admin-input"
-                  value={siteSettingsDraft.site_name ?? ""}
-                  onChange={(e) => updateSiteSetting("site_name", e.target.value)}
-                  placeholder="One Way Nepal"
-                />
-              </div>
-              <div className="admin-field">
-                <label>Site URL</label>
-                <input
-                  className="admin-input"
-                  value={siteSettingsDraft.site_url ?? ""}
-                  onChange={(e) => updateSiteSetting("site_url", e.target.value)}
-                  placeholder="https://onewaynepal.com"
-                />
-              </div>
-            </div>
-            <div className="admin-form-row">
-              <div className="admin-field">
-                <label>Brand wordmark</label>
-                <input
-                  className="admin-input"
-                  value={siteSettingsDraft.brand_wordmark ?? ""}
-                  onChange={(e) => updateSiteSetting("brand_wordmark", e.target.value)}
-                  placeholder="ONE WAY"
-                />
-              </div>
-              <div className="admin-field">
-                <label>Brand sub-line</label>
-                <input
-                  className="admin-input"
-                  value={siteSettingsDraft.brand_sub ?? ""}
-                  onChange={(e) => updateSiteSetting("brand_sub", e.target.value)}
-                  placeholder="NEPAL"
-                />
-              </div>
-            </div>
-            <div className="admin-field">
-              <label>Brand strapline</label>
-              <input
-                className="admin-input"
-                value={siteSettingsDraft.brand_strapline ?? ""}
-                onChange={(e) => updateSiteSetting("brand_strapline", e.target.value)}
-                placeholder="Move Forward"
-              />
-            </div>
-            <div className="admin-field">
-              <label>Legal company name (footer copyright)</label>
-              <input
-                className="admin-input"
-                value={siteSettingsDraft.company_legal_name ?? ""}
-                onChange={(e) => updateSiteSetting("company_legal_name", e.target.value)}
-                placeholder="One Way Technology Pvt. Ltd."
-              />
-            </div>
-            <div className="admin-form-row">
-              <div className="admin-field">
-                <label>Chat widget script URL</label>
-                <input
-                  className="admin-input"
-                  value={siteSettingsDraft.chat_widget_src ?? ""}
-                  onChange={(e) => updateSiteSetting("chat_widget_src", e.target.value)}
-                  placeholder="https://…/widget.js"
-                />
-              </div>
-              <div className="admin-field">
-                <label>Chat widget organisation ID</label>
-                <input
-                  className="admin-input"
-                  value={siteSettingsDraft.chat_widget_org ?? ""}
-                  onChange={(e) => updateSiteSetting("chat_widget_org", e.target.value)}
-                  placeholder="Organisation UUID"
-                />
-              </div>
-            </div>
-            <p className="admin-hint">
-              The chat widget loads on every page with these two values. Change
-              the organisation ID when the chat account changes; leave both as
-              they are otherwise.
-            </p>
-            {renderSiteImageSlot("img_hero_desktop", "Hero photo (desktop)")}
-            {renderSiteImageSlot("img_hero_mobile", "Hero photo (mobile)")}
-            {renderSiteImageSlot("img_logo_light", "Header logo (light, on dark header)")}
-            {renderSiteImageSlot("img_logo_teal", "Header logo (teal)")}
-            {renderSiteImageSlot("img_footer_compass", "Footer compass artwork")}
-            {renderSiteImageSlot("img_about_main", "About page main photo")}
-            {content.services.map((s) => {
-              const slug = (s.slug ?? "").trim() || slugify(s.label);
-              if (!slug) return null;
-              return (
-                <div key={`svc-img-${slug}`}>
-                  {renderSiteImageSlot(`img_service_${slug}`, `Service photo — ${s.label}`)}
-                  {renderSiteImageSlot(`img_service_menu_${slug}`, `Menu photo — ${s.label}`)}
-                  {renderSiteImageSlot(`img_service_audience_${slug}`, `Audience photo — ${s.label}`)}
-                </div>
-              );
-            })}
-            {content.works.map((w) => {
-              const slug = (w.slug ?? "").trim() || slugify(w.title);
-              if (!slug) return null;
-              return (
-                <div key={`case-img-${slug}`}>
-                  {renderSiteImageSlot(`img_case_${slug}`, `Case photo — ${w.title}`)}
-                </div>
-              );
-            })}
-          </div>
-          <div className="admin-form-actions">
-            <button className="admin-btn admin-btn-primary" onClick={saveBranding} disabled={saving}>
-              <Save size={14} /> {saving ? "Saving…" : "Save branding"}
-            </button>
-          </div>
-        </div>
+        <p className="admin-hint" style={{ marginBottom: 16 }}>
+          Your logo, the main photos, and the contact and social links shown
+          across the site. Open a block to change it. Everything is saved
+          with the Save changes bar, just like everywhere else.
+        </p>
+        {renderDisclosure("branding-logo", "Logo & hero images", logoBlock, true)}
+        {renderDisclosure("branding-contact", "Contact & social links", contactBlock)}
+        {renderDisclosure("branding-identity", "Site identity & chat widget", identityBlock)}
+        {renderDisclosure("branding-slots", "Image slots", slotsBlock)}
+        {renderDisclosure("branding-sections", "Homepage sections on/off", sectionsBlock)}
       </div>
     );
   }
 /* ---------------- Render: Clients ---------------- */
 
   function renderClientList() {
-    if (draftClient) {
-      return (
-        <div className="admin-card">
-          <div className="admin-card-head">
-            <h2>{draftClient.id ? "Edit client" : "New client"}</h2>
-            <button className="admin-btn" onClick={() => setDraftClient(null)}>
-              <X size={14} /> Cancel
-            </button>
-          </div>
-          <div className="admin-form">
-            <div className="admin-field">
-              <label>Client name *</label>
-              <input
-                className="admin-input"
-                value={draftClient.name}
-                onChange={(e) => setDraftClient({ ...draftClient, name: e.target.value })}
-                placeholder="e.g. Organoeste"
-              />
-            </div>
-            <div className="admin-field">
-              <label>Logo</label>
-              <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                {draftClient.logo && (
-                  <Image
-                    src={draftClient.logo}
-                    alt="Logo preview"
-                    width={96}
-                    height={48}
-                    unoptimized
-                    style={{ objectFit: "contain" }}
-                  />
-                )}
-                <label className="admin-btn" style={{ cursor: "pointer" }}>
-                  <Upload size={14} /> {uploading ? "Uploading…" : "Upload logo"}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
-                    style={{ display: "none" }}
-                    disabled={uploading}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleClientLogoUpload(file);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-                {draftClient.logo && (
-                  <button
-                    className="admin-btn admin-btn-danger"
-                    onClick={() => setDraftClient({ ...draftClient, logo: "" })}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              <input
-                className="admin-input"
-                style={{ marginTop: 10 }}
-                value={draftClient.logo}
-                onChange={(e) => setDraftClient({ ...draftClient, logo: e.target.value })}
-                placeholder="…or paste a logo URL (/uploads/logo.webp or https://…)"
-              />
-              <p className="admin-hint">
-                Leave empty to show the client name as text in the logo strip.
-              </p>
-            </div>
-            <div className="admin-form-row">
-              <div className="admin-field">
-                <label>Website URL (optional)</label>
-                <input
-                  className="admin-input"
-                  value={draftClient.url ?? ""}
-                  onChange={(e) => setDraftClient({ ...draftClient, url: e.target.value })}
-                  placeholder="https://www.client.com"
-                />
-              </div>
-              <div className="admin-field">
-                <label>Case slug (optional)</label>
-                <input
-                  className="admin-input"
-                  value={draftClient.caseSlug ?? ""}
-                  onChange={(e) => setDraftClient({ ...draftClient, caseSlug: e.target.value })}
-                  placeholder="e.g. organoeste"
-                />
-              </div>
-            </div>
-            <p className="admin-hint">
-              The case slug must match a Work item&apos;s slug. With a case, the logo links to
-              the case page; without one, the logo is shown unlinked.
-            </p>
-            <div className="admin-form-actions">
-              <button className="admin-btn admin-btn-primary" onClick={saveClient} disabled={saving}>
-                <Save size={14} /> {saving ? "Saving…" : "Save client"}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     return (
       <div className="admin-card">
         <div className="admin-card-head">
           <h2>Clients ({content.clients.length})</h2>
-          <button className="admin-btn admin-btn-primary" onClick={() => setDraftClient(blankClient())}>
-            <Plus size={14} /> New client
-          </button>
         </div>
-        {content.clients.length === 0 ? (
-          <p className="empty-state">No clients yet. Click “New client” to add one.</p>
-        ) : (
-          <div className="admin-list">
-            {content.clients.map((c) => (
-              <div className="admin-item" key={c.id}>
-                <div className="admin-item-title">
-                  <strong>{c.name}</strong>
-                  <span>
-                    {c.caseSlug ? `case: /trabalhos/${c.caseSlug}` : "no case page"}
-                    {c.url ? ` · ${c.url}` : ""}
-                  </span>
-                </div>
-                <div className="admin-item-actions">
-                  <button className="admin-btn" onClick={() => setDraftClient({ ...c, url: c.url ?? "", caseSlug: c.caseSlug ?? "" })}>
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button className="admin-btn admin-btn-danger" onClick={() => deleteClient(c.id)}>
-                    <Trash2 size={14} /> Delete
-                  </button>
-                </div>
-              </div>
-            ))}
+        <div className="admin-md">
+          <div className="admin-md-side">
+            <div className="admin-md-list">
+              {content.clients.length === 0 ? (
+                <p className="empty-state">No clients yet. Add your first one.</p>
+              ) : (
+                content.clients.map((c) => (
+                  <div key={c.id} className="admin-md-row">
+                    <button
+                      type="button"
+                      className={`admin-md-item${draftClient?.id === c.id ? " active" : ""}`}
+                      onClick={() =>
+                        openRecord(
+                          "client",
+                          { ...c, url: c.url ?? "", caseSlug: c.caseSlug ?? "" },
+                          setDraftClient
+                        )
+                      }
+                    >
+                      <strong>{c.name}</strong>
+                      <span>
+                        {c.caseSlug ? `case: /trabalhos/${c.caseSlug}` : "no case page"}
+                        {c.url ? ` · ${c.url}` : ""}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-danger"
+                      onClick={() => deleteClient(c.id)}
+                      aria-label={`Delete client ${c.name}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              style={{ marginTop: 10 }}
+              onClick={() =>
+                startRecord("client", draftClient, blankClient(), setDraftClient, "client")
+              }
+            >
+              <Plus size={14} /> New client
+            </button>
           </div>
-        )}
+          <div className="admin-md-detail">
+            {draftClient ? (
+              <>
+                <div className="admin-card-head">
+                  <h2>{draftClient.id ? "Edit client" : "New client"}</h2>
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    onClick={() => closeRecord("client", draftClient, setDraftClient, "client")}
+                  >
+                    <X size={14} /> Close
+                  </button>
+                </div>
+                <div className="admin-form">
+                  <div className="admin-field">
+                    <label>Client name *</label>
+                    <input
+                      className="admin-input"
+                      value={draftClient.name}
+                      onChange={(e) => setDraftClient({ ...draftClient, name: e.target.value })}
+                      placeholder="e.g. Organoeste"
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Logo</label>
+                    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                      {draftClient.logo && (
+                        <Image
+                          src={draftClient.logo}
+                          alt="Logo preview"
+                          width={96}
+                          height={48}
+                          unoptimized
+                          style={{ objectFit: "contain" }}
+                        />
+                      )}
+                      <label className="admin-btn" style={{ cursor: "pointer" }}>
+                        <Upload size={14} /> {uploading ? "Uploading…" : "Upload logo"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
+                          style={{ display: "none" }}
+                          disabled={uploading}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleClientLogoUpload(file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {draftClient.logo && (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-danger"
+                          onClick={() => setDraftClient({ ...draftClient, logo: "" })}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      className="admin-input"
+                      style={{ marginTop: 10 }}
+                      value={draftClient.logo}
+                      onChange={(e) => setDraftClient({ ...draftClient, logo: e.target.value })}
+                      placeholder="…or paste a logo URL (/uploads/logo.webp or https://…)"
+                    />
+                    <p className="admin-hint">
+                      Leave empty to show the client name as text in the logo strip.
+                    </p>
+                  </div>
+                  <div className="admin-form-row">
+                    <div className="admin-field">
+                      <label>Website URL (optional)</label>
+                      <input
+                        className="admin-input"
+                        value={draftClient.url ?? ""}
+                        onChange={(e) => setDraftClient({ ...draftClient, url: e.target.value })}
+                        placeholder="https://www.client.com"
+                      />
+                    </div>
+                    <div className="admin-field">
+                      <label>Case slug (optional)</label>
+                      <input
+                        className="admin-input"
+                        value={draftClient.caseSlug ?? ""}
+                        onChange={(e) => setDraftClient({ ...draftClient, caseSlug: e.target.value })}
+                        placeholder="e.g. organoeste"
+                      />
+                    </div>
+                  </div>
+                  <p className="admin-hint">
+                    The case slug must match a project&apos;s slug. With a case, the logo links to
+                    the case page; without one, the logo is shown unlinked.
+                  </p>
+                  <p className="admin-hint">
+                    Press <strong>Save changes</strong> in the bar at the bottom
+                    to put this client on the website.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <p className="empty-state">
+                Pick a client on the left to edit it, or add a new one.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
@@ -4942,7 +5771,7 @@ export default function AdminPanel() {
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>About page (founder + name meaning)</h2>
+          <h2>About us</h2>
         </div>
         <div className="admin-form">
           <div className="admin-field">
@@ -5175,11 +6004,7 @@ export default function AdminPanel() {
               <Plus size={14} /> Add value
             </button>
           </div>
-          <div className="admin-form-actions">
-            <button className="admin-btn admin-btn-primary" onClick={saveAbout} disabled={saving}>
-              <Save size={14} /> {saving ? "Saving…" : "Save about"}
-            </button>
-          </div>
+
         </div>
       </div>
     );
@@ -5197,16 +6022,17 @@ export default function AdminPanel() {
     for (const dict of Object.values(uiDraft)) {
       for (const key of Object.keys(dict)) allKeys.add(key);
     }
+    const groupOf = (key: string) =>
+      uiGroupsDraft[key] || key.split(".")[0] || "other";
     const query = uiSearch.trim().toLowerCase();
     const matches = (key: string) => {
       if (!query) return true;
       if (key.toLowerCase().includes(query)) return true;
+      if (uiFriendlyName(key, groupOf(key)).toLowerCase().includes(query)) return true;
       return locales.some((locale) =>
         (uiDraft[locale]?.[key] ?? "").toLowerCase().includes(query)
       );
     };
-    const groupOf = (key: string) =>
-      uiGroupsDraft[key] || key.split(".")[0] || "other";
     const byGroup = new Map<string, string[]>();
     for (const key of allKeys) {
       if (!matches(key)) continue;
@@ -5236,14 +6062,15 @@ export default function AdminPanel() {
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>UI text ({allKeys.size} strings)</h2>
+          <h2>Website wording ({allKeys.size} texts)</h2>
         </div>
         <div className="admin-form">
           <p className="admin-hint">
             Every fixed label, heading and button text on the site, per
-            language — navigation, footer, section headings, the contact
+            language: the menu, the footer, section headings, the contact
             form, the chat and WhatsApp texts. Portuguese is on the left,
-            English on the right. Changes go live on save.
+            English on the right. The small grey code under each name is
+            just a reference for support — you never need to type it.
           </p>
           <div className="admin-field">
             <label>Search</label>
@@ -5251,19 +6078,19 @@ export default function AdminPanel() {
               className="admin-input"
               value={uiSearch}
               onChange={(e) => setUiSearch(e.target.value)}
-              placeholder="Filter by key or text (e.g. nav.home, WhatsApp, pricing)…"
+              placeholder="Filter by name or text (e.g. Home, WhatsApp, pricing)…"
             />
             {query && (
               <p className="admin-hint">
-                {visibleCount} of {allKeys.size} strings match.
+                {visibleCount} of {allKeys.size} texts match.
               </p>
             )}
           </div>
           {groups.length === 0 && (
             <p className="empty-state">
               {allKeys.size === 0
-                ? "No UI strings loaded — the database table is empty until the Phase 1 seed has run."
-                : "No strings match the search."}
+                ? "No wording loaded — the database table is empty until the seed has run."
+                : "No texts match the search."}
             </p>
           )}
           {groups.map((group) => (
@@ -5274,12 +6101,11 @@ export default function AdminPanel() {
                   display: "block",
                   marginBottom: 8,
                   fontWeight: 700,
-                  textTransform: "capitalize",
                   fontSize: 14,
                   color: "#0d5b53",
                 }}
               >
-                {group} ({byGroup.get(group)?.length ?? 0})
+                {UI_GROUP_LABELS[group] ?? humanizeUiPart(group)} ({byGroup.get(group)?.length ?? 0})
               </label>
               {(byGroup.get(group) ?? [])
                 .slice()
@@ -5289,24 +6115,36 @@ export default function AdminPanel() {
                     key={key}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: `180px repeat(${Math.max(locales.length, 1)}, minmax(0, 1fr))`,
+                      gridTemplateColumns: `200px repeat(${Math.max(locales.length, 1)}, minmax(0, 1fr))`,
                       gap: 8,
                       alignItems: "start",
-                      marginBottom: 6,
+                      marginBottom: 8,
                     }}
                   >
-                    <span
-                      className="admin-hint"
-                      style={{
-                        margin: 0,
-                        paddingTop: 9,
-                        fontFamily: "monospace",
-                        fontSize: 12,
-                        wordBreak: "break-all",
-                      }}
-                      title={key}
-                    >
-                      {key}
+                    <span style={{ paddingTop: 4 }}>
+                      <span
+                        style={{
+                          display: "block",
+                          fontSize: 13,
+                          fontWeight: 650,
+                          color: "#2c3632",
+                        }}
+                      >
+                        {uiFriendlyName(key, group)}
+                      </span>
+                      <span
+                        className="admin-hint"
+                        style={{
+                          display: "block",
+                          margin: 0,
+                          fontFamily: "monospace",
+                          fontSize: 11,
+                          wordBreak: "break-all",
+                        }}
+                        title={key}
+                      >
+                        {key}
+                      </span>
                     </span>
                     {locales.map((locale) => {
                       const value = uiDraft[locale]?.[key] ?? "";
@@ -5336,15 +6174,6 @@ export default function AdminPanel() {
                 ))}
             </div>
           ))}
-          <div className="admin-form-actions">
-            <button
-              className="admin-btn admin-btn-primary"
-              onClick={saveUiText}
-              disabled={saving}
-            >
-              <Save size={14} /> {saving ? "Saving…" : "Save UI text"}
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -5359,7 +6188,7 @@ export default function AdminPanel() {
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>Page SEO ({routeKeys.length} pages)</h2>
+          <h2>Google &amp; search appearance ({routeKeys.length} pages)</h2>
         </div>
         <div className="admin-form">
           <p className="admin-hint">
@@ -5459,15 +6288,7 @@ export default function AdminPanel() {
               })}
             </div>
           ))}
-          <div className="admin-form-actions">
-            <button
-              className="admin-btn admin-btn-primary"
-              onClick={savePageSeo}
-              disabled={saving}
-            >
-              <Save size={14} /> {saving ? "Saving…" : "Save page SEO"}
-            </button>
-          </div>
+
         </div>
       </div>
     );
@@ -5502,28 +6323,55 @@ export default function AdminPanel() {
               placeholder="Write the page content here…"
             />
           </div>
-          <div className="admin-form-actions">
-            <button
-              className="admin-btn admin-btn-primary"
-              onClick={() => saveLegal(key)}
-              disabled={saving}
-            >
-              <Save size={14} /> {saving ? "Saving…" : "Save changes"}
-            </button>
-          </div>
+
         </div>
       </div>
     );
   }
 /* ---------------- Main return ---------------- */
 
+  // Honest dirty state: live drafts vs the snapshot from load / last save.
+  const bundleNow = draftsBundle();
+  const sectionsDirty =
+    snapshotJson !== null && stableStringify(bundleNow) !== snapshotJson;
+  const dirty = sectionsDirty || anyRecordDirty();
+
+  // Warn before closing the tab with unsaved changes.
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
+  const showSaveBar = !loading && (dirty || saveBarState === "saved");
+  const saveBarText = saving
+    ? "Saving…"
+    : dirty
+      ? saveBarState === "error"
+        ? "Couldn't save — your changes are still here."
+        : "You have unsaved changes"
+      : "All changes saved";
+
   return (
     <div className="admin-page">
       <header className="admin-header">
-        <div className="admin-logo">
-          <Image src="/icon.png" alt="One Way Nepal" width={34} height={34} />
-          <div>
-            Admin <span>· One Way Nepal</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <button
+            type="button"
+            className="admin-btn admin-menu-btn"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu size={16} />
+          </button>
+          <div className="admin-logo">
+            <Image src="/icon.png" alt="One Way Nepal" width={34} height={34} />
+            <div>
+              Admin <span>· One Way Nepal</span>
+            </div>
           </div>
         </div>
         <div className="admin-header-right">
@@ -5539,57 +6387,102 @@ export default function AdminPanel() {
           <Link className="admin-btn" href="/">
             View site
           </Link>
-          <button className="admin-btn admin-btn-danger" onClick={logout}>
+          <button type="button" className="admin-btn admin-btn-danger" onClick={logout}>
             Log out
           </button>
         </div>
       </header>
 
-      <div className="admin-view">
-        <div className="admin-tabs" role="tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              role="tab"
-              aria-selected={tab === t.key}
-              className={`admin-tab${tab === t.key ? " active" : ""}`}
-              onClick={() => setTab(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {status && (
-          <div className={`admin-status ${status.kind}`} role="status">
-            {status.message}
-          </div>
+      <div className="admin-shell">
+        {drawerOpen && (
+          <div
+            className="admin-scrim"
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden="true"
+          />
         )}
+        <aside className={`admin-sidebar${drawerOpen ? " open" : ""}`}>
+          <nav aria-label="Admin sections">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.heading ?? "top"} className="admin-nav-group">
+                {group.heading && (
+                  <div className="admin-nav-heading">{group.heading}</div>
+                )}
+                {group.items.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`admin-nav-item${tab === item.key ? " active" : ""}`}
+                    aria-current={tab === item.key ? "page" : undefined}
+                    onClick={() => goTab(item.key)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </nav>
+        </aside>
 
-        {loading ? (
-          <div className="admin-loading">Loading content…</div>
-        ) : (
-          <>
-            {tab === "blogs" && renderBlogList()}
-            {tab === "privacy" &&
-              renderLegal("privacy", "Privacy Policy", privacyDraft, setPrivacyDraft)}
-            {tab === "terms" &&
-              renderLegal("terms", "Terms & Conditions", termsDraft, setTermsDraft)}
-            {tab === "careers" && renderCareerList()}
-            {tab === "testimonials" && renderTestimonialList()}
-            {tab === "faqs" && renderFaqList()}
-            {tab === "intro" && renderIntro()}
-            {tab === "services" && renderServices()}
-            {tab === "work" && renderWork()}
-            {tab === "clients" && renderClientList()}
-            {tab === "about" && renderAbout()}
-            {tab === "pricing" && renderPricing()}
-            {tab === "uitext" && renderUiText()}
-            {tab === "seo" && renderPageSeo()}
-            {tab === "branding" && renderBranding()}
-          </>
-        )}
+        <main className="admin-main">
+          {status && (
+            <div className={`admin-status ${status.kind}`} role="status">
+              {status.message}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="admin-loading">Loading content…</div>
+          ) : (
+            <>
+              {tab === "dashboard" && renderDashboard()}
+              {tab === "blogs" && renderBlogList()}
+              {tab === "privacy" &&
+                renderLegal("privacy", "Privacy Policy", privacyDraft, setPrivacyDraft)}
+              {tab === "terms" &&
+                renderLegal("terms", "Terms & Conditions", termsDraft, setTermsDraft)}
+              {tab === "careers" && renderCareerList()}
+              {tab === "testimonials" && renderTestimonialList()}
+              {tab === "faqs" && renderFaqList()}
+              {tab === "intro" && renderIntro()}
+              {tab === "services" && renderServices()}
+              {tab === "work" && renderWork()}
+              {tab === "clients" && renderClientList()}
+              {tab === "about" && renderAbout()}
+              {tab === "pricing" && renderPricing()}
+              {tab === "uitext" && renderUiText()}
+              {tab === "seo" && renderPageSeo()}
+              {tab === "branding" && renderBranding()}
+            </>
+          )}
+        </main>
       </div>
+
+      {showSaveBar && (
+        <div className="admin-savebar" role="status">
+          <span className="admin-savebar-text">{saveBarText}</span>
+          {dirty && (
+            <span className="admin-savebar-actions">
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={discardAll}
+                disabled={saving}
+              >
+                Discard
+              </button>
+              <button
+                type="button"
+                className="admin-btn admin-btn-primary"
+                onClick={saveAll}
+                disabled={saving}
+              >
+                <Save size={14} /> {saving ? "Saving…" : "Save changes"}
+              </button>
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
