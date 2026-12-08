@@ -12195,3 +12195,108 @@ html[data-locale-switching] .ow-page-fade {
     margin-top: 20px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Round 15 — founder teaser as a split panel (owner's reference: an  */
+/* Organoeste-style split card). The homepage teaser only             */
+/* (.ow-founder-bleed); the About page's .ow-founder-full block is    */
+/* untouched. Photo side stays light with the placeholder X contained */
+/* whole and centred (never cropped, never squeezed — object-fit:     */
+/* contain from the bleed block above still applies). The copy moves  */
+/* onto a solid deep-teal panel (the name band's --teal-dark) with    */
+/* white text. Desktop: ~45% photo / ~55% text, equal heights, copy   */
+/* vertically centred. Mobile: STAYS side by side per the owner —     */
+/* ~40% photo / ~60% text, type stepped down, panel height driven     */
+/* by the text side.                                                  */
+/* ------------------------------------------------------------------ */
+
+.ow-founder.ow-founder-bleed {
+  grid-template-columns: 45fr 55fr;
+}
+
+/* The stacked-era mobile rule gave the photo cell a fixed 250px
+   height; in the split panel the cell stretches to the row height
+   (driven by the text side) at every width. */
+.ow-founder.ow-founder-bleed .ow-founder-photo {
+  height: auto;
+}
+
+.ow-founder.ow-founder-bleed .ow-founder-copy {
+  background: var(--teal-dark);
+  color: #fff;
+  /* The base copy caps at 780px; the teal panel must fill its whole
+     grid side or a white strip would show on wide viewports. */
+  max-width: none;
+  /* Restated so the stacked-era ≤860px padding cannot leak into the
+     768–860px band of the split layout. */
+  padding-block: clamp(72px, 8vw, 96px);
+  padding-left: clamp(48px, 6vw, 96px);
+  padding-right: max(
+    clamp(16px, 3vw, 32px),
+    calc((100vw - 1200px) / 2 + clamp(16px, 3vw, 32px))
+  );
+}
+
+.ow-founder.ow-founder-bleed .ow-founder-greeting {
+  color: #fff;
+}
+
+.ow-founder.ow-founder-bleed .ow-founder-help {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.ow-founder.ow-founder-bleed .ow-founder-bridge {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* White on teal, with a full 44px tap height. */
+.ow-founder.ow-founder-bleed .ow-founder-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+}
+
+.ow-founder.ow-founder-bleed .ow-founder-link:hover {
+  color: var(--color-gold-decorative);
+}
+
+@media (max-width: 767px) {
+  .ow-founder.ow-founder-bleed {
+    grid-template-columns: 40fr 60fr;
+  }
+
+  /* Narrow column: less air around the X, still fully contained. */
+  .ow-founder.ow-founder-bleed .ow-founder-photo .ow-founder-img {
+    padding: 16px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-copy {
+    padding: 24px 18px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-greeting {
+    font-size: 23px;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-dash {
+    width: 34px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-help {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-bridge {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-action {
+    margin-top: 16px;
+  }
+}
