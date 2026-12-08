@@ -12027,9 +12027,11 @@ html[data-locale-switching] .ow-page-fade {
 /* The owner supplied a draft mock of the mobile footer and asked     */
 /* for it built from the existing elements. Below 768px only; the     */
 /* desktop footer is untouched. Zone by zone:                         */
-/*  1. Brand: the centred lockup gains a thin vertical hairline       */
-/*     between the compass and the text block, and the gold rule +    */
-/*     "Move Forward" starts at the text block's own left edge.       */
+/*  1. Brand: the centred lockup; the gold rule + "Move Forward"      */
+/*     starts at the text block's own left edge. (Round 16: the       */
+/*     thin vertical hairline between the compass and the text        */
+/*     block, added here in round 13, is removed again — the owner    */
+/*     asked for it gone.)                                            */
 /*  2. Columns: draft type scale — titles ~19px bold, links ~16px,    */
 /*     an airier rhythm than round 11 (rows still >= 40px).           */
 /*  3. A full-width hairline divider under the columns.               */
@@ -12044,23 +12046,8 @@ html[data-locale-switching] .ow-page-fade {
 /* ------------------------------------------------------------------ */
 
 @media (max-width: 767px) {
-  /* 1 — brand zone */
-  .site-footer-logo {
-    position: relative;
-  }
-
-  .site-footer-logo::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    /* Compass is 59px wide at this size (60px tall, 266x270 art);
-       the divider sits halfway through the 16px gap after it. */
-    left: 67px;
-    width: 1px;
-    height: 60px;
-    background: rgba(244, 241, 234, 0.35);
-  }
-
+  /* 1 — brand zone (round 16: the ::after vertical divider that sat
+     between the compass and the text block is removed). */
   .site-footer-tagline {
     /* The rule starts under "One Way", at the text block's left
        edge — the artwork's 5px inset goes away on mobile. */
@@ -12156,14 +12143,6 @@ html[data-locale-switching] .ow-page-fade {
   }
 }
 
-@media (max-width: 700px) {
-  /* Compass renders 54px tall / 53px wide at this size. */
-  .site-footer-logo::after {
-    left: 61px;
-    height: 54px;
-  }
-}
-
 /* The WhatsApp glyph in the contact line is part of the mobile
    draft only — the desktop footer keeps its previous form, where
    the WhatsApp line is label + number with no icon. */
@@ -12202,12 +12181,14 @@ html[data-locale-switching] .ow-page-fade {
 /* (.ow-founder-bleed); the About page's .ow-founder-full block is    */
 /* untouched. Photo side stays light with the placeholder X contained */
 /* whole and centred (never cropped, never squeezed — object-fit:     */
-/* contain from the bleed block above still applies). The copy moves  */
-/* onto a solid deep-teal panel (the name band's --teal-dark) with    */
-/* white text. Desktop: ~45% photo / ~55% text, equal heights, copy   */
-/* vertically centred. Mobile: STAYS side by side per the owner —     */
-/* ~40% photo / ~60% text, type stepped down, panel height driven     */
-/* by the text side.                                                  */
+/* contain from the bleed block above still applies). Desktop: ~45%   */
+/* photo / ~55% text, equal heights, copy vertically centred.         */
+/* Mobile: STAYS side by side per the owner — ~40% photo / ~60%      */
+/* text, type stepped down, panel height driven by the text side.     */
+/* Round 16 — owner correction: the copy panel's deep-teal fill is    */
+/* reverted to the previous light treatment (white panel, dark ink    */
+/* text, gold dash, dark link). The split layout above is unchanged;  */
+/* only the colours below differ from the original round-15 build.    */
 /* ------------------------------------------------------------------ */
 
 .ow-founder.ow-founder-bleed {
@@ -12222,10 +12203,13 @@ html[data-locale-switching] .ow-page-fade {
 }
 
 .ow-founder.ow-founder-bleed .ow-founder-copy {
-  background: var(--teal-dark);
-  color: #fff;
-  /* The base copy caps at 780px; the teal panel must fill its whole
-     grid side or a white strip would show on wide viewports. */
+  /* Round 16: back to the previous light panel — white background,
+     dark ink text (was the name band's --teal-dark with white text
+     in the first round-15 build). */
+  background: #fff;
+  color: var(--color-ink);
+  /* The base copy caps at 780px; the panel must fill its whole
+     grid side or a strip would show on wide viewports. */
   max-width: none;
   /* Restated so the stacked-era ≤860px padding cannot leak into the
      768–860px band of the split layout. */
@@ -12238,27 +12222,27 @@ html[data-locale-switching] .ow-page-fade {
 }
 
 .ow-founder.ow-founder-bleed .ow-founder-greeting {
-  color: #fff;
+  color: var(--color-ink);
 }
 
 .ow-founder.ow-founder-bleed .ow-founder-help {
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(20, 32, 29, 0.82);
 }
 
 .ow-founder.ow-founder-bleed .ow-founder-bridge {
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(20, 32, 29, 0.72);
 }
 
-/* White on teal, with a full 44px tap height. */
+/* Previous dark link styling, with a full 44px tap height. */
 .ow-founder.ow-founder-bleed .ow-founder-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #fff;
+  color: var(--color-ink);
 }
 
 .ow-founder.ow-founder-bleed .ow-founder-link:hover {
-  color: var(--color-gold-decorative);
+  color: var(--teal-dark);
 }
 
 @media (max-width: 767px) {
