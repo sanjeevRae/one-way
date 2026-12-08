@@ -1,6 +1,6 @@
 ---
 deployment:
   tasks:
-    - /home/tivvjjtwdv/nodevenv/oneway/24/bin/npm install
-    - /home/tivvjjtwdv/nodevenv/oneway/24/bin/npm run build
-    - mkdir -p /home/tivvjjtwdv/oneway/tmp && touch /home/tivvjjtwdv/oneway/tmp/restart.txt
+    - /home/tivvjjtwdv/nodevenv/new/24/bin/npm install
+    - /home/tivvjjtwdv/nodevenv/new/24/bin/npm run build
+    - mkdir -p /home/tivvjjtwdv/new/tmp && touch /home/tivvjjtwdv/new/tmp/restart.txt
