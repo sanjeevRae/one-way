@@ -11566,3 +11566,48 @@ html[data-locale-switching] .ow-page-fade {
 .site-footer-logo-sub {
   color: rgba(244, 241, 234, 0.88);
 }
+
+/* --- Round 5: pricing package selector becomes a chip row (mobile) ---
+   On phones the seven package buttons stacked full-width below the
+   banner (a ~363px sidebar) and pushed the first price far down the
+   page. Below 768px the sidebar turns into a single horizontally
+   scrollable row of pills — flex-none chips, scroll-snap, hidden
+   scrollbar and the same 36px right-edge fade as the /servicos index —
+   so the selected package's plan cards (and the first price) follow
+   immediately under the row. The ≥768px sidebar layouts are untouched. */
+
+@media (max-width: 767px) {
+  .pricing-sidebar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 2px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 36px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  }
+
+  .pricing-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pricing-package-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    white-space: nowrap;
+    text-align: center;
+    scroll-snap-align: start;
+  }
+}
