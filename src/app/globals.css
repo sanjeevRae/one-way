@@ -12021,3 +12021,154 @@ html[data-locale-switching] .ow-page-fade {
     order: 4;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Round 13 — mobile footer follows the owner's draft design           */
+/* The owner supplied a draft mock of the mobile footer and asked     */
+/* for it built from the existing elements. Below 768px only; the     */
+/* desktop footer is untouched. Zone by zone:                         */
+/*  1. Brand: the centred lockup gains a thin vertical hairline       */
+/*     between the compass and the text block, and the gold rule +    */
+/*     "Move Forward" starts at the text block's own left edge.       */
+/*  2. Columns: draft type scale — titles ~19px bold, links ~16px,    */
+/*     an airier rhythm than round 11 (rows still >= 40px).           */
+/*  3. A full-width hairline divider under the columns.               */
+/*  4. Contact: draft scale (16px lines, 19px outline icons, the      */
+/*     WhatsApp line now carrying the WhatsApp glyph).                */
+/*  5. Socials: centred row of soft translucent circles, no heading   */
+/*     (renders only when real URLs are configured, as before).       */
+/*  6. Bottom bar: the existing border-top is the divider under the   */
+/*     contact/social zone; the bar itself carries ONLY the centred   */
+/*     copyright line — the PT/EN switch leaves the mobile footer     */
+/*     (language lives in the header pill and the drawer).            */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  /* 1 — brand zone */
+  .site-footer-logo {
+    position: relative;
+  }
+
+  .site-footer-logo::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    /* Compass is 59px wide at this size (60px tall, 266x270 art);
+       the divider sits halfway through the 16px gap after it. */
+    left: 67px;
+    width: 1px;
+    height: 60px;
+    background: rgba(244, 241, 234, 0.35);
+  }
+
+  .site-footer-tagline {
+    /* The rule starts under "One Way", at the text block's left
+       edge — the artwork's 5px inset goes away on mobile. */
+    margin-left: 0;
+  }
+
+  /* 2 — columns zone */
+  /* Column shares follow the measured 16px label widths: the
+     services column needs ~120px ("ver trabalhos →" / "see our
+     work →" stay on one line, as in the draft, instead of orphaning
+     the arrow), site ~76px ("Trabalhos"), legal ~107px ("Privacy
+     Policy"). The long legal labels wrap, exactly as in the draft. */
+  .site-footer-cols {
+    grid-template-columns: 1.2fr 0.78fr 1.02fr;
+    gap: 14px;
+  }
+
+  .site-footer-col h3 {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0;
+    margin-bottom: 12px;
+  }
+
+  .site-footer-col a {
+    font-size: 16px;
+    line-height: 1.35;
+    min-height: 46px;
+    padding-block: 4px;
+  }
+
+  /* 3 + 4 — divider, then the contact zone */
+  .site-footer-contact {
+    border-top: 1px solid rgba(244, 241, 234, 0.2);
+    padding-top: 24px;
+  }
+
+  .site-footer-contact p {
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+
+  .site-footer-contact p:last-child {
+    margin-bottom: 0;
+  }
+
+  .site-footer-contact p > svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+  }
+
+  .site-footer-contact a {
+    font-size: 16px;
+    min-height: 30px;
+  }
+
+  /* 5 — social row */
+  .site-footer-social-wrap h3 {
+    display: none;
+  }
+
+  .site-footer-socials {
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .site-footer-socials a {
+    width: 48px;
+    height: 48px;
+    background: rgba(255, 255, 255, 0.09);
+    border-color: transparent;
+  }
+
+  .site-footer-socials a svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* 6 — bottom bar: centred copyright only */
+  .site-footer > .site-footer-bottom {
+    padding-top: 18px;
+  }
+
+  .site-footer-bottom {
+    justify-content: center;
+    text-align: center;
+    padding-bottom: 20px;
+  }
+
+  .site-footer .site-lang-switch {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Compass renders 54px tall / 53px wide at this size. */
+  .site-footer-logo::after {
+    left: 61px;
+    height: 54px;
+  }
+}
+
+/* The WhatsApp glyph in the contact line is part of the mobile
+   draft only — the desktop footer keeps its previous form, where
+   the WhatsApp line is label + number with no icon. */
+@media (min-width: 768px) {
+  .site-footer-wa-icon {
+    display: none;
+  }
+}
