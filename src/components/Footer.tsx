@@ -220,7 +220,6 @@ export default async function Footer() {
             </p>
             <p>
               <WhatsAppIcon />
-              <span className="site-footer-wa-label">{t(locale, "footer.whatsapp")}:</span>{" "}
               <a
                 href={whatsAppHref(contactPhone, whatsAppMessage(locale, "home"))}
                 target="_blank"

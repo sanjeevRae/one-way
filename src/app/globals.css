@@ -12172,3 +12172,26 @@ html[data-locale-switching] .ow-page-fade {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Round 14 — mobile footer: lighter titles, more air after the logo   */
+/* The owner reviewed the round-13 draft build and corrected two      */
+/* things, below 768px only (desktop untouched):                      */
+/*  1. The column titles (Services / Site / Legal) at 19px / 700 read */
+/*     too bold — they drop to weight 500, size unchanged.            */
+/*  2. The three menus sat too close under the brand lockup — the     */
+/*     columns gain 20px of top margin on top of the grid's 20px      */
+/*     gap, so the lockup-to-titles gap goes from 20px to 40px and    */
+/*     the menus shift down. Only the space above the columns         */
+/*     changes; every other gap in the footer is untouched.           */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  .site-footer-col h3 {
+    font-weight: 500;
+  }
+
+  .site-footer-cols {
+    margin-top: 20px;
+  }
+}
