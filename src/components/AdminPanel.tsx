@@ -90,6 +90,11 @@ const EMPTY_CONTENT: SiteContent = {
   socialTiktok: "",
   sectionVisibility: { ...DEFAULT_SECTION_VISIBILITY },
   socialVisibility: { ...DEFAULT_SOCIAL_VISIBILITY },
+  ui: {},
+  pageSeo: {},
+  pricingFeatureTexts: {},
+  siteSettings: {},
+  contentVersion: 0,
 };
 
 const TABS: Array<{ key: Tab; label: string }> = [

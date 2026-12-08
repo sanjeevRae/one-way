@@ -7,12 +7,16 @@ export interface PricingPlan {
   name: string;
   price: string;
   features: PricingFeature[];
+  /** Per-locale names from pricing_plan_translations, keyed by locale. */
+  translations?: Record<string, { name: string }>;
 }
 
 export interface PricingPackage {
   id: string;
   name: string;
   plans: PricingPlan[];
+  /** Per-locale names from pricing_package_translations, keyed by locale. */
+  translations?: Record<string, { name: string }>;
 }
 
 /* Package names are stored in English — in the defaults below and in

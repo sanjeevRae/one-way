@@ -109,6 +109,7 @@ import {
   type ServiceExtra,
   type ServiceExtraItem,
   type ServiceItem,
+  type ServiceTranslation,
   type WorkItem,
 } from "./sections";
 import type { Translations } from "./i18n";
@@ -185,6 +186,40 @@ export interface SiteContent {
   sectionVisibility: SectionVisibility;
   /** Footer social-icon show/hide switches from the admin Branding tab. */
   socialVisibility: SocialVisibility;
+  /**
+   * Every UI string from the ui_strings table, as ui[locale][key]
+   * (CMS conversion Phase 1/2). Empty until the database has the table;
+   * components still read the code dictionary in src/lib/i18n.ts for now.
+   */
+  ui: Record<string, Record<string, string>>;
+  /** Per-route SEO from the page_seo table: pageSeo[routeKey][locale]. */
+  pageSeo: Record<string, { pt?: PageSeoEntry; en?: PageSeoEntry }>;
+  /**
+   * The shared pricing feature vocabulary from pricing_feature_texts:
+   * pricingFeatureTexts[locale].label[sourceKey] / .value[sourceKey].
+   */
+  pricingFeatureTexts: Record<
+    string,
+    { label: Record<string, string>; value: Record<string, string> }
+  >;
+  /**
+   * Extra site_settings keys loaded by the store: the img_* media slots,
+   * chat widget src/org and the brand/site identity values (Phase 1 seed).
+   */
+  siteSettings: Record<string, string>;
+  /**
+   * The content_meta.content_version counter at load time (0 when the
+   * database has no counter yet). The Phase 2 cache revalidates against
+   * this value; every admin save increments it.
+   */
+  contentVersion: number;
+}
+
+/** One page_seo row: the <title>, meta description and OG image of a route. */
+export interface PageSeoEntry {
+  title: string;
+  description: string;
+  ogImage: string;
 }
 
 export const DEFAULT_PRICING_NOTE_HEADING = "Every project includes";
@@ -231,6 +266,11 @@ export const DEFAULT_CONTENT: SiteContent = {
   socialTiktok: "",
   sectionVisibility: { ...DEFAULT_SECTION_VISIBILITY },
   socialVisibility: { ...DEFAULT_SOCIAL_VISIBILITY },
+  ui: {},
+  pageSeo: {},
+  pricingFeatureTexts: {},
+  siteSettings: {},
+  contentVersion: 0,
 };
 
 /* ------------------------------------------------------------------ */
@@ -288,6 +328,132 @@ export function normalizeAbout(value: unknown): AboutContent {
   };
 }
 
+/** Normalizes one raw service_translations record (DB row or JSON value). */
+export function normalizeServiceTranslation(raw: any): ServiceTranslation {
+  return {
+    slug: str(raw?.slug),
+    label: str(raw?.label),
+    pageTitle: str(raw?.pageTitle),
+    summary: str(raw?.summary),
+    includesTitle: str(raw?.includesTitle),
+    includes: normalizeStringList(raw?.includes),
+    processSteps: normalizeProcessSteps(raw?.processSteps),
+    audienceTitle: str(raw?.audienceTitle),
+    audience: normalizeStringList(raw?.audience),
+    audienceNote: str(raw?.audienceNote),
+    audienceImage: str(raw?.audienceImage),
+    extras: normalizeServiceExtras(raw?.extras),
+    workStyle: normalizeProcessSteps(raw?.workStyle),
+    workImage: str(raw?.workImage),
+    fitLine: str(raw?.fitLine),
+  };
+}
+
+/** Keeps the per-locale copies of a service; undefined when none are usable. */
+export function normalizeServiceTranslations(
+  value: unknown
+): Record<string, ServiceTranslation> | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const out: Record<string, ServiceTranslation> = {};
+  for (const [locale, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (entry && typeof entry === "object") {
+      out[locale] = normalizeServiceTranslation(entry);
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Keeps per-locale name maps ({ locale: { name } }) used by pricing rows. */
+export function normalizeNameTranslations(
+  value: unknown
+): Record<string, { name: string }> | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const out: Record<string, { name: string }> = {};
+  for (const [locale, entry] of Object.entries(value as Record<string, any>)) {
+    if (typeof entry?.name === "string" && entry.name !== "") {
+      out[locale] = { name: entry.name };
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Normalizes the ui_strings payload into ui[locale][key] string maps. */
+export function normalizeUiStrings(
+  value: unknown
+): Record<string, Record<string, string>> {
+  if (!value || typeof value !== "object") return {};
+  const out: Record<string, Record<string, string>> = {};
+  for (const [locale, dict] of Object.entries(value as Record<string, unknown>)) {
+    if (!dict || typeof dict !== "object") continue;
+    const clean: Record<string, string> = {};
+    for (const [key, val] of Object.entries(dict as Record<string, unknown>)) {
+      if (typeof val === "string") clean[key] = val;
+    }
+    out[locale] = clean;
+  }
+  return out;
+}
+
+/** Normalizes the page_seo payload into pageSeo[routeKey][locale] entries. */
+export function normalizePageSeo(
+  value: unknown
+): Record<string, { pt?: PageSeoEntry; en?: PageSeoEntry }> {
+  if (!value || typeof value !== "object") return {};
+  const out: Record<string, { pt?: PageSeoEntry; en?: PageSeoEntry }> = {};
+  for (const [routeKey, byLocale] of Object.entries(
+    value as Record<string, unknown>
+  )) {
+    if (!byLocale || typeof byLocale !== "object") continue;
+    const entry: { pt?: PageSeoEntry; en?: PageSeoEntry } = {};
+    for (const locale of ["pt", "en"] as const) {
+      const raw = (byLocale as Record<string, any>)[locale];
+      if (raw && typeof raw === "object") {
+        entry[locale] = {
+          title: str(raw.title),
+          description: str(raw.description),
+          ogImage: str(raw.ogImage),
+        };
+      }
+    }
+    if (entry.pt || entry.en) out[routeKey] = entry;
+  }
+  return out;
+}
+
+/** Normalizes pricing_feature_texts into [locale].label/.value maps. */
+export function normalizePricingFeatureTexts(
+  value: unknown
+): Record<string, { label: Record<string, string>; value: Record<string, string> }> {
+  if (!value || typeof value !== "object") return {};
+  const out: Record<
+    string,
+    { label: Record<string, string>; value: Record<string, string> }
+  > = {};
+  for (const [locale, groups] of Object.entries(value as Record<string, any>)) {
+    if (!groups || typeof groups !== "object") continue;
+    const clean = { label: {} as Record<string, string>, value: {} as Record<string, string> };
+    for (const kind of ["label", "value"] as const) {
+      const dict = groups[kind];
+      if (!dict || typeof dict !== "object") continue;
+      for (const [key, val] of Object.entries(dict as Record<string, unknown>)) {
+        if (typeof val === "string") clean[kind][key] = val;
+      }
+    }
+    out[locale] = clean;
+  }
+  return out;
+}
+
+/** Keeps only the string entries of a flat settings record. */
+export function normalizeStringMap(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object") return {};
+  const out: Record<string, string> = {};
+  for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof val === "string") out[key] = val;
+  }
+  return out;
+}
+
 /** Normalizes the extra sections of a raw service record. */
 export function normalizeServiceExtras(raw: unknown): ServiceExtra[] {
   if (!Array.isArray(raw)) return [];
@@ -326,6 +492,8 @@ export function normalizeServiceItem(s: any, i: number): ServiceItem {
     workImage: str(s?.workImage),
     fitLine: str(s?.fitLine),
   };
+  const serviceTranslations = normalizeServiceTranslations(s?.translations);
+  if (serviceTranslations) item.translations = serviceTranslations;
   item.slug = deriveServiceSlug({ slug: s?.slug, label });
   return item;
 }
@@ -427,10 +595,12 @@ export async function readContent(): Promise<SiteContent> {
         ? parsed.pricingPackages.map((p: any, i: number) => ({
             id: typeof p?.id === "string" ? p.id : `pkg${i + 1}`,
             name: typeof p?.name === "string" ? p.name : "",
+            translations: normalizeNameTranslations(p?.translations),
             plans: Array.isArray(p?.plans)
               ? p.plans.map((pl: any) => ({
                   name: typeof pl?.name === "string" ? pl.name : "",
                   price: typeof pl?.price === "string" ? pl.price : "",
+                  translations: normalizeNameTranslations(pl?.translations),
                   features: Array.isArray(pl?.features)
                     ? pl.features.map((f: any) => ({
                         label: typeof f?.label === "string" ? f.label : "",
@@ -462,6 +632,13 @@ export async function readContent(): Promise<SiteContent> {
       socialTiktok: typeof parsed.socialTiktok === "string" ? parsed.socialTiktok : "",
       sectionVisibility: normalizeSectionVisibility(parsed.sectionVisibility),
       socialVisibility: normalizeSocialVisibility(parsed.socialVisibility),
+      ui: normalizeUiStrings(parsed.ui),
+      pageSeo: normalizePageSeo(parsed.pageSeo),
+      pricingFeatureTexts: normalizePricingFeatureTexts(parsed.pricingFeatureTexts),
+      siteSettings: normalizeStringMap(parsed.siteSettings),
+      contentVersion: Number.isFinite(Number(parsed.contentVersion))
+        ? Number(parsed.contentVersion)
+        : 0,
     };
   } catch {
     return {
@@ -503,6 +680,11 @@ export async function readContent(): Promise<SiteContent> {
       socialTiktok: "",
       sectionVisibility: { ...DEFAULT_SECTION_VISIBILITY },
       socialVisibility: { ...DEFAULT_SOCIAL_VISIBILITY },
+      ui: {},
+      pageSeo: {},
+      pricingFeatureTexts: {},
+      siteSettings: {},
+      contentVersion: 0,
     };
   }
 }

@@ -2,6 +2,34 @@
 export interface ProcessStep {
   title: string;
   text: string;
+  /** Photo for the step (home process steps only; stored per step). */
+  image?: string;
+  /** Background tint for the step card (home process steps only). */
+  tint?: string;
+}
+
+/**
+ * Per-locale copy of a service, stored in the service_translations table.
+ * Mirrors the translatable field set of ServiceItem; the PT base copy stays
+ * on the service record itself, other locales live here keyed by locale.
+ */
+export interface ServiceTranslation {
+  /** This locale's URL slug (e.g. PT "design-grafico" -> EN "design"). */
+  slug: string;
+  label: string;
+  pageTitle: string;
+  summary: string;
+  includesTitle: string;
+  includes: string[];
+  processSteps: ProcessStep[];
+  audienceTitle: string;
+  audience: string[];
+  audienceNote: string;
+  audienceImage: string;
+  extras: ServiceExtra[];
+  workStyle: ProcessStep[];
+  workImage: string;
+  fitLine: string;
 }
 
 /** One titled line inside a service page's extra section. */
@@ -59,6 +87,8 @@ export interface ServiceItem {
   workImage?: string;
   /** Situation line for this service on the /servicos "which fits" rows. */
   fitLine?: string;
+  /** Per-locale copies from service_translations, keyed by locale ("en"). */
+  translations?: Record<string, ServiceTranslation>;
 }
 
 export interface CaseStat {
@@ -169,8 +199,14 @@ export function normalizeStringList(value: unknown): string[] {
 /** Normalizes an unknown value into {title, text} process steps. */
 export function normalizeProcessSteps(value: unknown): ProcessStep[] {
   if (!Array.isArray(value)) return [];
-  return value.map((s: any) => ({
-    title: typeof s?.title === "string" ? s.title : "",
-    text: typeof s?.text === "string" ? s.text : "",
-  }));
+  return value.map((s: any) => {
+    const step: ProcessStep = {
+      title: typeof s?.title === "string" ? s.title : "",
+      text: typeof s?.text === "string" ? s.text : "",
+    };
+    // Home process steps carry a photo + tint; keep them when present.
+    if (typeof s?.image === "string" && s.image !== "") step.image = s.image;
+    if (typeof s?.tint === "string" && s.tint !== "") step.tint = s.tint;
+    return step;
+  });
 }

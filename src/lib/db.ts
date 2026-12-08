@@ -5,16 +5,18 @@
  * Falls back to the local JSON file when MySQL is not configured.
  */
 
+import { cache } from "react";
 import type {
   BlogPost,
   Career,
   Faq,
   LegalPageData,
+  PageSeoEntry,
   SiteContent,
   Testimonial,
 } from "./content";
 import type { IntroStat } from "./intro";
-import type { ServiceItem, WorkItem } from "./sections";
+import type { ServiceItem, ServiceTranslation, WorkItem } from "./sections";
 import type { PricingPackage } from "./pricing";
 import { DEFAULT_PRICING_PACKAGES } from "./pricing";
 import {
@@ -24,6 +26,7 @@ import {
   normalizeAbout,
   normalizeClients,
   normalizeServiceItem,
+  normalizeServiceTranslation,
   normalizeTranslations,
   normalizeWorkItem,
 } from "./content";
@@ -186,11 +189,53 @@ function rowToFaq(row: any): Faq {
   };
 }
 
+/**
+ * Runs a read against one of the CMS-conversion tables (Phase 1 migration:
+ * ui_strings, service_translations, the pricing translation tables,
+ * page_seo, content_meta). Those tables may not exist yet on a database
+ * that has not run the migration — a failed read comes back empty instead
+ * of failing the whole store load. This tolerance is scaffolding for the
+ * migration window only; it is NOT a content fallback (the existing
+ * content tables keep their exact current behaviour).
+ */
+async function queryOrEmpty(pool: any, sql: string): Promise<any[]> {
+  try {
+    const [rows] = await pool.query(sql);
+    return rows as any[];
+  } catch {
+    return [];
+  }
+}
+
+/** site_settings keys beyond the classic content fields: the Phase 1 media
+ *  slots, chat widget configuration and brand/site identity values. */
+const EXTRA_SETTING_KEYS = [
+  "img_hero_desktop",
+  "img_hero_mobile",
+  "img_logo_light",
+  "img_logo_teal",
+  "img_footer_compass",
+  "img_about_main",
+  "chat_widget_src",
+  "chat_widget_org",
+  "site_name",
+  "site_url",
+  "brand_wordmark",
+  "brand_sub",
+  "brand_strapline",
+  "company_legal_name",
+] as const;
+
 /* ------------------------------------------------------------------ */
-/* Get content                                                        */
+/* Get content (uncached load — see the cache layer below)            */
 /* ------------------------------------------------------------------ */
 
-export async function getContentStore(): Promise<SiteContent> {
+async function loadContentStoreUncached(): Promise<{
+  store: SiteContent;
+  /** The content_meta counter this store was loaded at, or null when the
+   *  counter is unknown (JSON store, or a pre-migration database). */
+  version: number | null;
+}> {
   const pool = getPool();
 
   if (pool) {
@@ -216,7 +261,7 @@ export async function getContentStore(): Promise<SiteContent> {
     );
 
     const [settingRows] = await pool.query(
-      "SELECT `key`, `value` FROM site_settings WHERE `key` IN ('hero_logo', 'hero_image', 'hero_kicker', 'hero_heading', 'hero_outcome', 'i18n_en', 'about_who_we_are', 'about_founder_photo', 'about_founder_greeting', 'about_founder_role', 'about_founder_help', 'about_founder_highlight', 'about_founder_bridge', 'about_founder_story', 'about_name_title', 'about_name_text', 'about_bridge_text', 'about_steps', 'about_values', 'about_closing_line', 'intro_kicker', 'intro_heading', 'services_kicker', 'services_heading', 'services_more', 'work_heading', 'work_subtext', 'pricing_hero', 'pricing_note_heading', 'pricing_note_text', 'pricing_note_contact', 'contact_address', 'contact_phone', 'contact_email', 'social_facebook', 'social_instagram', 'social_tiktok', 'visible_intro', 'visible_services', 'visible_work', 'visible_process', 'visible_testimonials', 'visible_faqs', 'visible_facebook', 'visible_instagram', 'visible_tiktok')"
+      "SELECT `key`, `value` FROM site_settings WHERE `key` IN ('hero_logo', 'hero_image', 'hero_kicker', 'hero_heading', 'hero_outcome', 'i18n_en', 'about_who_we_are', 'about_founder_photo', 'about_founder_greeting', 'about_founder_role', 'about_founder_help', 'about_founder_highlight', 'about_founder_bridge', 'about_founder_story', 'about_name_title', 'about_name_text', 'about_bridge_text', 'about_steps', 'about_values', 'about_closing_line', 'intro_kicker', 'intro_heading', 'services_kicker', 'services_heading', 'services_more', 'work_heading', 'work_subtext', 'pricing_hero', 'pricing_note_heading', 'pricing_note_text', 'pricing_note_contact', 'contact_address', 'contact_phone', 'contact_email', 'social_facebook', 'social_instagram', 'social_tiktok', 'visible_intro', 'visible_services', 'visible_work', 'visible_process', 'visible_testimonials', 'visible_faqs', 'visible_facebook', 'visible_instagram', 'visible_tiktok', 'img_hero_desktop', 'img_hero_mobile', 'img_logo_light', 'img_logo_teal', 'img_footer_compass', 'img_about_main', 'chat_widget_src', 'chat_widget_org', 'site_name', 'site_url', 'brand_wordmark', 'brand_sub', 'brand_strapline', 'company_legal_name')"
     );
 
     const [introStatRows] = await pool.query(
@@ -262,9 +307,147 @@ export async function getContentStore(): Promise<SiteContent> {
       homeProcessRows = [];
     }
 
+    /* CMS-conversion structures (Phase 1 migration). Each read is guarded
+       on its own: a database that has not run the migration yet yields
+       empty structures, never a failed load. */
+    const uiStringRows = await queryOrEmpty(
+      pool,
+      "SELECT string_key, locale, value FROM ui_strings"
+    );
+    const serviceTranslationRows = await queryOrEmpty(
+      pool,
+      "SELECT * FROM service_translations"
+    );
+    const pricingPackageTranslationRows = await queryOrEmpty(
+      pool,
+      "SELECT package_id, locale, name FROM pricing_package_translations"
+    );
+    const pricingPlanTranslationRows = await queryOrEmpty(
+      pool,
+      "SELECT plan_id, locale, name FROM pricing_plan_translations"
+    );
+    const pricingFeatureTextRows = await queryOrEmpty(
+      pool,
+      "SELECT kind, source_key, locale, translated_text FROM pricing_feature_texts"
+    );
+    const pageSeoRows = await queryOrEmpty(
+      pool,
+      "SELECT route_key, locale, title, description, og_image FROM page_seo"
+    );
+
+    // The content_version counter needs its own handling (not queryOrEmpty):
+    // the cache layer must distinguish "counter read" from "no counter".
+    let loadedVersion: number | null = null;
+    try {
+      const [rows] = await pool.query(
+        "SELECT content_version FROM content_meta WHERE id = 1"
+      );
+      const row = (rows as any[])[0];
+      loadedVersion = row ? Number(row.content_version) || 0 : 0;
+    } catch {
+      loadedVersion = null;
+    }
+
     const settingMap = new Map<string, string>();
     for (const row of settingRows as any[]) {
       settingMap.set(row.key, row.value ?? "");
+    }
+
+    /* Assemble the Phase 1 structures into their store shapes. */
+    const ui: Record<string, Record<string, string>> = { pt: {}, en: {} };
+    for (const row of uiStringRows) {
+      const locale = String(row.locale ?? "");
+      const key = String(row.string_key ?? "");
+      if (!locale || !key) continue;
+      (ui[locale] ??= {})[key] = String(row.value ?? "");
+    }
+
+    const serviceTranslationsById = new Map<
+      number,
+      Record<string, ServiceTranslation>
+    >();
+    for (const row of serviceTranslationRows) {
+      const serviceId = Number(row.service_id);
+      const locale = String(row.locale ?? "");
+      if (!serviceId || !locale) continue;
+      const byLocale = serviceTranslationsById.get(serviceId) ?? {};
+      byLocale[locale] = normalizeServiceTranslation({
+        slug: String(row.slug ?? ""),
+        label: String(row.label ?? ""),
+        pageTitle: String(row.page_title ?? ""),
+        summary: String(row.summary ?? ""),
+        includesTitle: String(row.includes_title ?? ""),
+        includes: parseJsonArray(row.includes),
+        processSteps: parseJsonArray(row.process_steps),
+        audienceTitle: String(row.audience_title ?? ""),
+        audience: parseJsonArray(row.audience),
+        audienceNote: String(row.audience_note ?? ""),
+        audienceImage: String(row.audience_image ?? ""),
+        extras: parseJsonArray(row.extras),
+        workStyle: parseJsonArray(row.work_style),
+        workImage: String(row.work_image ?? ""),
+        fitLine: String(row.fit_line ?? ""),
+      });
+      serviceTranslationsById.set(serviceId, byLocale);
+    }
+
+    const packageTranslationsById = new Map<
+      number,
+      Record<string, { name: string }>
+    >();
+    for (const row of pricingPackageTranslationRows) {
+      const packageId = Number(row.package_id);
+      const locale = String(row.locale ?? "");
+      if (!packageId || !locale) continue;
+      const byLocale = packageTranslationsById.get(packageId) ?? {};
+      byLocale[locale] = { name: String(row.name ?? "") };
+      packageTranslationsById.set(packageId, byLocale);
+    }
+
+    const planTranslationsById = new Map<
+      number,
+      Record<string, { name: string }>
+    >();
+    for (const row of pricingPlanTranslationRows) {
+      const planId = Number(row.plan_id);
+      const locale = String(row.locale ?? "");
+      if (!planId || !locale) continue;
+      const byLocale = planTranslationsById.get(planId) ?? {};
+      byLocale[locale] = { name: String(row.name ?? "") };
+      planTranslationsById.set(planId, byLocale);
+    }
+
+    const pricingFeatureTexts: SiteContent["pricingFeatureTexts"] = {};
+    for (const row of pricingFeatureTextRows) {
+      const locale = String(row.locale ?? "");
+      const kind = String(row.kind ?? "");
+      const sourceKey = String(row.source_key ?? "");
+      if (!locale || (kind !== "label" && kind !== "value") || !sourceKey) {
+        continue;
+      }
+      const byLocale = (pricingFeatureTexts[locale] ??= { label: {}, value: {} });
+      byLocale[kind] = {
+        ...byLocale[kind],
+        [sourceKey]: String(row.translated_text ?? ""),
+      };
+    }
+
+    const pageSeo: SiteContent["pageSeo"] = {};
+    for (const row of pageSeoRows) {
+      const routeKey = String(row.route_key ?? "");
+      const locale = String(row.locale ?? "");
+      if (!routeKey || (locale !== "pt" && locale !== "en")) continue;
+      const entry: PageSeoEntry = {
+        title: String(row.title ?? ""),
+        description: String(row.description ?? ""),
+        ogImage: String(row.og_image ?? ""),
+      };
+      (pageSeo[routeKey] ??= {})[locale] = entry;
+    }
+
+    const siteSettings: Record<string, string> = {};
+    for (const key of EXTRA_SETTING_KEYS) {
+      siteSettings[key] = settingMap.get(key) ?? "";
     }
 
     const heroLogo = settingMap.get("hero_logo") ?? "";
@@ -299,6 +482,7 @@ export async function getContentStore(): Promise<SiteContent> {
           workStyle: parseJsonArray(row.work_style),
           workImage: String(row.work_image ?? ""),
           fitLine: String(row.fit_line ?? ""),
+          translations: serviceTranslationsById.get(Number(row.id)),
         },
         i
       )
@@ -316,6 +500,15 @@ export async function getContentStore(): Promise<SiteContent> {
           caseProblem: String(row.case_problem ?? ""),
           caseSolution: String(row.case_solution ?? ""),
           caseResults: String(row.case_results ?? ""),
+          // Extended case fields (Phase 1 columns). SELECT * yields
+          // undefined for them on a pre-migration database, which the
+          // normalizer reads as empty — same tolerance as the new tables.
+          caseClient: parseJsonArray(row.case_client),
+          caseStats: parseJsonArray(row.case_stats),
+          caseStatsCaption: String(row.case_stats_caption ?? ""),
+          caseBreakImage:
+            row.case_break_image != null ? String(row.case_break_image) : "",
+          caseDeliverables: parseJsonArray(row.case_deliverables),
           gallery: parseJsonArray(row.gallery),
           serviceSlugs: splitCsv(row.service_slugs),
         },
@@ -368,6 +561,9 @@ export async function getContentStore(): Promise<SiteContent> {
       homeProcessRows.map((row) => ({
         title: String(row.title ?? ""),
         text: String(row.text ?? ""),
+        // Per-step photo + tint (Phase 1 columns; absent pre-migration).
+        ...(row.image ? { image: String(row.image) } : {}),
+        ...(row.tint ? { tint: String(row.tint) } : {}),
       }))
     );
 
@@ -434,6 +630,7 @@ export async function getContentStore(): Promise<SiteContent> {
           name: String(row.name ?? ""),
           price: String(row.price ?? ""),
           features,
+          translations: planTranslationsById.get(Number(row.id)),
         });
         plansByPackage.set(pkgId, list);
       }
@@ -441,6 +638,7 @@ export async function getContentStore(): Promise<SiteContent> {
       pricingPackages = (pricingPackageRows as any[]).map((row) => ({
         id: String(row.id),
         name: String(row.name ?? ""),
+        translations: packageTranslationsById.get(Number(row.id)),
         plans: plansByPackage.get(Number(row.id)) ?? [],
       }));
     } else {
@@ -458,6 +656,7 @@ export async function getContentStore(): Promise<SiteContent> {
     }
 
     return {
+      store: {
       blogs: (blogRows as any[]).map(rowToBlog),
 
       careers: (careerRows as any[]).map(rowToCareer),
@@ -521,6 +720,14 @@ export async function getContentStore(): Promise<SiteContent> {
           title: "Terms & Conditions",
           content: "",
         },
+
+      ui,
+      pageSeo,
+      pricingFeatureTexts,
+      siteSettings,
+      contentVersion: loadedVersion ?? 0,
+      },
+      version: loadedVersion,
     };
     } catch (error) {
       // MySQL is configured but unreachable (e.g. local dev without a running
@@ -535,8 +742,132 @@ export async function getContentStore(): Promise<SiteContent> {
 
   const { readContent } = await import("./content");
 
-  return readContent();
+  return { store: await readContent(), version: null };
 }
+
+/* ------------------------------------------------------------------ */
+/* Content store cache                                                */
+/*                                                                    */
+/* getContentStore() is called by the Header, the page component and  */
+/* the Footer of every render. Two layers keep that cheap:            */
+/*                                                                    */
+/* 1. React cache() memoises the load within a single request, so     */
+/*    one render runs the store load once, not three times.           */
+/* 2. A module-level in-memory cache reuses the assembled store       */
+/*    across requests for a short TTL (CONTENT_CACHE_TTL_MS, default  */
+/*    60s), coalescing concurrent loads into one (single-flight).     */
+/*    When the TTL lapses, freshness is decided by ONE cheap query —  */
+/*    the content_version counter in content_meta, which every admin  */
+/*    save increments: an unchanged version re-serves the cached      */
+/*    store, a changed version triggers a full reload. If the         */
+/*    version check itself fails (database unreachable) the cached    */
+/*    store is served anyway (degraded mode) rather than erroring.    */
+/*    A successful admin save clears the cache immediately, so an     */
+/*    edit is visible on the very next page view in this process.     */
+/* ------------------------------------------------------------------ */
+
+const STORE_CACHE_TTL_MS = (() => {
+  const parsed = Number(process.env.CONTENT_CACHE_TTL_MS);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 60_000;
+})();
+
+interface StoreCacheEntry {
+  store: SiteContent;
+  /** content_version the store was loaded at; null when unknown. */
+  version: number | null;
+  loadedAt: number;
+}
+
+let _storeCache: StoreCacheEntry | null = null;
+let _storeInflight: Promise<SiteContent> | null = null;
+/** Bumped by every invalidation; a load that started before an
+ *  invalidation must not repopulate the cache with pre-save data. */
+let _storeEpoch = 0;
+
+/** Drops the cached store. Called after every successful content save. */
+export function invalidateContentCache(): void {
+  _storeEpoch += 1;
+  _storeCache = null;
+}
+
+type VersionCheck =
+  | { kind: "ok"; version: number }
+  /** No pool, or content_meta does not exist yet (pre-migration). */
+  | { kind: "unavailable" }
+  /** The counter query failed (e.g. database unreachable). */
+  | { kind: "error" };
+
+async function checkContentVersion(): Promise<VersionCheck> {
+  const pool = getPool();
+  if (!pool) return { kind: "unavailable" };
+  try {
+    const [rows] = await pool.query(
+      "SELECT content_version FROM content_meta WHERE id = 1"
+    );
+    const row = (rows as any[])[0];
+    return { kind: "ok", version: row ? Number(row.content_version) || 0 : 0 };
+  } catch (error: any) {
+    if (error?.code === "ER_NO_SUCH_TABLE") return { kind: "unavailable" };
+    return { kind: "error" };
+  }
+}
+
+async function loadContentStoreCached(): Promise<SiteContent> {
+  if (_storeCache && Date.now() - _storeCache.loadedAt < STORE_CACHE_TTL_MS) {
+    return _storeCache.store;
+  }
+  // Single-flight: concurrent callers share one in-progress load.
+  if (_storeInflight) return _storeInflight;
+
+  const epoch = _storeEpoch;
+  _storeInflight = (async () => {
+    try {
+      if (_storeCache) {
+        const check = await checkContentVersion();
+        if (
+          check.kind === "ok" &&
+          _storeCache.version !== null &&
+          check.version === _storeCache.version
+        ) {
+          // Nothing was saved since the load: re-serve and renew the TTL.
+          _storeCache.loadedAt = Date.now();
+          return _storeCache.store;
+        }
+        if (check.kind === "error") {
+          // Degraded mode: the database cannot be reached, so serve the
+          // last good store and back off for another TTL instead of
+          // hammering a down database on every request.
+          _storeCache.loadedAt = Date.now();
+          return _storeCache.store;
+        }
+        // "unavailable" (JSON store / pre-migration) or the version moved:
+        // fall through to a full reload.
+      }
+
+      const { store, version } = await loadContentStoreUncached();
+      if (epoch === _storeEpoch) {
+        _storeCache = { store, version, loadedAt: Date.now() };
+      }
+      return store;
+    } catch (error) {
+      // Last resort: a warm cache beats an error page.
+      if (_storeCache) return _storeCache.store;
+      throw error;
+    } finally {
+      _storeInflight = null;
+    }
+  })();
+  return _storeInflight;
+}
+
+/**
+ * The content store, memoised per request (React cache) and cached across
+ * requests (see the cache layer above). This is the only read path the
+ * site and the admin API use.
+ */
+export const getContentStore = cache(
+  async (): Promise<SiteContent> => loadContentStoreCached()
+);
 
 /* ------------------------------------------------------------------ */
 /* Save content                                                       */
@@ -556,6 +887,8 @@ export async function saveContentStore(
     const { writeContent } = await import("./content");
 
     await writeContent(content);
+
+    invalidateContentCache();
 
     return;
   }
@@ -812,10 +1145,56 @@ export async function saveContentStore(
     /* Services                                                       */
     /* -------------------------------------------------------------- */
 
+    /* Per-locale service copy lives in service_translations, keyed by
+       service id — and the services table is fully replaced below, so the
+       ids change. Capture the stored translations keyed by service slug
+       first; after the re-insert they are written back against the new
+       ids (the payload's own `translations` win when present). Guarded:
+       the table may not exist on a pre-migration database. */
+    const storedServiceTranslations = new Map<
+      string,
+      Record<string, ServiceTranslation>
+    >();
+    try {
+      const [rows] = await conn.query(
+        "SELECT s.slug AS svc_slug, t.* FROM service_translations t JOIN services s ON s.id = t.service_id"
+      );
+      for (const row of rows as any[]) {
+        const slug = String(row.svc_slug ?? "");
+        const locale = String(row.locale ?? "");
+        if (!slug || !locale) continue;
+        const byLocale = storedServiceTranslations.get(slug) ?? {};
+        byLocale[locale] = normalizeServiceTranslation({
+          slug: String(row.slug ?? ""),
+          label: String(row.label ?? ""),
+          pageTitle: String(row.page_title ?? ""),
+          summary: String(row.summary ?? ""),
+          includesTitle: String(row.includes_title ?? ""),
+          includes: parseJsonArray(row.includes),
+          processSteps: parseJsonArray(row.process_steps),
+          audienceTitle: String(row.audience_title ?? ""),
+          audience: parseJsonArray(row.audience),
+          audienceNote: String(row.audience_note ?? ""),
+          audienceImage: String(row.audience_image ?? ""),
+          extras: parseJsonArray(row.extras),
+          workStyle: parseJsonArray(row.work_style),
+          workImage: String(row.work_image ?? ""),
+          fitLine: String(row.fit_line ?? ""),
+        });
+        storedServiceTranslations.set(slug, byLocale);
+      }
+    } catch (error) {
+      console.warn(
+        "[db] service_translations unavailable, skipping translation capture:",
+        error
+      );
+    }
+
     await conn.query("DELETE FROM services");
+    const newServiceIds: number[] = [];
     for (let i = 0; i < content.services.length; i++) {
       const srv = content.services[i];
-      await conn.query(
+      const [srvResult]: any = await conn.query(
         "INSERT INTO services (label, icon, slug, page_title, summary, includes_title, includes, process_steps, audience_title, audience, audience_note, audience_image, extras, work_style, work_image, fit_line, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           String(srv.label ?? ""),
@@ -837,6 +1216,55 @@ export async function saveContentStore(
           i,
         ]
       );
+      newServiceIds.push(Number(srvResult?.insertId) || 0);
+    }
+
+    /* Write the translations back against the new service ids. */
+    if (
+      storedServiceTranslations.size > 0 ||
+      content.services.some((srv) => srv.translations)
+    ) {
+      try {
+        await conn.query("DELETE FROM service_translations");
+        for (let i = 0; i < content.services.length; i++) {
+          const srv = content.services[i];
+          const serviceId = newServiceIds[i];
+          if (!serviceId) continue;
+          const byLocale =
+            srv.translations ??
+            storedServiceTranslations.get(String(srv.slug ?? ""));
+          if (!byLocale) continue;
+          for (const [locale, tr] of Object.entries(byLocale)) {
+            await conn.query(
+              "INSERT INTO service_translations (service_id, locale, slug, label, page_title, summary, includes_title, includes, process_steps, audience_title, audience, audience_note, audience_image, extras, work_style, work_image, fit_line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              [
+                serviceId,
+                locale,
+                String(tr.slug ?? ""),
+                String(tr.label ?? ""),
+                String(tr.pageTitle ?? ""),
+                String(tr.summary ?? ""),
+                String(tr.includesTitle ?? ""),
+                JSON.stringify(tr.includes ?? []),
+                JSON.stringify(tr.processSteps ?? []),
+                String(tr.audienceTitle ?? ""),
+                JSON.stringify(tr.audience ?? []),
+                String(tr.audienceNote ?? ""),
+                String(tr.audienceImage ?? ""),
+                JSON.stringify(tr.extras ?? []),
+                JSON.stringify(tr.workStyle ?? []),
+                String(tr.workImage ?? ""),
+                String(tr.fitLine ?? ""),
+              ]
+            );
+          }
+        }
+      } catch (error) {
+        console.warn(
+          "[db] service_translations unavailable, skipping translation save:",
+          error
+        );
+      }
     }
 
     /* -------------------------------------------------------------- */
@@ -846,7 +1274,7 @@ export async function saveContentStore(
     await conn.query("DELETE FROM works");
     for (let i = 0; i < content.works.length; i++) {
       const work = content.works[i];
-      await conn.query(
+      const [workResult]: any = await conn.query(
         "INSERT INTO works (title, `text`, image, tags, slug, case_problem, case_solution, case_results, gallery, service_slugs, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           String(work.title ?? ""),
@@ -862,6 +1290,37 @@ export async function saveContentStore(
           i,
         ]
       );
+      /* The extended case fields live in their own columns (Phase 1) that
+         a pre-migration database does not have, so they are written with
+         a separate guarded UPDATE instead of joining the INSERT above —
+         a missing column must not fail the whole save. */
+      const newWorkId = Number(workResult?.insertId) || 0;
+      const hasExtendedCase =
+        (work.caseClient?.length ?? 0) > 0 ||
+        (work.caseStats?.length ?? 0) > 0 ||
+        Boolean(work.caseStatsCaption) ||
+        Boolean(work.caseBreakImage) ||
+        (work.caseDeliverables?.length ?? 0) > 0;
+      if (newWorkId && hasExtendedCase) {
+        try {
+          await conn.query(
+            "UPDATE works SET case_client = ?, case_stats = ?, case_stats_caption = ?, case_break_image = ?, case_deliverables = ? WHERE id = ?",
+            [
+              JSON.stringify(work.caseClient ?? []),
+              JSON.stringify(work.caseStats ?? []),
+              String(work.caseStatsCaption ?? ""),
+              work.caseBreakImage ? String(work.caseBreakImage) : null,
+              JSON.stringify(work.caseDeliverables ?? []),
+              newWorkId,
+            ]
+          );
+        } catch (error) {
+          console.warn(
+            "[db] works extended columns unavailable, skipping extended case save:",
+            error
+          );
+        }
+      }
     }
 
     /* -------------------------------------------------------------- */
@@ -895,10 +1354,27 @@ export async function saveContentStore(
       await conn.query("DELETE FROM home_process_steps");
       const steps = content.homeProcess ?? [];
       for (let i = 0; i < steps.length; i++) {
-        await conn.query(
+        const [stepResult]: any = await conn.query(
           "INSERT INTO home_process_steps (title, `text`, sort_order) VALUES (?, ?, ?)",
           [String(steps[i].title ?? ""), String(steps[i].text ?? ""), i]
         );
+        /* Per-step photo + tint (Phase 1 columns) ride in a guarded
+           UPDATE, like the works extended fields: a pre-migration
+           database without the columns keeps saving the base fields. */
+        const stepId = Number(stepResult?.insertId) || 0;
+        if (stepId && (steps[i].image || steps[i].tint)) {
+          try {
+            await conn.query(
+              "UPDATE home_process_steps SET image = ?, tint = ? WHERE id = ?",
+              [String(steps[i].image ?? ""), String(steps[i].tint ?? ""), stepId]
+            );
+          } catch (error) {
+            console.warn(
+              "[db] home_process_steps image/tint columns unavailable, skipping:",
+              error
+            );
+          }
+        }
       }
     } catch (error) {
       console.warn("[db] home_process_steps table unavailable, skipping save:", error);
@@ -908,8 +1384,49 @@ export async function saveContentStore(
     /* Pricing packages & plans                                       */
     /* -------------------------------------------------------------- */
 
+    /* Package/plan translations are keyed by row id and the pricing
+       tables are fully replaced below, so capture them first — packages
+       by stored name, plans by package name + position — and write them
+       back against the new ids (payload values win when present).
+       Guarded: the tables may not exist on a pre-migration database. */
+    const storedPackageTranslations = new Map<
+      string,
+      Record<string, { name: string }>
+    >();
+    const storedPlanTranslations = new Map<
+      string,
+      Record<string, { name: string }>
+    >();
+    try {
+      const [pkgRows] = await conn.query(
+        "SELECT pk.name AS pkg_name, t.locale, t.name FROM pricing_package_translations t JOIN pricing_packages pk ON pk.id = t.package_id"
+      );
+      for (const row of pkgRows as any[]) {
+        const byLocale =
+          storedPackageTranslations.get(String(row.pkg_name ?? "")) ?? {};
+        byLocale[String(row.locale ?? "")] = { name: String(row.name ?? "") };
+        storedPackageTranslations.set(String(row.pkg_name ?? ""), byLocale);
+      }
+      const [planRows] = await conn.query(
+        "SELECT pk.name AS pkg_name, pl.sort_order AS plan_order, t.locale, t.name FROM pricing_plan_translations t JOIN pricing_plans pl ON pl.id = t.plan_id JOIN pricing_packages pk ON pk.id = pl.package_id"
+      );
+      for (const row of planRows as any[]) {
+        const key = `${String(row.pkg_name ?? "")}#${Number(row.plan_order) || 0}`;
+        const byLocale = storedPlanTranslations.get(key) ?? {};
+        byLocale[String(row.locale ?? "")] = { name: String(row.name ?? "") };
+        storedPlanTranslations.set(key, byLocale);
+      }
+    } catch (error) {
+      console.warn(
+        "[db] pricing translation tables unavailable, skipping translation capture:",
+        error
+      );
+    }
+
     await conn.query("DELETE FROM pricing_plans");
     await conn.query("DELETE FROM pricing_packages");
+    const newPackageIds: number[] = [];
+    const newPlanIds: number[][] = [];
     for (let i = 0; i < content.pricingPackages.length; i++) {
       const pkg = content.pricingPackages[i];
       const [pkgResult]: any = await conn.query(
@@ -917,9 +1434,11 @@ export async function saveContentStore(
         [String(pkg.name ?? ""), i]
       );
       const packageId = Number(pkgResult?.insertId) || 0;
+      newPackageIds.push(packageId);
+      newPlanIds.push([]);
       for (let j = 0; j < pkg.plans.length; j++) {
         const pl = pkg.plans[j];
-        await conn.query(
+        const [planResult]: any = await conn.query(
           "INSERT INTO pricing_plans (package_id, name, price, features, sort_order) VALUES (?, ?, ?, ?, ?)",
           [
             packageId,
@@ -929,10 +1448,76 @@ export async function saveContentStore(
             j,
           ]
         );
+        newPlanIds[i].push(Number(planResult?.insertId) || 0);
       }
     }
 
+    /* Write the pricing translations back against the new ids. */
+    if (
+      storedPackageTranslations.size > 0 ||
+      storedPlanTranslations.size > 0 ||
+      content.pricingPackages.some(
+        (pkg) => pkg.translations || pkg.plans.some((pl) => pl.translations)
+      )
+    ) {
+      try {
+        await conn.query("DELETE FROM pricing_package_translations");
+        await conn.query("DELETE FROM pricing_plan_translations");
+        for (let i = 0; i < content.pricingPackages.length; i++) {
+          const pkg = content.pricingPackages[i];
+          const packageId = newPackageIds[i];
+          if (!packageId) continue;
+          const pkgByLocale =
+            pkg.translations ??
+            storedPackageTranslations.get(String(pkg.name ?? ""));
+          if (pkgByLocale) {
+            for (const [locale, tr] of Object.entries(pkgByLocale)) {
+              await conn.query(
+                "INSERT INTO pricing_package_translations (package_id, locale, name) VALUES (?, ?, ?)",
+                [packageId, locale, String(tr.name ?? "")]
+              );
+            }
+          }
+          for (let j = 0; j < pkg.plans.length; j++) {
+            const planId = newPlanIds[i]?.[j];
+            if (!planId) continue;
+            const planByLocale =
+              pkg.plans[j].translations ??
+              storedPlanTranslations.get(`${String(pkg.name ?? "")}#${j}`);
+            if (!planByLocale) continue;
+            for (const [locale, tr] of Object.entries(planByLocale)) {
+              await conn.query(
+                "INSERT INTO pricing_plan_translations (plan_id, locale, name) VALUES (?, ?, ?)",
+                [planId, locale, String(tr.name ?? "")]
+              );
+            }
+          }
+        }
+      } catch (error) {
+        console.warn(
+          "[db] pricing translation tables unavailable, skipping translation save:",
+          error
+        );
+      }
+    }
+
+    /* Bump the content version inside the same transaction: the Phase 2
+       cache revalidates against this counter, so any reader in any
+       process can tell the store changed without a full reload. Guarded:
+       content_meta may not exist on a pre-migration database. */
+    try {
+      await conn.query(
+        "INSERT INTO content_meta (id, content_version) VALUES (1, 1) ON DUPLICATE KEY UPDATE content_version = content_version + 1"
+      );
+    } catch (error) {
+      console.warn("[db] content_meta unavailable, skipping version bump:", error);
+    }
+
     await conn.commit();
+
+    // The save is durable: drop this process's cached store so the next
+    // page view renders the edit immediately.
+    invalidateContentCache();
   } catch (error) {
     await conn.rollback();
 
