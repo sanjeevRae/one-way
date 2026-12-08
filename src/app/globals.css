@@ -10071,12 +10071,13 @@ mark.hl {
 }
 
 /* ------------------------------------------------------------------ */
-/* Founder teaser — full-bleed portrait panel (Selah reference)       */
+/* Founder teaser — full-bleed panel (Selah reference)               */
 /* Scoped to .ow-founder-bleed (homepage teaser only); the About      */
 /* page's .ow-founder-full block keeps the framed layout above.       */
-/* The portrait fills the left half of the section edge to edge:      */
-/* full section height, flush top/bottom/left, no radius, no frame,   */
-/* no shadow. Copy sits on white at the right, vertically centred.    */
+/* The media panel takes the left half of the section. While the      */
+/* founder image is the square placeholder graphic, it is contained   */
+/* whole and centred on white with padding, not cover-cropped.        */
+/* Copy sits on white at the right, vertically centred.               */
 /* ------------------------------------------------------------------ */
 
 .ow-founder.ow-founder-bleed {
@@ -10088,6 +10089,7 @@ mark.hl {
 
 .ow-founder.ow-founder-bleed .ow-founder-photo {
   position: relative;
+  background: #fff;
 }
 
 .ow-founder.ow-founder-bleed .ow-founder-photo .ow-founder-img {
@@ -10095,12 +10097,18 @@ mark.hl {
   inset: 0;
   width: 100%;
   height: 100%;
+  box-sizing: border-box;
   aspect-ratio: auto;
-  object-fit: cover;
-  /* Same face-in-the-upper-third crop as the framed version. */
-  object-position: 50% 20%;
+  /* The current founder image is a square line graphic (placeholder
+     X), not a photo: show it whole, centred, with white air around
+     it. The old edge-to-edge cover crop clipped its corners. */
+  object-fit: contain;
+  object-position: 50% 50%;
+  padding: 48px;
   border: 0;
   border-radius: 0;
+  /* No B&W photo grade on a line graphic. */
+  filter: none;
 }
 
 .ow-founder.ow-founder-bleed .ow-founder-copy {
@@ -10123,8 +10131,12 @@ mark.hl {
   }
 
   .ow-founder.ow-founder-bleed .ow-founder-photo {
-    height: clamp(360px, 100vw, 420px);
+    height: 320px;
     margin-bottom: 0;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-photo .ow-founder-img {
+    padding: 32px;
   }
 
   .ow-founder.ow-founder-bleed .ow-founder-copy {
