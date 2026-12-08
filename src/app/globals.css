@@ -12531,6 +12531,21 @@ html[data-locale-switching] .ow-page-fade {
   }
 }
 
+/* Round-19 mobile-only elements: present in the markup at every
+   width, revealed only by the max-767px block below, so the desktop
+   footer (rounds 17–18) renders exactly as before. */
+.site-footer-logo-divider,
+.site-footer-contacts-title,
+.site-footer-col-title-mobile,
+.site-footer-legal-links,
+.site-footer-overview-link {
+  display: none;
+}
+
+.site-footer-contact p.site-footer-contact-social {
+  display: none;
+}
+
 /* Wide desktops (≥1200px): the mock's full airy scale. */
 @media (min-width: 1200px) {
   .site-footer > .site-footer-grid {
@@ -12568,5 +12583,210 @@ html[data-locale-switching] .ow-page-fade {
 
   .site-footer > .site-footer-bottom {
     padding: 22px clamp(32px, 4vw, 72px) 28px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Round 19 — mobile footer rebuilt to the owner's new mock            */
+/* Below 768px only; the desktop footer (rounds 17–18) is untouched.   */
+/* The mock is a design template — its structure is followed exactly,  */
+/* but all values are the site's real data (the mock's dummy brand,    */
+/* phone and mailbox never appear). Zone by zone:                      */
+/*  1. Brand lockup LEFT-aligned (the round-12 centring is undone),    */
+/*     with the thin vertical hairline between compass and wordmark    */
+/*     restored (the mock has it; latest spec wins over round 16).     */
+/*  2. TWO link columns with a vertical hairline between them:         */
+/*     "Quick Links" (overview link, the four services, see-our-work)  */
+/*     and "Company" (the six site links). The Legal column leaves     */
+/*     the columns — its pages move to the bottom bar. Titles are      */
+/*     weight 500 per the owner's standing instruction (the mock       */
+/*     shows them bolder; his word overrides).                         */
+/*  3. Hairline, then a "Contacts" section: icon at the left, the      */
+/*     value in a right column starting at ~52%. Configured socials    */
+/*     join this list as icon + handle rows; the circle row goes.      */
+/*  4. Hairline, then the bottom bar: copyright left (wrapping to      */
+/*     two lines), a vertical divider, and Privacy → / Terms →         */
+/*     stacked at the right. No language switch (as since round 13).   */
+/* The mock's airier rhythm replaces the round-11 tightening in        */
+/* this structure: ~32px between zones, ~20px from titles to links.    */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  /* Airy zone rhythm */
+  .site-footer > .site-footer-grid {
+    padding-top: 44px;
+  }
+
+  .site-footer-grid {
+    gap: 32px;
+    padding-bottom: 18px;
+  }
+
+  /* 1 — brand lockup, left-aligned, divider restored */
+  .site-footer-logo {
+    justify-self: start;
+    margin-bottom: 0;
+    gap: 14px;
+  }
+
+  .site-footer-logo-divider {
+    display: block;
+    flex: none;
+    width: 1px;
+    height: 56px;
+    background: rgba(244, 241, 234, 0.35);
+  }
+
+  .site-footer-logo-compass {
+    height: 60px;
+  }
+
+  .site-footer-logo-wordmark {
+    font-size: 36px;
+  }
+
+  /* 2 — two link columns, vertical divider between them */
+  .site-footer-cols {
+    margin-top: 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+  }
+
+  .site-footer-col-legal {
+    display: none;
+  }
+
+  .site-footer-col h3:not(.site-footer-col-title-mobile) {
+    display: none;
+  }
+
+  .site-footer-col h3.site-footer-col-title-mobile {
+    display: block;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: #fff;
+    margin: 0 0 20px;
+  }
+
+  .site-footer-col a {
+    font-size: 17px;
+    min-height: 44px;
+  }
+
+  .site-footer-col a.site-footer-overview-link {
+    display: inline-flex;
+  }
+
+  /* The Company column carries the divider. */
+  .site-footer-cols > .site-footer-col:nth-of-type(2) {
+    border-left: 1px solid rgba(244, 241, 234, 0.2);
+    padding-left: 26px;
+  }
+
+  /* 3 — hairline, then the Contacts section */
+  .site-footer-contact {
+    border-top: 1px solid rgba(244, 241, 234, 0.2);
+    padding-top: 26px;
+  }
+
+  .site-footer-contacts-title {
+    display: block;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: #fff;
+    margin: 0 0 20px;
+  }
+
+  /* Icon in the left column, value in the right column. The split
+     sits at 44% (the mock's ~52% measures from the page edge,
+     padding included); wider and the longest real value — the
+     email at 16px — clips against the footer's right edge. */
+  .site-footer-contact p {
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    column-gap: 8px;
+    align-items: center;
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+
+  .site-footer-contact p:last-child {
+    margin-bottom: 0;
+  }
+
+  .site-footer-contact p > svg {
+    grid-column: 1;
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+
+  .site-footer-contact p > span,
+  .site-footer-contact p > a {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .site-footer-contact a {
+    font-size: 16px;
+    min-height: 30px;
+  }
+
+  /* Social rows (rendered only for configured networks) read like
+     the mock's: the handle underlined, arrow after it. */
+  .site-footer-contact p.site-footer-contact-social {
+    display: grid;
+  }
+
+  .site-footer-contact-social a {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* The circle social row is replaced by the Contacts rows. */
+  .site-footer-social-wrap {
+    display: none;
+  }
+
+  /* 4 — bottom bar: copyright left, legal pair right */
+  .site-footer > .site-footer-bottom {
+    padding-top: 22px;
+  }
+
+  .site-footer-bottom {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    text-align: left;
+    gap: 18px;
+    padding-bottom: 26px;
+  }
+
+  .site-footer-bottom p {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .site-footer-legal-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: none;
+    border-left: 1px solid rgba(244, 241, 234, 0.25);
+    padding-left: 18px;
+  }
+
+  .site-footer-legal-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    color: #fff;
+    font-size: 15px;
+    text-decoration: none;
+    white-space: nowrap;
   }
 }

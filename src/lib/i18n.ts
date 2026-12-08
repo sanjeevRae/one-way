@@ -58,6 +58,11 @@ export type UiKey =
   | "footer.ctaHeading"
   | "footer.ctaLine"
   | "footer.backToTop"
+  | "footer.quickLinks"
+  | "footer.company"
+  | "footer.contacts"
+  | "footer.privacyShort"
+  | "footer.termsShort"
   | "skip.toContent"
   | "hero.seeWork"
   | "hero.caption"
@@ -190,6 +195,11 @@ const UI: Record<UiKey, Record<Locale, string>> = {
     en: "Let's build something amazing together.",
   },
   "footer.backToTop": { pt: "Voltar ao topo", en: "Back to top" },
+  "footer.quickLinks": { pt: "Links Rápidos", en: "Quick Links" },
+  "footer.company": { pt: "Empresa", en: "Company" },
+  "footer.contacts": { pt: "Contactos", en: "Contacts" },
+  "footer.privacyShort": { pt: "Privacidade", en: "Privacy" },
+  "footer.termsShort": { pt: "Termos", en: "Terms" },
   "skip.toContent": { pt: "Saltar para o conteúdo", en: "Skip to content" },
   "hero.seeWork": { pt: "Ver trabalhos", en: "See our work" },
   "hero.caption": {

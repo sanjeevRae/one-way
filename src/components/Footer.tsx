@@ -94,6 +94,24 @@ function WhatsAppIcon() {
   );
 }
 
+/**
+ * Display text for a social row in the mobile Contacts list (round
+ * 19): the settings store only profile URLs, never handles, so the
+ * handle is derived from the URL's last path segment ("@name" for
+ * Instagram/TikTok, the bare page slug for Facebook), falling back
+ * to the network label when the URL has no usable segment.
+ */
+function socialHandle(key: string, label: string, href: string): string {
+  try {
+    const parts = new URL(href).pathname.split("/").filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return key === "facebook" ? last : `@${last}`;
+  } catch {
+    /* fall through to the label */
+  }
+  return label;
+}
+
 function TikTokIcon() {
   return (
     <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor" aria-hidden="true" focusable="false">
@@ -204,6 +222,11 @@ export default async function Footer() {
               unoptimized
               className="site-footer-logo-compass"
             />
+            {/* Mobile-only (round 19 mock): the thin vertical hairline
+                between the compass and the wordmark stack. CSS keeps
+                it display:none at ≥768px, so the desktop lockup is
+                exactly as before. */}
+            <span className="site-footer-logo-divider" aria-hidden="true" />
             <span className="site-footer-logo-side">
               <span className="site-footer-logo-wordmark">One Way</span>
               <span className="site-footer-logo-sub">Technology Pvt. Ltd.</span>
@@ -217,6 +240,9 @@ export default async function Footer() {
               CSS hides it below 768px. */}
           <p className="site-footer-brandline">{t(locale, "footer.tagline")}</p>
           <div className="site-footer-contact">
+            {/* Mobile-only (round 19 mock): the Contacts section title.
+                CSS keeps it display:none at ≥768px. */}
+            <h3 className="site-footer-contacts-title">{t(locale, "footer.contacts")}</h3>
             <p>
               <MapPin size={15} />
               <span>{contactAddress}</span>
@@ -239,6 +265,19 @@ export default async function Footer() {
                 {contactPhone}
               </a>
             </p>
+            {/* Mobile-only (round 19 mock): configured socials join the
+                Contacts list as icon + handle rows. The block renders
+                only for networks with a real URL (the same `socials`
+                gate as the circle row), and CSS hides it at ≥768px,
+                where the circle row remains the social treatment. */}
+            {socials.map((s) => (
+              <p key={s.key} className="site-footer-contact-social">
+                {s.icon}
+                <a href={s.href} target="_blank" rel="noopener noreferrer">
+                  {socialHandle(s.key, s.label, s.href)} <span aria-hidden="true">↗</span>
+                </a>
+              </p>
+            ))}
           </div>
           {socials.length > 0 && (
             <div className="site-footer-social-wrap">
@@ -263,6 +302,16 @@ export default async function Footer() {
         <div className="site-footer-cols">
         <nav className="site-footer-col" aria-label={t(locale, "footer.services")}>
           <h3>{t(locale, "footer.services")}</h3>
+          {/* Mobile-only (round 19 mock): the column retitles to
+              "Quick Links" and gains the services-overview link at
+              its head. Both elements are display:none at ≥768px. */}
+          <h3 className="site-footer-col-title-mobile">{t(locale, "footer.quickLinks")}</h3>
+          <Link
+            className="site-footer-overview-link"
+            href={pathFor("servicos", locale) ?? "/servicos"}
+          >
+            {t(locale, "footer.services")}
+          </Link>
           {services.map((service) => (
             <Link key={service.id} href={service.href}>
               {service.label}
@@ -278,6 +327,9 @@ export default async function Footer() {
 
         <nav className="site-footer-col" aria-label={t(locale, "footer.site")}>
           <h3>{t(locale, "footer.site")}</h3>
+          {/* Mobile-only (round 19 mock): the column retitles to
+              "Company". Display:none at ≥768px. */}
+          <h3 className="site-footer-col-title-mobile">{t(locale, "footer.company")}</h3>
           {siteLinks.map((link) =>
             link.href ? (
               <Link key={link.label} href={link.href}>
@@ -287,7 +339,7 @@ export default async function Footer() {
           )}
         </nav>
 
-        <nav className="site-footer-col" aria-label={t(locale, "footer.legal")}>
+        <nav className="site-footer-col site-footer-col-legal" aria-label={t(locale, "footer.legal")}>
           <h3>{t(locale, "footer.legal")}</h3>
           <Link href={pathFor("privacy", locale) ?? "/privacy-policy"}>
             {locale === "pt" ? "Política de Privacidade" : "Privacy Policy"}
@@ -320,6 +372,18 @@ export default async function Footer() {
         <p>
           © {new Date().getFullYear()} One Way Technology Pvt. Ltd. {t(locale, "footer.rights")}
         </p>
+        {/* Mobile-only (round 19 mock): the legal pair as short
+            arrowed links at the bottom bar's right edge (the Legal
+            column itself leaves the mobile columns). Display:none
+            at ≥768px, where the Legal column carries them. */}
+        <div className="site-footer-legal-links">
+          <Link href={pathFor("privacy", locale) ?? "/privacy-policy"}>
+            {t(locale, "footer.privacyShort")} <span aria-hidden="true">→</span>
+          </Link>
+          <Link href={pathFor("terms", locale) ?? "/terms-and-conditions"}>
+            {t(locale, "footer.termsShort")} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
         <div className="site-lang-switch" role="group" aria-label={t(locale, "lang.label")}>
           {locale === "pt" ? (
             <span className="is-active" aria-current="true">
