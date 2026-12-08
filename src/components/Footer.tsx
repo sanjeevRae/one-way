@@ -250,10 +250,10 @@ export default async function Footer() {
         <nav className="site-footer-col" aria-label={t(locale, "footer.legal")}>
           <h3>{t(locale, "footer.legal")}</h3>
           <Link href={pathFor("privacy", locale) ?? "/privacy-policy"}>
-            Privacy Policy
+            {locale === "pt" ? "Política de Privacidade" : "Privacy Policy"}
           </Link>
           <Link href={pathFor("terms", locale) ?? "/terms-and-conditions"}>
-            Terms &amp; Conditions
+            {locale === "pt" ? "Termos e Condições" : "Terms & Conditions"}
           </Link>
         </nav>
         </div>

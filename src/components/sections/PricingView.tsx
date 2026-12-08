@@ -2,7 +2,13 @@ import Image from "next/image";
 import PricingSelector from "@/components/PricingSelector";
 import PageHead from "@/components/sections/PageHead";
 import { getContentStore } from "@/lib/db";
-import { DEFAULT_PRICING_PACKAGES, pricingPackageName } from "@/lib/pricing";
+import {
+  DEFAULT_PRICING_PACKAGES,
+  pricingFeatureLabel,
+  pricingFeatureValue,
+  pricingPackageName,
+  pricingPlanName,
+} from "@/lib/pricing";
 import {
   DEFAULT_PRICING_NOTE_CONTACT,
   DEFAULT_PRICING_NOTE_HEADING,
@@ -19,8 +25,9 @@ import JsonLd from "@/components/JsonLd";
  * (EN chrome). Design V3: a light PageHead opens the page and the
  * packages sit on white as hairline-separated blocks. Package data
  * and the CMS note strings render as stored, except the package
- * names: those are stored in English and localised code-side for PT
- * (see pricingPackageName). The pricing model carries no
+ * names, plan tier names and feature strings: those are stored in
+ * English and localised code-side for PT (see the helpers in
+ * lib/pricing). The pricing model carries no
  * "recommended" flag, so no column is highlighted.
  */
 export default async function PricingView({ locale }: { locale: Locale }) {
@@ -48,11 +55,20 @@ export default async function PricingView({ locale }: { locale: Locale }) {
     console.warn("[pricing] content store unavailable, using defaults:", error);
   }
 
-  /* Stored package names are English (defaults and CMS rows alike);
-   * the PT page shows the localised tags without a database edit. */
+  /* Stored package names, plan tier names and feature strings are
+   * English (defaults and CMS rows alike); the PT page shows them
+   * localised code-side, without a database edit. */
   pricingPackages = pricingPackages.map((pkg) => ({
     ...pkg,
     name: pricingPackageName(pkg, locale),
+    plans: pkg.plans.map((plan) => ({
+      ...plan,
+      name: pricingPlanName(plan.name, locale),
+      features: plan.features.map((feature) => ({
+        label: pricingFeatureLabel(feature.label, locale),
+        value: pricingFeatureValue(feature.value, locale),
+      })),
+    })),
   }));
 
   return (

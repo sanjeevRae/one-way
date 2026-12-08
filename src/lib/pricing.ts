@@ -51,6 +51,79 @@ export function pricingPackageName(
   );
 }
 
+/* Plan tier names are stored in English too ("ECONOMIC" / "BUDGET" /
+ * "STANDARD", in the defaults below and in CMS rows alike) and render
+ * in the plan cards. Same code-side treatment as the package names:
+ * exact PT replacements keyed by the stored name, EN untouched. The
+ * card heading is CSS-uppercased, so the PT names render in caps just
+ * like the stored English ones do. */
+const PLAN_NAME_PT: Record<string, string> = {
+  economic: "Económico",
+  budget: "Intermédio",
+  standard: "Padrão",
+};
+
+export function pricingPlanName(
+  name: string,
+  locale: "pt" | "en"
+): string {
+  if (locale !== "pt") return name;
+  return PLAN_NAME_PT[name.trim().toLowerCase()] ?? name;
+}
+
+/* Feature labels and textual feature values are likewise stored in
+ * English. Exact-match PT dictionaries covering every distinct string
+ * in the pricing defaults; unknown strings (e.g. new CMS rows) pass
+ * through unchanged, numeric/boolean values are never keys here, and
+ * EN pages always keep the stored English. Strings identical in PT
+ * (the CMS acronym, the Google Analytics product name, the Newsletter
+ * loanword) map to themselves so the coverage is explicit. */
+const FEATURE_LABEL_PT: Record<string, string> = {
+  "website design": "Design do website",
+  "website pages": "Páginas do website",
+  responsive: "Responsivo",
+  cms: "CMS",
+  "web form": "Formulário web",
+  "logo design": "Design de logótipo",
+  domain: "Domínio",
+  hosting: "Hospedagem",
+  "social media": "Redes sociais",
+  "image and video gallery": "Galeria de imagens e vídeos",
+  "chat integration": "Integração de chat",
+  newsletter: "Newsletter",
+  database: "Base de dados",
+  "payment gateway": "Gateway de pagamento",
+  "google analytics": "Google Analytics",
+  "blog design": "Design de blog",
+};
+
+const FEATURE_VALUE_PT: Record<string, string> = {
+  "choose from our designs": "Escolha entre os nossos designs",
+  "bespoke design": "Design personalizado",
+  unlimited: "Ilimitado",
+  "unlimited products": "Produtos ilimitados",
+  "booking form": "Formulário de reserva",
+  "audit report": "Relatório de auditoria",
+  "audit + on-page seo": "Auditoria + SEO on-page",
+  "full seo management": "Gestão completa de SEO",
+};
+
+export function pricingFeatureLabel(
+  label: string,
+  locale: "pt" | "en"
+): string {
+  if (locale !== "pt") return label;
+  return FEATURE_LABEL_PT[label.trim().toLowerCase()] ?? label;
+}
+
+export function pricingFeatureValue(
+  value: string,
+  locale: "pt" | "en"
+): string {
+  if (locale !== "pt") return value;
+  return FEATURE_VALUE_PT[value.trim().toLowerCase()] ?? value;
+}
+
 const FEATURE_LABELS = [
   "Website design",
   "Website Pages",
