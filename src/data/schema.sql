@@ -228,6 +228,11 @@ CREATE TABLE IF NOT EXISTS works (
   case_problem  TEXT,                            -- case study: the problem
   case_solution TEXT,                            -- case study: what we built
   case_results  TEXT,                            -- case study: results (optional, often empty)
+  case_client   TEXT,                            -- extended layout: client profile paragraphs (JSON array)
+  case_stats    TEXT,                            -- extended layout: stats band (JSON array of {value, label})
+  case_stats_caption VARCHAR(500) NOT NULL DEFAULT '', -- caption under the stats band
+  case_break_image VARCHAR(500) DEFAULT NULL,    -- extended layout: mid-case break photo
+  case_deliverables TEXT,                        -- extended layout: deliverables list (JSON array)
   gallery    TEXT,                               -- JSON array of image paths
   service_slugs VARCHAR(500) NOT NULL DEFAULT '', -- comma-separated service slugs
   sort_order INT NOT NULL DEFAULT 0
@@ -289,7 +294,106 @@ CREATE TABLE IF NOT EXISTS home_process_steps (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   title      VARCHAR(200) NOT NULL,
   text       TEXT NOT NULL,
+  image      VARCHAR(300) NOT NULL DEFAULT '',   -- step photo (was hardcoded in HomeProcess.tsx)
+  tint       VARCHAR(20)  NOT NULL DEFAULT '',   -- step background tint hex (was STEP_TINTS in code)
   sort_order INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- CMS conversion (Phase 1, 2026-12-08) — everything editable, nothing
+-- hardcoded. Existing databases get these from
+-- cms-migration-2026-12-08.sql + seed.sql (goal workspace files); the
+-- definitions below keep fresh installs at parity.
+-- ---------------------------------------------------------------------------
+
+-- UI strings: every UI text on the site, per locale. Replaces the
+-- hardcoded dictionary in src/lib/i18n.ts. Admin: Texts / UI strings.
+CREATE TABLE IF NOT EXISTS ui_strings (
+  string_key    VARCHAR(191) NOT NULL,
+  locale        VARCHAR(5)   NOT NULL,               -- 'pt' or 'en'
+  value         TEXT         NOT NULL,
+  section_group VARCHAR(60)  NOT NULL DEFAULT '',    -- admin grouping: nav, footer, home, ...
+  updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (string_key, locale),
+  INDEX idx_ui_strings_group (section_group, locale)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Content coordination: single row; content_version is bumped on every
+-- admin save and the content cache compares against it.
+CREATE TABLE IF NOT EXISTS content_meta (
+  id              TINYINT NOT NULL PRIMARY KEY,      -- always the single row id = 1
+  content_version BIGINT  NOT NULL DEFAULT 1,
+  updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO content_meta (id, content_version) VALUES (1, 1)
+ON DUPLICATE KEY UPDATE id = id;
+
+-- Service translations: per-locale copy for services (the services table
+-- keeps the PT base fields). Carries the field set of services for other
+-- locales, starting with EN; `slug` is the locale's own URL slug.
+CREATE TABLE IF NOT EXISTS service_translations (
+  id             INT AUTO_INCREMENT PRIMARY KEY,
+  service_id     INT          NOT NULL,              -- services.id
+  locale         VARCHAR(5)   NOT NULL,              -- 'en'
+  slug           VARCHAR(200) NOT NULL DEFAULT '',   -- this locale's URL slug
+  label          VARCHAR(200) NOT NULL DEFAULT '',
+  page_title     VARCHAR(300) NOT NULL DEFAULT '',
+  summary        TEXT,
+  includes_title VARCHAR(300) NOT NULL DEFAULT '',
+  includes       TEXT,                               -- JSON array of strings
+  process_steps  TEXT,                               -- JSON array of {title, text}
+  audience_title VARCHAR(300) NOT NULL DEFAULT '',
+  audience       TEXT,                               -- JSON array of strings
+  audience_note  TEXT,
+  audience_image VARCHAR(300) NOT NULL DEFAULT '',
+  extras         TEXT,                               -- JSON array of extra sections
+  work_style     TEXT,                               -- JSON array of {title, text}
+  work_image     VARCHAR(300) NOT NULL DEFAULT '',
+  fit_line       VARCHAR(300) NOT NULL DEFAULT '',
+  created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_service_locale (service_id, locale),
+  INDEX idx_service_translations_locale_slug (locale, slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pricing translations: pricing is stored in English; the PT display
+-- text (today produced by code dictionaries in src/lib/pricing.ts)
+-- becomes per-row names plus a shared feature vocabulary table.
+CREATE TABLE IF NOT EXISTS pricing_package_translations (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  package_id INT        NOT NULL,                    -- pricing_packages.id
+  locale     VARCHAR(5) NOT NULL,                    -- 'pt'
+  name       VARCHAR(200) NOT NULL,
+  UNIQUE KEY uq_pricing_package_locale (package_id, locale)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pricing_plan_translations (
+  id      INT AUTO_INCREMENT PRIMARY KEY,
+  plan_id INT        NOT NULL,                       -- pricing_plans.id
+  locale  VARCHAR(5) NOT NULL,                       -- 'pt'
+  name    VARCHAR(100) NOT NULL,
+  UNIQUE KEY uq_pricing_plan_locale (plan_id, locale)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pricing_feature_texts (
+  kind            VARCHAR(10)  NOT NULL,             -- 'label' or 'value'
+  source_key      VARCHAR(191) NOT NULL,             -- lowercase lookup key, e.g. 'website design'
+  locale          VARCHAR(5)   NOT NULL,             -- 'pt'
+  source_text     VARCHAR(300) NOT NULL DEFAULT '',  -- canonical stored (English) text
+  translated_text VARCHAR(300) NOT NULL,
+  PRIMARY KEY (kind, source_key, locale)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Page SEO: per page + locale <title>, meta description and OG image.
+CREATE TABLE IF NOT EXISTS page_seo (
+  route_key   VARCHAR(100) NOT NULL,                 -- route-table key: 'default', 'blogs', 'precos', ...
+  locale      VARCHAR(5)   NOT NULL,                 -- 'pt' or 'en'
+  title       VARCHAR(300) NOT NULL DEFAULT '',
+  description TEXT,
+  og_image    VARCHAR(500) DEFAULT NULL,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (route_key, locale)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ===========================================================================
@@ -320,8 +424,15 @@ ALTER TABLE works ADD COLUMN slug VARCHAR(200) NOT NULL DEFAULT '';
 ALTER TABLE works ADD COLUMN case_problem TEXT;
 ALTER TABLE works ADD COLUMN case_solution TEXT;
 ALTER TABLE works ADD COLUMN case_results TEXT;
+ALTER TABLE works ADD COLUMN case_client TEXT;
+ALTER TABLE works ADD COLUMN case_stats TEXT;
+ALTER TABLE works ADD COLUMN case_stats_caption VARCHAR(500) NOT NULL DEFAULT '';
+ALTER TABLE works ADD COLUMN case_break_image VARCHAR(500) DEFAULT NULL;
+ALTER TABLE works ADD COLUMN case_deliverables TEXT;
 ALTER TABLE works ADD COLUMN gallery TEXT;
 ALTER TABLE works ADD COLUMN service_slugs VARCHAR(500) NOT NULL DEFAULT '';
+ALTER TABLE home_process_steps ADD COLUMN image VARCHAR(300) NOT NULL DEFAULT '';
+ALTER TABLE home_process_steps ADD COLUMN tint VARCHAR(20) NOT NULL DEFAULT '';
 
 -- Useful queries -------------------------------------------------------------
 -- Show all blogs:
