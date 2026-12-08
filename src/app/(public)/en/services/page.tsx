@@ -5,7 +5,7 @@ import CtaBand from "@/components/sections/CtaBand";
 import PageHead from "@/components/sections/PageHead";
 import SetLang from "@/components/SetLang";
 import { t } from "@/lib/i18n";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, SITE_NAME } from "@/lib/seo";
 
 // EN twin of /servicos.
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export function generateMetadata(): Metadata {
   return pageMetadata({
     locale,
     routeKey: "servicos",
-    title: `${t(locale, "nav.services")} | One Way Nepal`,
+    title: `${t(locale, "nav.services")} | ${SITE_NAME}`,
     description: t(locale, "servicos.intro"),
   });
 }

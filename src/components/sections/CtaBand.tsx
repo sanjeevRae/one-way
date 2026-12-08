@@ -2,7 +2,6 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import EmailLink from "./EmailLink";
 import type { SiteContent } from "@/lib/content";
 import { t, whatsAppMessage, type Locale } from "@/lib/i18n";
-import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
  * The closing stage (premium polish): a solid deep-teal band with NO
@@ -27,7 +26,7 @@ export default function CtaBand({
   message?: string;
   placement?: string;
 }) {
-  const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
+  const phone = content.contactPhone?.trim() || "";
   return (
     <section className="ow-cta-band">
       <div className="ow-wrap ow-cta-inner" data-reveal>

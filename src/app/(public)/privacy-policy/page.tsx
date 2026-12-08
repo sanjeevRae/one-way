@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { renderRich } from "@/components/ContentRenderer";
 import SmoothToc from "@/components/SmoothToc";
 import { getContentStore } from "@/lib/db";
+import { primeContent } from "@/lib/prime";
+import { t } from "@/lib/i18n";
 
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
@@ -14,23 +16,25 @@ export async function generateMetadata(): Promise<Metadata> {
   const content = await getContentStore();
   const seo = content.pageSeo?.privacy?.pt;
   return {
-    title: seo?.title?.trim() || "Privacy Policy | One Way Nepal",
+    title: seo?.title?.trim() || "",
   };
 }
 
 export default async function PrivacyPolicyPage() {
-  const { privacyPolicy } = await getContentStore();
+  const content = await getContentStore();
+  primeContent(content);
+  const { privacyPolicy } = content;
   const { toc, html } = renderRich(privacyPolicy.content);
 
   return (
     <main className="content-main">
       <div className="legal-layout">
         <aside className="legal-toc">
-          <SmoothToc items={toc} title="Contents" />
+          <SmoothToc items={toc} title={t("pt", "legal.tocTitle")} />
         </aside>
         <article className="legal-page">
-          <h1>{privacyPolicy.title || "Privacy Policy"}</h1>
-          <p className="legal-updated">Last updated: January 2026</p>
+          <h1>{privacyPolicy.title}</h1>
+          <p className="legal-updated">{t("pt", "legal.updated")}</p>
           <div
             className="prose-blocks"
             dangerouslySetInnerHTML={{ __html: html }}

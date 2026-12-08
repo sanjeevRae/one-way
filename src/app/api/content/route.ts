@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { getContentStore, getBackendInfo, saveContentStore } from "@/lib/db";
+import {
+  getContentStore,
+  getBackendInfo,
+  saveContentStore,
+  ContentUnavailableError,
+} from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { ValidationError } from "@/lib/site";
 import type { SiteContent } from "@/lib/content";
@@ -25,6 +30,12 @@ export async function GET() {
     return NextResponse.json({ ...content, _backend: backend });
   } catch (error) {
     console.error("[api/content] GET failed:", error);
+    if (error instanceof ContentUnavailableError) {
+      return NextResponse.json(
+        { ok: false, error: error.message },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { ok: false, error: error instanceof Error ? error.message : "Load failed" },
       { status: 500 }
@@ -55,6 +66,12 @@ export async function PUT(request: Request) {
     await saveContentStore(body);
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof ContentUnavailableError) {
+      return NextResponse.json(
+        { ok: false, error: error.message },
+        { status: 503 }
+      );
+    }
     if (error instanceof ValidationError) {
       return NextResponse.json(
         { ok: false, error: error.message },

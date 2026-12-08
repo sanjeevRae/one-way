@@ -41,15 +41,14 @@ export default async function PublicLayout({
 }) {
   const requestHeaders = await headers();
   const locale: Locale = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
-  /* Prime the DB-first lookups (ui strings, service translations,
+  /* Prime the database lookups (ui strings, service translations,
    * pricing texts, image slots) from the store before any chrome or
    * page component renders — the store load itself is request-cached,
-   * so Header, page and Footer below share it. */
-  try {
-    primeContent(await getContentStore());
-  } catch {
-    /* Store unavailable: the code dictionaries remain the net. */
-  }
+   * so Header, page and Footer below share it. A store failure is
+   * NOT swallowed: with a cold cache the server gate has already
+   * answered 503, and with a warm cache getContentStore serves the
+   * cached store instead of throwing. */
+  primeContent(await getContentStore());
   return (
     <div className={`${poppins.variable} public-shell`}>
       <a href="#main-content" className="ow-skip-link">

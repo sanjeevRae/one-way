@@ -17,7 +17,6 @@ import {
 import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { serviceAudienceImage, serviceImage } from "@/lib/serviceImages";
-import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
  * The services in two layouts over the same graded photo panels.
@@ -58,7 +57,7 @@ export default function ServicesOverview({
   const services = content.services ?? [];
   if (services.length === 0) return null;
 
-  const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
+  const phone = content.contactPhone?.trim() || "";
 
   const hrefFor = (slug: string): string | null => {
     // EN service pages exist only for slugs with full EN copy, under

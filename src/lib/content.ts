@@ -1,6 +1,3 @@
-import { promises as fs } from "fs";
-import path from "path";
-
 export interface BlogPost {
   id: string;
   slug: string;
@@ -96,11 +93,7 @@ export interface Faq {
 
 import type { IntroStat } from "./intro";
 import {
-  DEFAULT_SERVICES_HEADING,
-  DEFAULT_SERVICES_KICKER,
   DEFAULT_SERVICES_MORE,
-  DEFAULT_WORK_HEADING,
-  DEFAULT_WORK_SUBTEXT,
   deriveServiceSlug,
   deriveWorkSlug,
   normalizeProcessSteps,
@@ -113,7 +106,7 @@ import {
   type WorkItem,
 } from "./sections";
 import type { Translations } from "./i18n";
-import { DEFAULT_PRICING_PACKAGES, type PricingPackage } from "./pricing";
+import type { PricingPackage } from "./pricing";
 import {
   DEFAULT_SECTION_VISIBILITY,
   DEFAULT_SOCIAL_VISIBILITY,
@@ -188,8 +181,8 @@ export interface SiteContent {
   socialVisibility: SocialVisibility;
   /**
    * Every UI string from the ui_strings table, as ui[locale][key]
-   * (CMS conversion Phase 1/2). Empty until the database has the table;
-   * components still read the code dictionary in src/lib/i18n.ts for now.
+   * (CMS conversion Phase 1/2). This is the ONLY source of UI text:
+   * src/lib/i18n.ts resolves through it and has no dictionary of its own.
    */
   ui: Record<string, Record<string, string>>;
   /**
@@ -229,11 +222,12 @@ export interface PageSeoEntry {
   ogImage: string;
 }
 
-export const DEFAULT_PRICING_NOTE_HEADING = "Every project includes";
-export const DEFAULT_PRICING_NOTE_TEXT =
-  "A clear timeline before we start, honest communication throughout, and a handover you fully own — code, assets and accounts. Prices above are starting points in NPR and are confirmed after a short discovery call.";
-export const DEFAULT_PRICING_NOTE_CONTACT = "info@onewaynepal.com";
-
+/**
+ * The empty store shape: every field unset. It is NOT a content
+ * source — nothing renders from it; it exists so code that needs a
+ * blank SiteContent (e.g. type-level initialisation) has one. All
+ * real content comes from MySQL via src/lib/db.ts, the only store.
+ */
 export const DEFAULT_CONTENT: SiteContent = {
   blogs: [],
   privacyPolicy: { title: "Privacy Policy", content: "" },
@@ -253,18 +247,18 @@ export const DEFAULT_CONTENT: SiteContent = {
   introKicker: "",
   introHeading: "",
   introStats: [],
-  servicesKicker: DEFAULT_SERVICES_KICKER,
-  servicesHeading: DEFAULT_SERVICES_HEADING,
+  servicesKicker: "",
+  servicesHeading: "",
   servicesMore: DEFAULT_SERVICES_MORE,
   services: [],
-  workHeading: DEFAULT_WORK_HEADING,
-  workSubtext: DEFAULT_WORK_SUBTEXT,
+  workHeading: "",
+  workSubtext: "",
   works: [],
   pricingPackages: [],
   pricingHero: "",
-  pricingNoteHeading: DEFAULT_PRICING_NOTE_HEADING,
-  pricingNoteText: DEFAULT_PRICING_NOTE_TEXT,
-  pricingNoteContact: DEFAULT_PRICING_NOTE_CONTACT,
+  pricingNoteHeading: "",
+  pricingNoteText: "",
+  pricingNoteContact: "",
   contactAddress: "",
   contactPhone: "",
   contactEmail: "",
@@ -534,173 +528,9 @@ export function normalizeWorkItem(w: any, i: number): WorkItem {
   return item;
 }
 
-const DATA_DIR = path.join(process.cwd(), "src", "data");
-const DATA_FILE = path.join(DATA_DIR, "content.json");
-
-/** Reads the content store from disk. Falls back to empty defaults if missing/corrupt. */
-export async function readContent(): Promise<SiteContent> {
-  try {
-    const raw = await fs.readFile(DATA_FILE, "utf-8");
-    const parsed = JSON.parse(raw) as Partial<SiteContent>;
-    return {
-      blogs: Array.isArray(parsed.blogs)
-        ? parsed.blogs.map((b: any) => ({
-            ...b,
-            lang: b?.lang === "pt" ? "pt" : "en",
-          }))
-        : [],
-      privacyPolicy: parsed.privacyPolicy ?? DEFAULT_CONTENT.privacyPolicy,
-      terms: parsed.terms ?? DEFAULT_CONTENT.terms,
-      careers: Array.isArray(parsed.careers) ? parsed.careers : [],
-      testimonials: Array.isArray(parsed.testimonials)
-        ? parsed.testimonials.map((t: any) => ({ ...t, company: str(t?.company) }))
-        : [],
-      faqs: Array.isArray(parsed.faqs) ? parsed.faqs : [],
-      heroLogo: typeof parsed.heroLogo === "string" ? parsed.heroLogo : "",
-      heroImage: typeof parsed.heroImage === "string" ? parsed.heroImage : "",
-      heroKicker: str(parsed.heroKicker),
-      heroHeading: str(parsed.heroHeading),
-      heroOutcome: str(parsed.heroOutcome),
-      translations: normalizeTranslations(parsed.translations),
-      clients: normalizeClients(parsed.clients),
-      about: normalizeAbout(parsed.about),
-      homeProcess: normalizeProcessSteps(parsed.homeProcess),
-      introKicker: typeof parsed.introKicker === "string" ? parsed.introKicker : "",
-      introHeading: typeof parsed.introHeading === "string" ? parsed.introHeading : "",
-      introStats: Array.isArray(parsed.introStats)
-        ? parsed.introStats.map((s: any, i: number) => ({
-            id: typeof s?.id === "string" ? s.id : `s${i + 1}`,
-            value: Number.isFinite(Number(s?.value)) ? Number(s.value) : 0,
-            label: typeof s?.label === "string" ? s.label : "",
-          }))
-        : [],
-      servicesKicker:
-        typeof parsed.servicesKicker === "string" && parsed.servicesKicker.trim() !== ""
-          ? parsed.servicesKicker
-          : DEFAULT_SERVICES_KICKER,
-      servicesHeading:
-        typeof parsed.servicesHeading === "string" && parsed.servicesHeading.trim() !== ""
-          ? parsed.servicesHeading
-          : DEFAULT_SERVICES_HEADING,
-      servicesMore: Number.isFinite(Number(parsed.servicesMore))
-        ? Number(parsed.servicesMore)
-        : DEFAULT_SERVICES_MORE,
-      services: Array.isArray(parsed.services)
-        ? parsed.services.map((s: any, i: number) => normalizeServiceItem(s, i))
-        : [],
-      workHeading:
-        typeof parsed.workHeading === "string" && parsed.workHeading.trim() !== ""
-          ? parsed.workHeading
-          : DEFAULT_WORK_HEADING,
-      workSubtext:
-        typeof parsed.workSubtext === "string" && parsed.workSubtext.trim() !== ""
-          ? parsed.workSubtext
-          : DEFAULT_WORK_SUBTEXT,
-      works: Array.isArray(parsed.works)
-        ? parsed.works.map((w: any, i: number) => normalizeWorkItem(w, i))
-        : [],
-      pricingPackages: Array.isArray(parsed.pricingPackages)
-        ? parsed.pricingPackages.map((p: any, i: number) => ({
-            id: typeof p?.id === "string" ? p.id : `pkg${i + 1}`,
-            name: typeof p?.name === "string" ? p.name : "",
-            translations: normalizeNameTranslations(p?.translations),
-            plans: Array.isArray(p?.plans)
-              ? p.plans.map((pl: any) => ({
-                  name: typeof pl?.name === "string" ? pl.name : "",
-                  price: typeof pl?.price === "string" ? pl.price : "",
-                  translations: normalizeNameTranslations(pl?.translations),
-                  features: Array.isArray(pl?.features)
-                    ? pl.features.map((f: any) => ({
-                        label: typeof f?.label === "string" ? f.label : "",
-                        value: typeof f?.value === "string" ? f.value : "",
-                      }))
-                    : [],
-                }))
-              : [],
-          }))
-        : [],
-      pricingHero: typeof parsed.pricingHero === "string" ? parsed.pricingHero : "",
-      pricingNoteHeading:
-        typeof parsed.pricingNoteHeading === "string" && parsed.pricingNoteHeading.trim() !== ""
-          ? parsed.pricingNoteHeading
-          : DEFAULT_PRICING_NOTE_HEADING,
-      pricingNoteText:
-        typeof parsed.pricingNoteText === "string" && parsed.pricingNoteText.trim() !== ""
-          ? parsed.pricingNoteText
-          : DEFAULT_PRICING_NOTE_TEXT,
-      pricingNoteContact:
-        typeof parsed.pricingNoteContact === "string" && parsed.pricingNoteContact.trim() !== ""
-          ? parsed.pricingNoteContact
-          : DEFAULT_PRICING_NOTE_CONTACT,
-      contactAddress: typeof parsed.contactAddress === "string" ? parsed.contactAddress : "",
-      contactPhone: typeof parsed.contactPhone === "string" ? parsed.contactPhone : "",
-      contactEmail: typeof parsed.contactEmail === "string" ? parsed.contactEmail : "",
-      socialFacebook: typeof parsed.socialFacebook === "string" ? parsed.socialFacebook : "",
-      socialInstagram: typeof parsed.socialInstagram === "string" ? parsed.socialInstagram : "",
-      socialTiktok: typeof parsed.socialTiktok === "string" ? parsed.socialTiktok : "",
-      sectionVisibility: normalizeSectionVisibility(parsed.sectionVisibility),
-      socialVisibility: normalizeSocialVisibility(parsed.socialVisibility),
-      ui: normalizeUiStrings(parsed.ui),
-      uiGroups: normalizeStringMap(parsed.uiGroups),
-      pageSeo: normalizePageSeo(parsed.pageSeo),
-      pricingFeatureTexts: normalizePricingFeatureTexts(parsed.pricingFeatureTexts),
-      siteSettings: normalizeStringMap(parsed.siteSettings),
-      contentVersion: Number.isFinite(Number(parsed.contentVersion))
-        ? Number(parsed.contentVersion)
-        : 0,
-    };
-  } catch {
-    return {
-      blogs: [],
-      privacyPolicy: { ...DEFAULT_CONTENT.privacyPolicy },
-      terms: { ...DEFAULT_CONTENT.terms },
-      careers: [],
-      testimonials: [],
-      faqs: [],
-      heroLogo: "",
-      heroImage: "",
-      heroKicker: "",
-      heroHeading: "",
-      heroOutcome: "",
-      translations: {},
-      clients: [],
-      about: { ...EMPTY_ABOUT, values: [] },
-      homeProcess: [],
-      introKicker: "",
-      introHeading: "",
-      introStats: [],
-      servicesKicker: DEFAULT_SERVICES_KICKER,
-      servicesHeading: DEFAULT_SERVICES_HEADING,
-      servicesMore: DEFAULT_SERVICES_MORE,
-      services: [],
-      workHeading: DEFAULT_WORK_HEADING,
-      workSubtext: DEFAULT_WORK_SUBTEXT,
-      works: [],
-      pricingPackages: DEFAULT_PRICING_PACKAGES,
-      pricingHero: "",
-      pricingNoteHeading: DEFAULT_PRICING_NOTE_HEADING,
-      pricingNoteText: DEFAULT_PRICING_NOTE_TEXT,
-      pricingNoteContact: DEFAULT_PRICING_NOTE_CONTACT,
-      contactAddress: "",
-      contactPhone: "",
-      contactEmail: "",
-      socialFacebook: "",
-      socialInstagram: "",
-      socialTiktok: "",
-      sectionVisibility: { ...DEFAULT_SECTION_VISIBILITY },
-      socialVisibility: { ...DEFAULT_SOCIAL_VISIBILITY },
-      ui: {},
-      uiGroups: {},
-      pageSeo: {},
-      pricingFeatureTexts: {},
-      siteSettings: {},
-      contentVersion: 0,
-    };
-  }
-}
-
-/** Writes the content store to disk. */
-export async function writeContent(content: SiteContent): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(DATA_FILE, JSON.stringify(content, null, 2), "utf-8");
-}
+/* ------------------------------------------------------------------ */
+/* The content store itself lives in src/lib/db.ts and is MySQL-only. */
+/* There is deliberately no file-based store in this module:          */
+/* src/data/content.json remains in the repo purely as a historical   */
+/* migration source and is never read or written at runtime.          */
+/* ------------------------------------------------------------------ */

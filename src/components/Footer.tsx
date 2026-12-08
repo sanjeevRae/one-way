@@ -10,17 +10,13 @@ import LocaleSwitchLink from "@/components/LocaleSwitchLink";
 import CompassRose from "@/components/visual/CompassRose";
 import BackToTopButton from "@/components/BackToTopButton";
 import { deriveServiceSlug } from "@/lib/sections";
-import {
-  DEFAULT_CONTACT_ADDRESS,
-  DEFAULT_CONTACT_EMAIL,
-  DEFAULT_CONTACT_PHONE,
-  safeSocialUrl,
-} from "@/lib/site";
+import { safeSocialUrl } from "@/lib/site";
+import { SITE_NAME } from "@/lib/seo";
 
 /**
  * Public site footer (server component). Contact details come from the
- * Branding fields with the same built-in defaults the homepage footer
- * used; "" in the CMS means "unset". Social icons honour the admin
+ * Branding fields in the database — the only source; "" in the CMS
+ * means "unset" and renders empty. Social icons honour the admin
  * social-visibility switches. WhatsApp and email are PLAIN links here —
  * the filled CTA lives only in the header, hero and final band. The
  * footer is a deep-teal field (V4) whose brand area carries a
@@ -128,21 +124,19 @@ export default async function Footer() {
   const locale: Locale = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
   const otherLocale: Locale = locale === "pt" ? "en" : "pt";
 
-  /* Brand identity from site_settings (Phase 1 seed keys), with the
-   * long-standing literals as the interim net. */
+  /* Brand identity from site_settings (Phase 1 seed keys) — the
+   * database is the only source; an unset value renders nothing. */
   const settings = content.siteSettings ?? {};
-  const siteName = settings.site_name?.trim() || "One Way Nepal";
-  const brandWordmark = settings.brand_wordmark?.trim() || "One Way";
-  const brandSub = settings.brand_sub?.trim() || "Technology Pvt. Ltd.";
-  const brandStrapline = settings.brand_strapline?.trim() || "Move Forward";
-  const companyLegalName =
-    settings.company_legal_name?.trim() || "One Way Technology Pvt. Ltd.";
-  const footerCompass =
-    settings.img_footer_compass?.trim() || "/logo-compass.png";
+  const siteName = settings.site_name?.trim() || SITE_NAME;
+  const brandWordmark = settings.brand_wordmark?.trim() || "";
+  const brandSub = settings.brand_sub?.trim() || "";
+  const brandStrapline = settings.brand_strapline?.trim() || "";
+  const companyLegalName = settings.company_legal_name?.trim() || "";
+  const footerCompass = settings.img_footer_compass?.trim() || "";
 
-  const contactAddress = content.contactAddress?.trim() || DEFAULT_CONTACT_ADDRESS;
-  const contactPhone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
-  const contactEmail = content.contactEmail?.trim() || DEFAULT_CONTACT_EMAIL;
+  const contactAddress = content.contactAddress?.trim() || "";
+  const contactPhone = content.contactPhone?.trim() || "";
+  const contactEmail = content.contactEmail?.trim() || "";
   const telHref = contactPhone.replace(/[^+\d]/g, "");
 
   const socialVisibility = content.socialVisibility;
@@ -231,14 +225,16 @@ export default async function Footer() {
                 group inset slightly from the stack's left edge, as
                 in Meena's artwork (it wraps under the stack, as one
                 unit, when the row cannot fit). */}
-            <Image
-              src={footerCompass}
-              alt=""
-              width={266}
-              height={270}
-              unoptimized
-              className="site-footer-logo-compass"
-            />
+            {footerCompass && (
+              <Image
+                src={footerCompass}
+                alt=""
+                width={266}
+                height={270}
+                unoptimized
+                className="site-footer-logo-compass"
+              />
+            )}
             {/* Mobile-only (round 19 mock): the thin vertical hairline
                 between the compass and the wordmark stack. CSS keeps
                 it display:none at ≥768px, so the desktop lockup is

@@ -4,7 +4,7 @@ import { getContentStore } from "@/lib/db";
 import ServicePage from "@/components/sections/ServicePage";
 import { serviceEn, serviceEnSlug, serviceOneLiner } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
-import { pageMetadata, DEFAULT_DESCRIPTION } from "@/lib/seo";
+import { pageMetadata, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +23,11 @@ export async function generateMetadata({
     locale,
     routeKey: "service",
     slug,
-    title: `${service.pageTitle || service.label} | One Way Nepal`,
+    title: `${service.pageTitle || service.label} | ${SITE_NAME}`,
     description:
       service.summary?.trim() ||
       serviceOneLiner(locale, service) ||
-      DEFAULT_DESCRIPTION.pt,
+      "",
     // EN service pages exist only for the core slugs with full EN copy;
     // their hreflang alternate uses the EN slug (design, not design-grafico).
     excludeEnTwin: !serviceEn(slug),

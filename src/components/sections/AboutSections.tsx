@@ -34,9 +34,8 @@ export default function AboutSections({
     about?.founderPhoto.trim() && about?.founderGreeting.trim()
   );
   /* The Boudhanath photograph is the img_about_main settings slot
-   * (seeded with today's path); the literal is the interim net. */
-  const aboutPhoto =
-    content.siteSettings?.img_about_main?.trim() || "/images/site/about-main.jpg";
+   * (seeded with today's path) — the only source; unset renders none. */
+  const aboutPhoto = content.siteSettings?.img_about_main?.trim() || "";
 
   const whoWeAre = tr(locale, about?.whoWeAre ?? "", content.translations, "whoWeAre")
     .split(/\n{2,}/)
@@ -85,21 +84,23 @@ export default function AboutSections({
         </section>
       )}
 
-      <section className="ow-about-photo">
-        <div className="ow-wrap">
-          <figure className="ow-about-figure" data-reveal="fade">
-            <Image
-              src={aboutPhoto}
-              alt={t(locale, "sobre.photoAlt")}
-              width={1440}
-              height={960}
-              unoptimized
-              className="ph"
-            />
-            <figcaption>{t(locale, "sobre.photoCaption")}</figcaption>
-          </figure>
-        </div>
-      </section>
+      {aboutPhoto && (
+        <section className="ow-about-photo">
+          <div className="ow-wrap">
+            <figure className="ow-about-figure" data-reveal="fade">
+              <Image
+                src={aboutPhoto}
+                alt={t(locale, "sobre.photoAlt")}
+                width={1440}
+                height={960}
+                unoptimized
+                className="ph"
+              />
+              <figcaption>{t(locale, "sobre.photoCaption")}</figcaption>
+            </figure>
+          </div>
+        </section>
+      )}
 
       {hasFounder && (() => {
         const fGreeting = tr(locale, about.founderGreeting, content.translations, "founderGreeting");

@@ -1,11 +1,18 @@
 /**
- * Database abstraction layer.
+ * Database layer — MySQL is the ONLY content source.
  *
- * Uses MySQL when DATABASE_HOST / DATABASE_USER are configured.
- * Falls back to the local JSON file when MySQL is not configured.
+ * There is no file-based fallback: when DATABASE_HOST / DATABASE_USER
+ * are not configured, or MySQL cannot be reached and no cached store
+ * exists, the load fails loudly with ContentUnavailableError (the
+ * production server answers page requests with a clean 503 in that
+ * state — see server.js). src/data/content.json is a historical
+ * migration source only and is never read or written at runtime.
  */
 
 import { cache } from "react";
+import { tmpdir } from "os";
+import path from "path";
+import { writeFileSync } from "fs";
 import type {
   BlogPost,
   Career,
@@ -18,11 +25,7 @@ import type {
 import type { IntroStat } from "./intro";
 import type { ServiceItem, ServiceTranslation, WorkItem } from "./sections";
 import type { PricingPackage } from "./pricing";
-import { DEFAULT_PRICING_PACKAGES } from "./pricing";
 import {
-  DEFAULT_PRICING_NOTE_CONTACT,
-  DEFAULT_PRICING_NOTE_HEADING,
-  DEFAULT_PRICING_NOTE_TEXT,
   normalizeAbout,
   normalizeClients,
   normalizeServiceItem,
@@ -31,14 +34,62 @@ import {
   normalizeWorkItem,
 } from "./content";
 import { normalizeProcessSteps } from "./sections";
-import {
-  DEFAULT_SERVICES_HEADING,
-  DEFAULT_SERVICES_KICKER,
-  DEFAULT_SERVICES_MORE,
-  DEFAULT_WORK_HEADING,
-  DEFAULT_WORK_SUBTEXT,
-} from "./sections";
+import { DEFAULT_SERVICES_MORE } from "./sections";
 import { validateAndNormalizeBranding } from "./site";
+
+/**
+ * Raised when the content store cannot be produced at all: the
+ * database is not configured, or it is unreachable and this process
+ * holds no cached store to serve. Callers that can answer with a
+ * status (API routes) map it to 503; page requests in this state are
+ * answered 503 by the production server's availability gate
+ * (server.js), driven by the heartbeat below.
+ */
+export class ContentUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ContentUnavailableError";
+  }
+}
+
+/** The exact configuration error for an unconfigured database. */
+function databaseNotConfiguredError(): ContentUnavailableError {
+  return new ContentUnavailableError(
+    "[db] Database is not configured: set DATABASE_HOST and DATABASE_USER " +
+      "(plus DATABASE_PASSWORD / DATABASE_NAME as needed). DATABASE_URL alone " +
+      "is not supported. The site has no file-based content fallback."
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Availability heartbeat                                              */
+/*                                                                     */
+/* Every successful store load (and every save) records a heartbeat  */
+/* in the OS temp dir: { pid, loadedAt, version }. server.js reads   */
+/* it to tell a warm process (serve pages from the cache even while  */
+/* MySQL is down) from a cold one (answer 503). The pid ties the     */
+/* heartbeat to THIS process, so a stale file from a previous run    */
+/* never marks a fresh process warm. The path is computed identically */
+/* in server.js — keep the two in sync.                              */
+/* ------------------------------------------------------------------ */
+
+export const CONTENT_HEALTH_FILE = path.join(
+  tmpdir(),
+  "oneway-content-health.json"
+);
+
+function writeContentHeartbeat(version: number | null): void {
+  try {
+    writeFileSync(
+      CONTENT_HEALTH_FILE,
+      JSON.stringify({ pid: process.pid, loadedAt: Date.now(), version }),
+      "utf-8"
+    );
+  } catch {
+    // The heartbeat is an availability signal for the server gate;
+    // failing to write it must never fail a content load.
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Database configuration                                             */
@@ -117,7 +168,7 @@ function getPool(): any | null {
 
 /**
  * Blog dates: mysql2 returns DATE columns as JS Date objects (the pool
- * does not set dateStrings), while the JSON store keeps "YYYY-MM-DD"
+ * does not set dateStrings), while stored rows keep "YYYY-MM-DD"
  * strings. Format Date values to that same string shape — previously a
  * Date fell through to "" and blog dates never rendered from MySQL.
  * Local date parts are used (not toISOString) so the calendar day the
@@ -247,13 +298,16 @@ const EXTRA_SETTING_KEYS = [
 async function loadContentStoreUncached(): Promise<{
   store: SiteContent;
   /** The content_meta counter this store was loaded at, or null when the
-   *  counter is unknown (JSON store, or a pre-migration database). */
+   *  counter is unknown (a pre-migration database). */
   version: number | null;
 }> {
   const pool = getPool();
 
-  if (pool) {
-    try {
+  if (!pool) {
+    throw databaseNotConfiguredError();
+  }
+
+  try {
       const [blogRows] = await pool.query(
       "SELECT * FROM blogs ORDER BY date DESC, id DESC"
     );
@@ -602,24 +656,21 @@ async function loadContentStoreUncached(): Promise<{
       }))
     );
 
-    const servicesKicker =
-      settingMap.get("services_kicker")?.trim() || DEFAULT_SERVICES_KICKER;
-    const servicesHeading =
-      settingMap.get("services_heading")?.trim() || DEFAULT_SERVICES_HEADING;
+    const servicesKicker = settingMap.get("services_kicker")?.trim() || "";
+    const servicesHeading = settingMap.get("services_heading")?.trim() || "";
     const servicesMoreRaw = Number(settingMap.get("services_more"));
     const servicesMore = Number.isFinite(servicesMoreRaw)
       ? servicesMoreRaw
       : DEFAULT_SERVICES_MORE;
-    const workHeading = settingMap.get("work_heading")?.trim() || DEFAULT_WORK_HEADING;
-    const workSubtext = settingMap.get("work_subtext")?.trim() || DEFAULT_WORK_SUBTEXT;
+    const workHeading = settingMap.get("work_heading")?.trim() || "";
+    const workSubtext = settingMap.get("work_subtext")?.trim() || "";
 
     const pricingHero = settingMap.get("pricing_hero")?.trim() || "";
     const pricingNoteHeading =
-      settingMap.get("pricing_note_heading")?.trim() || DEFAULT_PRICING_NOTE_HEADING;
-    const pricingNoteText =
-      settingMap.get("pricing_note_text")?.trim() || DEFAULT_PRICING_NOTE_TEXT;
+      settingMap.get("pricing_note_heading")?.trim() || "";
+    const pricingNoteText = settingMap.get("pricing_note_text")?.trim() || "";
     const pricingNoteContact =
-      settingMap.get("pricing_note_contact")?.trim() || DEFAULT_PRICING_NOTE_CONTACT;
+      settingMap.get("pricing_note_contact")?.trim() || "";
 
     const contactAddress = settingMap.get("contact_address") ?? "";
     const contactPhone = settingMap.get("contact_phone") ?? "";
@@ -676,8 +727,6 @@ async function loadContentStoreUncached(): Promise<{
         translations: packageTranslationsById.get(Number(row.id)),
         plans: plansByPackage.get(Number(row.id)) ?? [],
       }));
-    } else {
-      pricingPackages = DEFAULT_PRICING_PACKAGES;
     }
 
     const legalMap = new Map<string, LegalPageData>();
@@ -689,6 +738,8 @@ async function loadContentStoreUncached(): Promise<{
         legalMap.set(legal.slug, legal);
       }
     }
+
+    writeContentHeartbeat(loadedVersion);
 
     return {
       store: {
@@ -744,7 +795,7 @@ async function loadContentStoreUncached(): Promise<{
         legalMap.get("privacy") ?? {
           id: "",
           slug: "privacy",
-          title: "Privacy Policy",
+          title: "",
           content: "",
         },
 
@@ -752,7 +803,7 @@ async function loadContentStoreUncached(): Promise<{
         legalMap.get("terms") ?? {
           id: "",
           slug: "terms",
-          title: "Terms & Conditions",
+          title: "",
           content: "",
         },
 
@@ -765,20 +816,14 @@ async function loadContentStoreUncached(): Promise<{
       },
       version: loadedVersion,
     };
-    } catch (error) {
-      // MySQL is configured but unreachable (e.g. local dev without a running
-      // MySQL, or a brief hosting outage). Fall back to the JSON store / built-in
-      // defaults instead of crashing the page.
-      const message = error instanceof Error ? error.message : String(error);
-      console.warn("[db] MySQL unavailable, falling back to JSON store:", message);
-    }
+  } catch (error) {
+    // MySQL is configured but the read failed (database down, bad
+    // credentials, a missing core table). Propagate: the cache layer
+    // serves the last good store when one exists (degraded mode) and
+    // surfaces ContentUnavailableError when it does not — there is no
+    // other content source to fall back to.
+    throw error;
   }
-
-  /* JSON fallback */
-
-  const { readContent } = await import("./content");
-
-  return { store: await readContent(), version: null };
 }
 
 /* ------------------------------------------------------------------ */
@@ -828,7 +873,7 @@ export function invalidateContentCache(): void {
 
 type VersionCheck =
   | { kind: "ok"; version: number }
-  /** No pool, or content_meta does not exist yet (pre-migration). */
+  /** content_meta does not exist yet (pre-migration database). */
   | { kind: "unavailable" }
   /** The counter query failed (e.g. database unreachable). */
   | { kind: "error" };
@@ -876,7 +921,7 @@ async function loadContentStoreCached(): Promise<SiteContent> {
           _storeCache.loadedAt = Date.now();
           return _storeCache.store;
         }
-        // "unavailable" (JSON store / pre-migration) or the version moved:
+        // "unavailable" (pre-migration) or the version moved:
         // fall through to a full reload.
       }
 
@@ -886,9 +931,16 @@ async function loadContentStoreCached(): Promise<SiteContent> {
       }
       return store;
     } catch (error) {
-      // Last resort: a warm cache beats an error page.
+      // A warm cache beats an error page (degraded mode). With no
+      // cache there is nothing legitimate to serve: surface the
+      // failure as ContentUnavailableError so callers can answer 503.
       if (_storeCache) return _storeCache.store;
-      throw error;
+      if (error instanceof ContentUnavailableError) throw error;
+      throw new ContentUnavailableError(
+        `[db] Content store unavailable: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
     } finally {
       _storeInflight = null;
     }
@@ -913,20 +965,14 @@ export async function saveContentStore(
   content: SiteContent
 ): Promise<void> {
   // Validate + normalize the admin-editable branding fields (footer contact,
-  // social links, section visibility) before anything is persisted, on both
-  // the MySQL and JSON paths. Throws ValidationError on bad input.
+  // social links, section visibility) before anything is persisted.
+  // Throws ValidationError on bad input.
   validateAndNormalizeBranding(content);
 
   const pool = getPool();
 
   if (!pool) {
-    const { writeContent } = await import("./content");
-
-    await writeContent(content);
-
-    invalidateContentCache();
-
-    return;
+    throw databaseNotConfiguredError();
   }
 
   const conn = await pool.getConnection();
@@ -1690,8 +1736,10 @@ export async function saveContentStore(
     await conn.commit();
 
     // The save is durable: drop this process's cached store so the next
-    // page view renders the edit immediately.
+    // page view renders the edit immediately, and refresh the
+    // availability heartbeat (this process demonstrably holds content).
     invalidateContentCache();
+    writeContentHeartbeat(null);
   } catch (error) {
     await conn.rollback();
 
@@ -1711,16 +1759,14 @@ export async function saveContentStore(
 /* ------------------------------------------------------------------ */
 
 export async function getBackendInfo(): Promise<{
-  backend: "mysql" | "json";
+  backend: "mysql" | "unconfigured";
   configured: boolean;
 }> {
-  const config = getPoolConfig();
+  const configured = Boolean(getPoolConfig());
 
   return {
-    backend: getPool()
-      ? "mysql"
-      : "json",
+    backend: configured ? "mysql" : "unconfigured",
 
-    configured: Boolean(config),
+    configured,
   };
 }

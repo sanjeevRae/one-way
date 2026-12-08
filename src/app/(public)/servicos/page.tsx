@@ -4,7 +4,7 @@ import ServicesOverview from "@/components/sections/ServicesOverview";
 import CtaBand from "@/components/sections/CtaBand";
 import PageHead from "@/components/sections/PageHead";
 import { t } from "@/lib/i18n";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, SITE_NAME } from "@/lib/seo";
 
 // /servicos is a real destination (the nav label links here): the
 // services overview plus the final band — no bespoke hub design.
@@ -15,7 +15,7 @@ export function generateMetadata(): Metadata {
   return pageMetadata({
     locale,
     routeKey: "servicos",
-    title: `${t(locale, "nav.services")} | One Way Nepal`,
+    title: `${t(locale, "nav.services")} | ${SITE_NAME}`,
     description: t(locale, "servicos.intro"),
   });
 }

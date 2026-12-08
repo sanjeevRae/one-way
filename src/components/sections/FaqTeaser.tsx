@@ -2,7 +2,6 @@ import FaqList from "./FaqList";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, whatsAppMessage, type Locale } from "@/lib/i18n";
-import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
  * FAQ section, V7 (Untitled UI pattern Meena supplied): a heading row
@@ -31,7 +30,7 @@ export default function FaqTeaser({
     }));
   if (faqs.length === 0) return null;
 
-  const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
+  const phone = content.contactPhone?.trim() || "";
 
   return (
     <section className="ow-faq">

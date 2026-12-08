@@ -26,9 +26,6 @@ import type {
 import { SERVICE_ICONS } from "@/lib/sections";
 import type { PricingPackage } from "@/lib/pricing";
 import {
-  DEFAULT_CONTACT_ADDRESS,
-  DEFAULT_CONTACT_EMAIL,
-  DEFAULT_CONTACT_PHONE,
   DEFAULT_SECTION_VISIBILITY,
   DEFAULT_SOCIAL_VISIBILITY,
   normalizeSectionVisibility,
@@ -277,7 +274,7 @@ export default function AdminPanel() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<Status>(null);
-  const [backend, setBackend] = useState<"mysql" | "json">("json");
+  const [backend, setBackend] = useState<"mysql" | "unconfigured">("unconfigured");
 
   const [draftBlog, setDraftBlog] = useState<BlogPost | null>(null);
   const [draftCareer, setDraftCareer] = useState<Career | null>(null);
@@ -345,7 +342,7 @@ export default function AdminPanel() {
       })
       .then((data) => {
         if (!active) return;
-        const d = data as SiteContent & { _backend?: { backend: "mysql" | "json" } };
+        const d = data as SiteContent & { _backend?: { backend: "mysql" | "unconfigured" } };
         const { _backend, ...clean } = d;
         setContent({
           ...clean,
@@ -4556,10 +4553,10 @@ export default function AdminPanel() {
               className="admin-input"
               value={contactAddressDraft}
               onChange={(e) => setContactAddressDraft(e.target.value)}
-              placeholder={DEFAULT_CONTACT_ADDRESS}
+              placeholder=""
             />
             <p className="admin-hint">
-              Shown in the footer. Leave empty to use the default ({DEFAULT_CONTACT_ADDRESS}).
+              Shown in the footer. Leave empty to show nothing there.
             </p>
           </div>
           <div className="admin-field">
@@ -4568,11 +4565,11 @@ export default function AdminPanel() {
               className="admin-input"
               value={contactPhoneDraft}
               onChange={(e) => setContactPhoneDraft(e.target.value)}
-              placeholder={DEFAULT_CONTACT_PHONE}
+              placeholder=""
             />
             <p className="admin-hint">
-              Shown in the footer and tapped-to-call on mobile. Leave empty to use the
-              default ({DEFAULT_CONTACT_PHONE}).
+              Shown in the footer and tapped-to-call on mobile. Leave empty to show
+              nothing there.
             </p>
           </div>
           <div className="admin-field">
@@ -4581,10 +4578,10 @@ export default function AdminPanel() {
               className="admin-input"
               value={contactEmailDraft}
               onChange={(e) => setContactEmailDraft(e.target.value)}
-              placeholder={DEFAULT_CONTACT_EMAIL}
+              placeholder=""
             />
             <p className="admin-hint">
-              Shown in the footer. Leave empty to use the default ({DEFAULT_CONTACT_EMAIL}).
+              Shown in the footer. Leave empty to show nothing there.
             </p>
           </div>
           <div className="admin-field">
@@ -5535,8 +5532,8 @@ export default function AdminPanel() {
               ● MySQL
             </span>
           ) : (
-            <span className="admin-backend admin-backend-json" title="No DATABASE_* env vars set — using src/data/content.json">
-              ● Local JSON
+            <span className="admin-backend admin-backend-json" title="No DATABASE_* env vars set — the database is not configured">
+              ● DB not configured
             </span>
           )}
           <Link className="admin-btn" href="/">

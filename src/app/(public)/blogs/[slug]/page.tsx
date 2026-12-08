@@ -4,7 +4,7 @@ import { renderRich } from "@/components/ContentRenderer";
 import SmoothToc from "@/components/SmoothToc";
 import { getContentStore } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, SITE_NAME } from "@/lib/seo";
 
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export async function generateMetadata({
     /* The not-found fallback title comes from page_seo ('blogPost' —
      * seeded with the literal that used to be hardcoded here). */
     const fallback = content.pageSeo?.blogPost?.pt?.title?.trim();
-    return { title: fallback || "Blog | One Way Nepal" };
+    return { title: fallback || "" };
   }
   // Posts are single-language documents with no locale twin, so the
   // alternates reference only the post's own URL.
@@ -31,7 +31,7 @@ export async function generateMetadata({
     locale: blog.lang === "pt" ? "pt" : "en",
     routeKey: "blogPost",
     slug,
-    title: `${blog.title} | One Way Nepal`,
+    title: `${blog.title} | ${SITE_NAME}`,
     description: blog.excerpt,
     type: "article",
     ...(blog.date ? { publishedTime: blog.date } : {}),

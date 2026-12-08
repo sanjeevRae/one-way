@@ -14,10 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     locale: "pt",
     routeKey: "precos",
-    title: seo?.title?.trim() || "Preços | One Way Nepal",
+    title: seo?.title?.trim() || "",
     description:
-      seo?.description?.trim() ||
-      "Compare os pacotes de websites, chatbots e presença digital da One Way Nepal.",
+      seo?.description?.trim() || "",
     ...(seo?.ogImage?.trim() ? { image: seo.ogImage.trim() } : {}),
   });
 }

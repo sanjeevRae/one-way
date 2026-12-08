@@ -53,11 +53,6 @@ export const DEFAULT_SOCIAL_VISIBILITY: SocialVisibility = {
   tiktok: true,
 };
 
-/** Footer values shown when the admin has not set his own. */
-export const DEFAULT_CONTACT_ADDRESS = "Tikhedebal Marg, Lalitpur";
-export const DEFAULT_CONTACT_PHONE = "+977-9828626238";
-export const DEFAULT_CONTACT_EMAIL = "info@onewaynepal.com";
-
 /** Raised when admin-supplied content fails validation; the API maps it to 400. */
 export class ValidationError extends Error {
   constructor(message: string) {
@@ -143,7 +138,8 @@ const MAX_PHONE = 50;
  * Trims, length-caps and validates the admin-editable branding fields in
  * place. Throws ValidationError with an admin-readable message on the first
  * problem, so a bad value is never stored. Empty always means "unset" and is
- * allowed — the footer falls back to the defaults at render time.
+ * allowed — an unset field simply renders nothing (there is no code-side
+ * substitute value; the database is the only content source).
  */
 export function validateAndNormalizeBranding(fields: BrandingFields): void {
   // Tolerate payloads from older clients that lack the new fields entirely.

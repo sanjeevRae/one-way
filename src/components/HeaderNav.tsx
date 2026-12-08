@@ -30,15 +30,6 @@ export interface HeaderService {
   labelEn?: string;
 }
 
-/* Right-zone slideshow of the mega menu: portfolio images that
- * crossfade while the panel is open. */
-const MENU_SLIDES = [
-  "/images/site/slide-web.jpg",
-  "/images/site/slide-app.jpg",
-  "/images/site/slide-brand.jpg",
-  "/images/site/slide-pack.jpg",
-];
-
 interface HeaderNavProps {
   phone: string;
   /** Brand marks from the img_logo_* settings slots (Header resolves them). */
@@ -70,6 +61,14 @@ export default function HeaderNav({
   mergeServiceI18n(
     services.map((s) => ({ slug: s.slug, enSlug: s.enSlug, labelEn: s.labelEn }))
   );
+  /* Right-zone slideshow of the mega menu: portfolio images that
+   * crossfade while the panel is open. The slides are the services'
+   * menu photographs from the img_service_menu_* settings slots, in
+   * the long-standing display order (websites, apps, design,
+   * chatbots); a service whose slot is unset contributes no slide. */
+  const menuSlides = ["websites", "apps", "design-grafico", "chatbots"]
+    .map((slug) => serviceMenuImage(slug))
+    .filter((src): src is string => Boolean(src));
   const pathname = usePathname() ?? "/";
   const locale: Locale = localeFromPath(pathname);
   const otherLocale: Locale = locale === "pt" ? "en" : "pt";
@@ -213,7 +212,7 @@ export default function HeaderNav({
     setActiveSlide(0);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setInterval(
-      () => setActiveSlide((s) => (s + 1) % MENU_SLIDES.length),
+      () => setActiveSlide((s) => (s + 1) % Math.max(menuSlides.length, 1)),
       4000
     );
     return () => window.clearInterval(id);
@@ -291,17 +290,15 @@ export default function HeaderNav({
   const isHome = pathname === "/" || pathname === "/en" || pathname === "/en/";
   const overHero = isHome && !scrolled && !panelOpen && !drawerOpen;
 
-  /* Mega menu photography: each service maps to one of the slide-*
-   * images (menu-only assets); the panel's single left photo
-   * crossfades between them as rows are hovered. The service-*.jpg
-   * photographs themselves stay on the homepage panels and the
-   * detail-page headers only. */
-  const fallbackPhoto = "/images/site/slide-web.jpg";
-  const photoOf = (slug: string) => serviceMenuImage(slug) ?? fallbackPhoto;
+  /* Mega menu photography: each service's menu photograph comes
+   * from its img_service_menu_<slug> settings slot; the panel's
+   * single left photo crossfades between them as rows are hovered.
+   * A service with no slot set shows no photo. */
+  const photoOf = (slug: string) => serviceMenuImage(slug);
   const activeIndex = Math.min(activeService, Math.max(services.length - 1, 0));
-  // EN pages exist only for the core slugs (full EN copy in the
-  // dictionary); other services link to their Portuguese page instead
-  // of a 404.
+  // EN pages exist only for services with a translation row (full
+  // EN copy in service_translations); other services link to their
+  // Portuguese page instead of a 404.
   const serviceHref = (service: HeaderService) =>
     (locale === "en" && serviceEnSlug(service.slug)
       ? pathFor("service", "en", { slug: serviceEnSlug(service.slug) })
@@ -326,8 +323,12 @@ export default function HeaderNav({
               img_logo_light / img_logo_teal settings slots, resolved
               by the server Header.) */}
           <span className="site-brand-mark" aria-hidden="true">
-            <img className="site-brand-mark-white" src={logoLight} alt="" decoding="async" />
-            <img className="site-brand-mark-teal" src={logoTeal} alt="" decoding="async" />
+            {logoLight && (
+              <img className="site-brand-mark-white" src={logoLight} alt="" decoding="async" />
+            )}
+            {logoTeal && (
+              <img className="site-brand-mark-teal" src={logoTeal} alt="" decoding="async" />
+            )}
           </span>
           <span>{siteName}</span>
         </Link>
@@ -400,16 +401,19 @@ export default function HeaderNav({
             {/* Left: one full-height photo in a hairline box,
                 crossfading to the hovered service's photo. */}
             <div className="site-services-image" aria-hidden="true">
-              {services.map((service, i) => (
-                <img
-                  key={service.id}
-                  src={photoOf(service.slug)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className={i === activeIndex ? "is-active" : ""}
-                />
-              ))}
+              {services.map((service, i) => {
+                const photo = photoOf(service.slug);
+                return photo ? (
+                  <img
+                    key={service.id}
+                    src={photo}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className={i === activeIndex ? "is-active" : ""}
+                  />
+                ) : null;
+              })}
             </div>
 
             {/* Middle: the services as large-type rows. */}
@@ -443,7 +447,7 @@ export default function HeaderNav({
               role="img"
               aria-label={t(locale, "header.slideshowAria")}
             >
-              {MENU_SLIDES.map((src, i) => (
+              {menuSlides.map((src, i) => (
                 <img
                   key={src}
                   src={src}
@@ -454,7 +458,7 @@ export default function HeaderNav({
                 />
               ))}
               <div className="site-services-dots" aria-hidden="true">
-                {MENU_SLIDES.map((src, i) => (
+                {menuSlides.map((src, i) => (
                   <span
                     key={src}
                     className={`site-services-dot${i === activeSlide ? " is-active" : ""}`}

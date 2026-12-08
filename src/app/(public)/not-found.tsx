@@ -1,39 +1,37 @@
 import Link from "next/link";
 import { getContentStore } from "@/lib/db";
 import WhatsAppButton from "@/components/WhatsAppButton";
-import { whatsAppMessage } from "@/lib/i18n";
+import { t, whatsAppMessage } from "@/lib/i18n";
+import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
-import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
  * Localized 404 for the public site: Portuguese first (the default
  * locale), one English line, ways back home in both locales and the
- * quiet WhatsApp link — never a filled CTA on an error page.
+ * quiet WhatsApp link — never a filled CTA on an error page. Every
+ * line of copy comes from ui_strings (notfound.* keys); the English
+ * note is read with the "en" locale by design, as before.
  */
 export default async function NotFound() {
   const content = await getContentStore();
-  const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
+  primeContent(content);
+  const phone = content.contactPhone?.trim() || "";
 
   return (
     <main className="ow-page">
       <div className="ow-wrap">
         <header className="ow-page-head">
           <p className="ow-kicker">404</p>
-          <h1>Página não encontrada</h1>
-          <p className="ow-lede">
-            A página que procura não existe ou foi movida. Volte ao início
-            para continuar.
-          </p>
-          <p className="ow-en-note">
-            This page could not be found — head back home to keep going.
-          </p>
+          <h1>{t("pt", "notfound.title")}</h1>
+          <p className="ow-lede">{t("pt", "notfound.lede")}</p>
+          <p className="ow-en-note">{t("en", "notfound.enNote")}</p>
         </header>
         <p className="ow-404-actions">
           <Link href={pathFor("home", "pt") ?? "/"} className="ow-quiet-link">
-            ← Voltar ao início
+            {t("pt", "notfound.backHome")}
           </Link>
           <Link href={pathFor("home", "en") ?? "/en"} className="ow-quiet-link">
-            English home →
+            {t("pt", "notfound.enHome")}
           </Link>
           <WhatsAppButton
             phone={phone}
@@ -41,7 +39,7 @@ export default async function NotFound() {
             placement="not-found"
             variant="quiet"
           >
-            Fale conosco no WhatsApp
+            {t("pt", "notfound.whatsapp")}
           </WhatsAppButton>
         </p>
       </div>

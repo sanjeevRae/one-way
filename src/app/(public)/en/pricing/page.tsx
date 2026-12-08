@@ -15,10 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     locale: "en",
     routeKey: "precos",
-    title: seo?.title?.trim() || "Pricing | One Way Nepal",
-    description:
-      seo?.description?.trim() ||
-      "Compare website, chatbot and digital presence packages from One Way Nepal.",
+    title: seo?.title?.trim() || "",
+    description: seo?.description?.trim() || "",
     ...(seo?.ogImage?.trim() ? { image: seo.ogImage.trim() } : {}),
   });
 }

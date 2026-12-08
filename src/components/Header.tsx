@@ -1,7 +1,7 @@
 import { getContentStore } from "@/lib/db";
-import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 import { deriveServiceSlug } from "@/lib/sections";
 import { primeContent } from "@/lib/prime";
+import { SITE_NAME } from "@/lib/seo";
 import HeaderNav from "@/components/HeaderNav";
 
 /**
@@ -11,23 +11,20 @@ import HeaderNav from "@/components/HeaderNav";
  * client nav. Locale is PT by default; the client nav refines it from
  * the URL (EN lives under /en).
  *
- * CMS conversion Phase 3: the brand marks come from the img_logo_*
- * site_settings slots (the Branding "Navbar logo" upload, heroLogo,
- * is the net under the light slot), the brand name from site_name,
- * and each service carries its translation row's EN slug + label so
- * the client nav can resolve English chrome without the dictionary.
+ * The brand marks come from the img_logo_* site_settings slots (the
+ * Branding "Navbar logo" upload, heroLogo, sits under the light
+ * slot), the brand name from the site_name setting — the database is
+ * the only source; an unset slot renders no mark.
  */
 export default async function Header() {
   const content = await getContentStore();
   primeContent(content);
-  const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
+  const phone = content.contactPhone?.trim() || "";
   const settings = content.siteSettings ?? {};
   const logoLight =
-    settings.img_logo_light?.trim() ||
-    content.heroLogo?.trim() ||
-    "/logo-transparent.png";
-  const logoTeal = settings.img_logo_teal?.trim() || "/logo-compass-teal.png";
-  const siteName = settings.site_name?.trim() || "One Way Nepal";
+    settings.img_logo_light?.trim() || content.heroLogo?.trim() || "";
+  const logoTeal = settings.img_logo_teal?.trim() || "";
+  const siteName = settings.site_name?.trim() || SITE_NAME;
   const services = (content.services ?? []).map((s) => ({
     id: String(s.id),
     label: String(s.label ?? ""),

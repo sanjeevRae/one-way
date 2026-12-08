@@ -174,9 +174,6 @@ export default function ContactSlideOver({ open, onClose }: ContactSlideOverProp
         </div>
 
         <div className="contact-panel-foot">
-          {/* <p className="contact-our-email">
-            Our Email <a href="mailto:info@onewaynepal.com">info@onewaynepal.com</a>
-          </p> */}
           <button
             className="contact-submit"
             type="button"

@@ -5,7 +5,7 @@ import ServicePage from "@/components/sections/ServicePage";
 import SetLang from "@/components/SetLang";
 import { serviceEnByEnSlug, servicePtSlug } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
-import { pageMetadata, DEFAULT_DESCRIPTION } from "@/lib/seo";
+import { pageMetadata, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +16,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   /* The store loads first so the slug/copy lookups below resolve
-   * from the service_translations rows (primed), with SERVICE_EN as
-   * the interim net. */
+   * from the service_translations rows (primed) — the only source;
+   * a service without a translation row 404s in English. */
   const content = await getContentStore();
   primeContent(content);
   const en = serviceEnByEnSlug(slug);
@@ -31,8 +31,8 @@ export async function generateMetadata({
     routeKey: "service",
     slug,
     twinSlug: servicePtSlug(slug),
-    title: `${en.pageTitle || service.label} | One Way Nepal`,
-    description: en.summary?.trim() || DEFAULT_DESCRIPTION.en,
+    title: `${en.pageTitle || service.label} | ${SITE_NAME}`,
+    description: en.summary?.trim() || "",
   });
 }
 

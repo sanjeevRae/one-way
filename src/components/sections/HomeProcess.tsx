@@ -10,9 +10,9 @@ import { primeContent } from "@/lib/prime";
  * reference layout — a small PASSO label, the step title with an
  * inline ↗ and its text on the left; on the right a giant capsule
  * (radius 999) in a soft stone/mist tint holding a real photograph.
- * Tint and photo come from each step's own image/tint fields (the
- * Phase 1 columns, seeded with the by-order assignments below, which
- * remain the interim net). Steps come from the CMS (homeProcess); EN reads
+ * Tint and photo come ONLY from each step's own image/tint fields
+ * (the Phase 1 columns on home_process_steps); a step without a
+ * photo renders the tinted capsule empty. Steps come from the CMS (homeProcess); EN reads
  * homeProcess.{i}.title / .text from the translations map. Hides when
  * there are no steps. Service pages keep their own ledger process.
  *
@@ -30,15 +30,6 @@ import { primeContent } from "@/lib/prime";
  * is unchanged: the extra elements are display:none above 900px and
  * the head wrappers are plain blocks there.
  */
-export const STEP_PHOTOS = [
-  "/images/site/process-conversa.jpg",
-  "/images/site/process-direcao.jpg",
-  "/images/site/page-websites.jpg",
-  "/images/site/process-lancamento.jpg",
-];
-
-export const STEP_TINTS = ["#EAE5DA", "#E2ECE9", "#D5E4E0", "#E6E1D4"];
-
 export default function HomeProcess({
   content,
   locale,
@@ -127,20 +118,19 @@ export default function HomeProcess({
                 <div
                   className="ow-process-capsule"
                   style={{
-                    background:
-                      step.tint?.trim() || STEP_TINTS[i % STEP_TINTS.length],
+                    background: step.tint?.trim() || undefined,
                   }}
                 >
-                  <span className="ow-process-photo">
-                    <Image
-                      src={
-                        step.image?.trim() || STEP_PHOTOS[i % STEP_PHOTOS.length]
-                      }
-                      alt=""
-                      fill
-                      sizes="(max-width: 900px) 100vw, 58vw"
-                    />
-                  </span>
+                  {step.image?.trim() && (
+                    <span className="ow-process-photo">
+                      <Image
+                        src={step.image.trim()}
+                        alt=""
+                        fill
+                        sizes="(max-width: 900px) 100vw, 58vw"
+                      />
+                    </span>
+                  )}
                 </div>
               </li>
               );

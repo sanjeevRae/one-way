@@ -14,10 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     locale: "pt",
     routeKey: "blogs",
-    title: seo?.title?.trim() || "Blogs | One Way Nepal",
+    title: seo?.title?.trim() || "",
     description:
-      seo?.description?.trim() ||
-      "Ideas on design, development and AI from the One Way Nepal team.",
+      seo?.description?.trim() || "",
     ...(seo?.ogImage?.trim() ? { image: seo.ogImage.trim() } : {}),
   });
 }

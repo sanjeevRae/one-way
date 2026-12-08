@@ -123,13 +123,10 @@ export interface WorkItem {
   serviceSlugs?: string[];
 }
 
-export const DEFAULT_SERVICES_KICKER = "Our Services";
-export const DEFAULT_SERVICES_HEADING =
-  "We aim to provide solutions for businesses worldwide.";
+/** Structural numeric default for the "+N more" services count when the
+ *  setting has never been stored — a count, not copy. All services/work
+ *  heading TEXT comes from the database only (no code-side defaults). */
 export const DEFAULT_SERVICES_MORE = 4;
-export const DEFAULT_WORK_HEADING = "Selected work!";
-export const DEFAULT_WORK_SUBTEXT =
-  "A selection of work we’re proud to have created with incredible companies.";
 
 /** Icon names the admin can pick for a service. */
 export const SERVICE_ICONS = [

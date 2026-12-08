@@ -27,7 +27,7 @@ export default function BlogIndex({
       />
       <div className="ow-blog-inner">
         {content.blogs.length === 0 ? (
-          <p className="empty-state">No blog posts yet. Check back soon.</p>
+          <p className="empty-state">{t(locale, "blog.empty")}</p>
         ) : (
           <div className="blog-grid">
             {content.blogs.map((blog, i) => (
@@ -42,7 +42,7 @@ export default function BlogIndex({
                 </h2>
                 <p>{blog.excerpt}</p>
                 <Link href={`/blogs/${blog.slug}`} className="blog-read">
-                  Read more →
+                  {t(locale, "blog.readMore")}
                 </Link>
               </article>
             ))}

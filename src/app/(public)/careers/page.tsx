@@ -4,7 +4,6 @@ import { renderRich } from "@/components/ContentRenderer";
 import { getContentStore } from "@/lib/db";
 import { primeContent } from "@/lib/prime";
 import { t, type Locale } from "@/lib/i18n";
-import { DEFAULT_CONTACT_EMAIL } from "@/lib/site";
 
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
@@ -25,10 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale: Locale = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
   const seo = content.pageSeo?.careers?.[locale];
   return {
-    title: seo?.title?.trim() || "Careers | One Way Nepal",
+    title: seo?.title?.trim() || "",
     description:
-      seo?.description?.trim() ||
-      "Join the One Way Nepal team — branding, design, development and AI.",
+      seo?.description?.trim() || "",
   };
 }
 
@@ -38,7 +36,7 @@ export default async function CareersPage() {
   const { careers } = content;
   const requestHeaders = await headers();
   const locale: Locale = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
-  const email = content.contactEmail?.trim() || DEFAULT_CONTACT_EMAIL;
+  const email = content.contactEmail?.trim() || "";
 
   return (
     <main className="content-main">

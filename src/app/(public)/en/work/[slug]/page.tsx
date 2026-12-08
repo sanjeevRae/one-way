@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getContentStore } from "@/lib/db";
 import CaseStudy, { localizeWork } from "@/components/sections/CaseStudy";
 import SetLang from "@/components/SetLang";
-import { pageMetadata, DEFAULT_DESCRIPTION } from "@/lib/seo";
+import { pageMetadata, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +21,11 @@ export async function generateMetadata({
     locale: "en",
     routeKey: "case",
     slug,
-    title: `${work.title} | One Way Nepal`,
+    title: `${work.title} | ${SITE_NAME}`,
     description:
       localized.text?.trim() ||
       localized.caseProblem?.trim() ||
-      DEFAULT_DESCRIPTION.en,
+      "",
     type: "article",
     ...(work.image ? { image: work.image } : {}),
   });

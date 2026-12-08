@@ -5,7 +5,6 @@ import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
-import { DEFAULT_CONTACT_PHONE } from "@/lib/site";
 
 /**
  * Homepage hero, V5: a full-bleed studio photograph in its NATURAL
@@ -31,45 +30,45 @@ export default function Hero({
   const outcome = tr(locale, content.heroOutcome, content.translations, "heroOutcome");
   if (!heading.trim() && !outcome.trim()) return null;
 
-  const phone = content.contactPhone?.trim() || DEFAULT_CONTACT_PHONE;
+  const phone = content.contactPhone?.trim() || "";
 
-  /* The hero photographs are data: the img_hero_desktop /
-   * img_hero_mobile settings slots first (seeded with today's
-   * photos), then the Branding hero-image upload (heroImage — it
-   * used to be written by the admin and rendered nowhere), then the
-   * long-standing paths as the interim net. */
+  /* The hero photographs are data only: the img_hero_desktop /
+   * img_hero_mobile settings slots first, then the Branding
+   * hero-image upload (heroImage). An unset slot renders no
+   * photograph — there is no code-side path. */
   const settings = content.siteSettings ?? {};
   const heroDesktop =
-    settings.img_hero_desktop?.trim() ||
-    content.heroImage?.trim() ||
-    "/images/site/hero-wide.jpg";
-  const heroMobile =
-    settings.img_hero_mobile?.trim() || "/images/site/hero-mobile.jpg";
+    settings.img_hero_desktop?.trim() || content.heroImage?.trim() || "";
+  const heroMobile = settings.img_hero_mobile?.trim() || "";
 
   return (
     <section className="ow-hero">
       <div className="ow-hero-bg" aria-hidden="true">
-        <Image
-          src={heroDesktop}
-          alt=""
-          fill
-          priority
-          unoptimized
-          className="ow-hero-img ow-hero-img-desktop"
-        />
+        {heroDesktop && (
+          <Image
+            src={heroDesktop}
+            alt=""
+            fill
+            priority
+            unoptimized
+            className="ow-hero-img ow-hero-img-desktop"
+          />
+        )}
         {/* Portrait photograph for phones (AI-panel spec 2026-12-08):
             the wide desktop frame centre-crops its people out of a
             tall viewport, so below 768px this dedicated portrait
             frame (faces in the upper half) takes over; CSS swaps
             which of the two renders. */}
-        <Image
-          src={heroMobile}
-          alt=""
-          fill
-          priority
-          unoptimized
-          className="ow-hero-img ow-hero-img-mobile"
-        />
+        {heroMobile && (
+          <Image
+            src={heroMobile}
+            alt=""
+            fill
+            priority
+            unoptimized
+            className="ow-hero-img ow-hero-img-mobile"
+          />
+        )}
         <span className="ow-hero-wash" />
       </div>
       <div className="ow-wrap ow-hero-inner">
