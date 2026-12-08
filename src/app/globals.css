@@ -11980,3 +11980,44 @@ html[data-locale-switching] .ow-page-fade {
     min-height: 40px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Round 12 — mobile footer: brand centred, contact at the bottom      */
+/* The owner asked for the logo + company-name lockup centred on       */
+/* mobile, and the address / phone / email / WhatsApp lines moved to   */
+/* the bottom of the footer content: after the three link columns,     */
+/* before the copyright / language bar. Below 768px the brand wrapper  */
+/* becomes display:contents, so the lockup, the columns and the        */
+/* contact block lay out as siblings in the footer grid and take the   */
+/* new order; the lockup centres via justify-self. Desktop keeps the   */
+/* wrapper's box and the original order — untouched. The round-11      */
+/* tightened rhythm is otherwise unchanged.                            */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  .site-footer-brand {
+    display: contents;
+  }
+
+  .site-footer-logo {
+    order: 1;
+    justify-self: center;
+    /* The grid gap now separates the lockup from the columns, so the
+       logo's own bottom margin comes off to keep the round-11 total. */
+    margin-bottom: 0;
+  }
+
+  .site-footer-cols {
+    order: 2;
+  }
+
+  .site-footer-contact {
+    order: 3;
+  }
+
+  /* Socials (rendered only when real URLs are configured) follow the
+     contact block, still above the bottom bar. */
+  .site-footer-social-wrap {
+    order: 4;
+  }
+}
