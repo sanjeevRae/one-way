@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pencil, Plus, Save, Trash2, X, ChevronDown, Menu } from "lucide-react";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import { ImageField, ImageGalleryField, TintField } from "@/components/ImageField";
+import { FAQ_ICONS, FAQ_ICON_NAMES } from "@/components/sections/faqIcons";
 import type { AboutSectionKey, PreviewTarget } from "@/components/AdminPreview";
 import type {
   AboutContent,
@@ -451,6 +452,7 @@ const blankFaq = (): Faq => ({
   id: "",
   question: "",
   answer: "",
+  icon: "",
 });
 
 async function uploadImage(file: File): Promise<string> {
@@ -3385,6 +3387,30 @@ export default function AdminPanel() {
                       onChange={(e) => setDraftFaq({ ...draftFaq, answer: e.target.value })}
                       placeholder="Write the answer here…"
                     />
+                  </div>
+                  <div className="admin-field">
+                    <label>Icon</label>
+                    <div className="admin-icon-picker">
+                      <button
+                        type="button"
+                        className={`admin-icon-option${draftFaq.icon && FAQ_ICONS[draftFaq.icon] ? "" : " selected"}`}
+                        onClick={() => setDraftFaq({ ...draftFaq, icon: "" })}
+                      >
+                        Default
+                      </button>
+                      {FAQ_ICON_NAMES.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          className={`admin-icon-option${draftFaq.icon === name ? " selected" : ""}`}
+                          onClick={() => setDraftFaq({ ...draftFaq, icon: name })}
+                          title={name}
+                          aria-label={name}
+                        >
+                          {FAQ_ICONS[name]}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <p className="admin-hint">
                     Press <strong>Save changes</strong> in the bar at the bottom

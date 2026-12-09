@@ -3628,6 +3628,44 @@ footer h3 {
   font-size: 11px;
 }
 
+.admin-icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-icon-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d5dcd9;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #3a4340;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.admin-icon-option:hover {
+  border-color: #12544f;
+}
+
+.admin-icon-option.selected {
+  border-color: #12544f;
+  background: #eef5f3;
+  color: #12544f;
+  box-shadow: inset 0 0 0 1px #12544f;
+}
+
 .admin-form-actions {
   display: flex;
   justify-content: flex-end;

@@ -89,6 +89,9 @@ export interface Faq {
   id: string;
   question: string;
   answer: string;
+  /** Icon name from the FAQ icon registry (sections/faqIcons.tsx).
+   *  "" = default: the position-based icon, then the help circle. */
+  icon: string;
 }
 
 import type { IntroStat } from "./intro";

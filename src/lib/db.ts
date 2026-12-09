@@ -251,6 +251,10 @@ function rowToFaq(row: any): Faq {
     id: row.id != null ? String(row.id) : "",
     question: row.question ?? "",
     answer: row.answer ?? "",
+    // The icon column arrives with faq-icon-migration-2026-12-09.sql.
+    // On a pre-migration database the SELECT * has no icon field, and
+    // every FAQ simply reads as "default" — the load never fails.
+    icon: row.icon != null ? String(row.icon) : "",
   };
 }
 
@@ -979,6 +983,29 @@ export function getDbPool(): any | null {
 /* Save content                                                       */
 /* ------------------------------------------------------------------ */
 
+/* The faqs.icon column arrives with faq-icon-migration-2026-12-09.sql.
+ * Until that file runs, saves must keep working exactly as they did
+ * before the icon picker existed, so the FAQ insert checks whether the
+ * column is there and leaves the icon out when it is not. Probed per
+ * save with a short memo — the same pattern as the translation-tables
+ * probe in translate.ts — so running the migration takes effect
+ * without a restart beyond the memo window. */
+let faqIconColumnProbe: { ok: boolean; at: number } | null = null;
+
+async function faqIconColumnAvailable(pool: any): Promise<boolean> {
+  if (faqIconColumnProbe && Date.now() - faqIconColumnProbe.at < 30_000) {
+    return faqIconColumnProbe.ok;
+  }
+  let ok = true;
+  try {
+    await pool.query("SELECT icon FROM faqs LIMIT 1");
+  } catch {
+    ok = false;
+  }
+  faqIconColumnProbe = { ok, at: Date.now() };
+  return ok;
+}
+
 export async function saveContentStore(
   content: SiteContent
 ): Promise<void> {
@@ -1153,15 +1180,28 @@ export async function saveContentStore(
 
     await conn.query("DELETE FROM faqs");
 
+    const saveFaqIcon = await faqIconColumnAvailable(pool);
+
     for (const f of content.faqs ?? []) {
-      await conn.query(
-        `
+      if (saveFaqIcon) {
+        await conn.query(
+          `
+        INSERT INTO faqs
+        (question, answer, icon)
+        VALUES (?, ?, ?)
+        `,
+          [f.question, f.answer, f.icon || ""]
+        );
+      } else {
+        await conn.query(
+          `
         INSERT INTO faqs
         (question, answer)
         VALUES (?, ?)
         `,
-        [f.question, f.answer]
-      );
+          [f.question, f.answer]
+        );
+      }
     }
 
     /* -------------------------------------------------------------- */
