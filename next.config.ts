@@ -8,6 +8,15 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const nextConfig: NextConfig = {
   basePath,
+  experimental: {
+    // The production host is a shared cPanel account with a small memory
+    // limit: with the default worker count (one per reported CPU, 23 on
+    // server51) the build's peak memory gets a worker killed (SIGABRT)
+    // during static generation. Capping the build to 4 workers keeps the
+    // peak well inside the account limit; local builds are unaffected in
+    // behaviour, only slightly less parallel.
+    cpus: 4,
+  },
   // One Way rework: the pricing page moved to its Portuguese slug.
   // Keep the old English URL working forever with a permanent redirect.
   async redirects() {
