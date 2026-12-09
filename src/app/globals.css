@@ -13289,3 +13289,664 @@ html[data-locale-switching] .ow-page-fade {
     color: rgba(244, 241, 234, 0.55);
   }
 }
+
+/* ============ Visual editor + image picker (Phase 1, 2026-12-09) ============
+ * Admin-only styles: the shared ImageField + picker modal, the work
+ * gallery field, the tint swatch, the Homepage visual editor layout,
+ * and the in-iframe preview document helpers. Every selector is
+ * admin-scoped; the only public-adjacent rule is the reveal settle
+ * inside #admin-preview-root, a document the public never sees. */
+
+/* ---- ImageField (collapsed control) ---- */
+.admin-imgfield-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.admin-imgfield-thumb {
+  width: 96px;
+  height: 56px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #eef1ef;
+  border: 1px solid #e2e6e2;
+}
+.admin-imgfield-thumb.thumb-round {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.admin-imgfield-thumb.thumb-contain {
+  object-fit: contain;
+  background: #ffffff;
+}
+span.admin-imgfield-thumb.empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #8a918d;
+  border-style: dashed;
+}
+.admin-imgfield.compact .admin-imgfield-thumb {
+  width: 64px;
+  height: 44px;
+}
+.admin-imgfield-main {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.admin-imgfield-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2c3632;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+.admin-imgfield-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admin-imgfield-path-toggle {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #12544f;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ---- Image picker modal ---- */
+.admin-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(16, 24, 21, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.admin-picker {
+  background: #ffffff;
+  border-radius: 14px;
+  width: min(900px, 96vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+.admin-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e2e6e2;
+}
+.admin-picker-head strong {
+  font-size: 15px;
+  color: #11171a;
+}
+.admin-picker-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 12px 18px 0;
+}
+.admin-picker-tabs button {
+  border: 1px solid #cfd8d4;
+  background: #ffffff;
+  color: #5b6460;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.admin-picker-tabs button.active {
+  background: #12544f;
+  border-color: #12544f;
+  color: #ffffff;
+}
+.admin-picker-tools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 12px 18px;
+}
+.admin-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #cfd8d4;
+  border-radius: 9px;
+  padding: 0 10px;
+  height: 36px;
+  flex: 1;
+  min-width: 200px;
+  color: #8a918d;
+}
+.admin-picker-search input {
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #1d2421;
+}
+.admin-picker-chips {
+  display: flex;
+  gap: 6px;
+}
+.admin-picker-chip {
+  border: 1px solid #cfd8d4;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #5b6460;
+}
+.admin-picker-chip.active {
+  background: #12544f;
+  border-color: #12544f;
+  color: #ffffff;
+}
+.admin-picker-grid {
+  overflow-y: auto;
+  padding: 4px 18px 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+.admin-picker-note {
+  grid-column: 1 / -1;
+  color: #5b6460;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.admin-picker-error {
+  color: #b3402f;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.admin-picker-tile {
+  position: relative;
+  border: 2px solid #e2e6e2;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 6px;
+  cursor: pointer;
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  font: inherit;
+}
+.admin-picker-tile:hover {
+  border-color: #12544f;
+}
+.admin-picker-tile.selected {
+  border-color: #12544f;
+  box-shadow: 0 0 0 2px rgba(18, 84, 79, 0.25);
+}
+.admin-picker-tile img {
+  width: 100%;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #eef1ef;
+}
+.admin-picker-tile-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2c3632;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-picker-tile-meta {
+  font-size: 11px;
+  color: #8a918d;
+}
+.admin-picker-tile-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #12544f;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 999px;
+}
+.admin-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid #e2e6e2;
+}
+.admin-picker-count {
+  font-size: 13px;
+  color: #5b6460;
+  font-weight: 600;
+}
+.admin-picker-foot-actions {
+  display: flex;
+  gap: 8px;
+}
+.admin-picker-drop {
+  margin: 18px;
+  border: 2px dashed #cbd5d0;
+  border-radius: 12px;
+  padding: 36px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: #5b6460;
+}
+.admin-picker-drop.over {
+  border-color: #12544f;
+  background: #f2f7f5;
+}
+.admin-picker-drop p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+/* ---- Gallery field ---- */
+.admin-gallery-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.admin-gallery-item {
+  position: relative;
+  margin: 0;
+  width: 110px;
+}
+.admin-gallery-item img {
+  width: 110px;
+  height: 74px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e2e6e2;
+  display: block;
+  background: #eef1ef;
+}
+.admin-gallery-item figcaption {
+  font-size: 11px;
+  color: #5b6460;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 4px;
+}
+.admin-gallery-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid #e2e6e2;
+  background: #ffffff;
+  color: #b3402f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.admin-gallery-item .admin-confirm-delete {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  background: #ffffff;
+  border: 1px solid #e2e6e2;
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+/* ---- Tint field ---- */
+.admin-tint {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.admin-tint-swatch {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid #cfd8d4;
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+  background: repeating-conic-gradient(#e8ebe9 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px;
+}
+.admin-tint-swatch input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.admin-tint-hex {
+  width: 190px;
+}
+
+/* ---- Homepage visual editor ---- */
+.admin-visual-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eef1ef;
+  padding-bottom: 14px;
+}
+.admin-visual-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-visual-nav-item {
+  border: 1px solid #e2e6e2;
+  background: #fafbfa;
+  color: #5b6460;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.admin-visual-nav-item:hover {
+  color: #12544f;
+  border-color: #12544f;
+}
+.admin-visual-nav-item.active {
+  background: #12544f;
+  border-color: #12544f;
+  color: #ffffff;
+}
+.admin-visual-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admin-visual-seg {
+  display: inline-flex;
+  border: 1px solid #cfd8d4;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.admin-visual-seg button {
+  border: 0;
+  background: #ffffff;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #5b6460;
+  cursor: pointer;
+}
+.admin-visual-seg button.active {
+  background: #12544f;
+  color: #ffffff;
+}
+.admin-visual-paneswitch {
+  display: none;
+}
+.admin-visual-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
+  margin-top: 16px;
+  align-items: start;
+}
+.admin-visual-stage {
+  position: relative;
+  background: #e9edeb;
+  border: 1px solid #e2e6e2;
+  border-radius: 12px;
+  padding: 28px 12px 14px;
+  min-width: 0;
+}
+.admin-visual-chip {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5b6460;
+}
+.admin-visual-framebox {
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(16, 24, 21, 0.18);
+}
+.admin-visual-framebox iframe {
+  border: 0;
+  display: block;
+  transform-origin: top left;
+  background: #ffffff;
+}
+.admin-visual-inspector {
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.admin-insp-group {
+  border: 1px solid #eef1ef;
+  border-radius: 10px;
+  padding: 14px;
+  background: #fdfdfd;
+  display: grid;
+  gap: 12px;
+}
+.admin-insp-group > h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #12544f;
+}
+.admin-insp-step {
+  border: 1px solid #e2e6e2;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.admin-insp-step-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fafbfa;
+  border: 0;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: #1d2421;
+  cursor: pointer;
+  text-align: left;
+}
+.admin-insp-step-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-insp-step-body {
+  padding: 12px;
+  border-top: 1px solid #eef1ef;
+  display: grid;
+  gap: 12px;
+}
+.admin-insp-list {
+  display: grid;
+  gap: 6px;
+}
+.admin-insp-list-row {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  border: 1px solid #e2e6e2;
+  background: #ffffff;
+  border-radius: 9px;
+  padding: 9px 11px;
+  font: inherit;
+  cursor: pointer;
+}
+.admin-insp-list-row strong {
+  font-size: 13.5px;
+  color: #1d2421;
+}
+.admin-insp-list-row span {
+  font-size: 12px;
+  color: #8a918d;
+}
+.admin-insp-list-row:hover {
+  border-color: #12544f;
+}
+
+@media (max-width: 1100px) {
+  .admin-visual-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-visual-paneswitch {
+    display: inline-flex;
+    border: 1px solid #cfd8d4;
+    border-radius: 9px;
+    overflow: hidden;
+    margin-top: 14px;
+  }
+  .admin-visual-paneswitch button {
+    border: 0;
+    background: #ffffff;
+    padding: 8px 16px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: #5b6460;
+    cursor: pointer;
+  }
+  .admin-visual-paneswitch button.active {
+    background: #12544f;
+    color: #ffffff;
+  }
+  .admin-visual-split.pane-edit .admin-visual-stage {
+    display: none;
+  }
+  .admin-visual-split.pane-preview .admin-visual-inspector {
+    display: none;
+  }
+  .admin-visual-inspector {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* ---- Preview document (inside the iframe) ---- */
+.admin-preview-blocked,
+.admin-preview-waiting {
+  padding: 48px 24px;
+  text-align: center;
+  color: #5b6460;
+}
+.admin-preview-waiting p {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #1d2421;
+}
+.admin-preview-waiting .admin-preview-waiting-sub {
+  font-size: 13px;
+  font-weight: 400;
+  color: #5b6460;
+}
+.admin-preview-wrap {
+  position: relative;
+  scroll-margin-top: 8px;
+}
+.admin-preview-wrap.is-selected {
+  outline: 2px solid #12544f;
+  outline-offset: -2px;
+}
+.admin-preview-wrap.is-hidden-on-site section {
+  opacity: 0.45;
+}
+.admin-preview-veil {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  background: #7a4b12;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.admin-preview-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  text-align: center;
+  padding: 26px 16px;
+  border: 1.5px dashed #c3ccc8;
+  background: #f7f9f8;
+  color: #5b6460;
+  font-size: 13px;
+}
+.admin-preview-empty strong {
+  color: #1d2421;
+  font-size: 14px;
+}
+/* The preview settles scroll-reveal instantly: the draft re-renders
+ * on every keystroke, and elements the page-level observer never
+ * re-scans would otherwise sit hidden. Content fidelity over motion,
+ * inside this document only. */
+#admin-preview-root [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}

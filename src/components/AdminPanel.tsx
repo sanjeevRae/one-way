@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pencil, Plus, Save, Trash2, X, Upload, ChevronDown, Menu } from "lucide-react";
+import { Pencil, Plus, Save, Trash2, X, ChevronDown, Menu } from "lucide-react";
 import MarkdownEditor from "@/components/MarkdownEditor";
+import { ImageField, ImageGalleryField, TintField } from "@/components/ImageField";
 import type {
   AboutContent,
   BlogPost,
@@ -35,6 +36,23 @@ import {
 
 type Tab = "dashboard" | "blogs" | "privacy" | "terms" | "careers" | "testimonials" | "faqs" | "branding" | "intro" | "services" | "work" | "clients" | "about" | "pricing" | "uitext" | "seo";
 type Status = { kind: "success" | "error"; message: string } | null;
+
+/** The homepage sections the visual editor can select, in navigator
+ *  order. Mirrors the sections HomeSections composes (the client logo
+ *  strip sits between Hero and Services but has no fields of its own —
+ *  it renders the Clients tab's data). */
+type HomeSectionKey = "hero" | "process" | "services" | "founder" | "name" | "reviews" | "faq" | "cta";
+
+const HOME_SECTIONS: Array<{ key: HomeSectionKey; label: string }> = [
+  { key: "hero", label: "Hero" },
+  { key: "process", label: "Process steps" },
+  { key: "services", label: "Services strip" },
+  { key: "founder", label: "Founder" },
+  { key: "name", label: "Name meaning" },
+  { key: "reviews", label: "Reviews" },
+  { key: "faq", label: "FAQ" },
+  { key: "cta", label: "Closing CTA" },
+];
 
 // Local copy of the empty About block (content.ts itself is server-only).
 const EMPTY_ABOUT: AboutContent = {
@@ -542,7 +560,6 @@ export default function AdminPanel() {
   const [pricingNoteHeadingDraft, setPricingNoteHeadingDraft] = useState("");
   const [pricingNoteTextDraft, setPricingNoteTextDraft] = useState("");
   const [pricingNoteContactDraft, setPricingNoteContactDraft] = useState("");
-  const [uploading, setUploading] = useState(false);
   const [privacyDraft, setPrivacyDraft] = useState({ title: "", content: "" });
   const [termsDraft, setTermsDraft] = useState({ title: "", content: "" });
   /* CMS conversion Phase 4: drafts for the database structures the older
@@ -565,6 +582,16 @@ export default function AdminPanel() {
   const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
   const [serviceLang, setServiceLang] = useState<"pt" | "en">("pt");
   const [introLang, setIntroLang] = useState<"pt" | "en">("pt");
+  /* ---- Visual editor (Homepage tab): preview pane + inspector ---- */
+  const [homeSection, setHomeSection] = useState<HomeSectionKey>("hero");
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+  const [previewReady, setPreviewReady] = useState(false);
+  const [mobilePane, setMobilePane] = useState<"edit" | "preview">("preview");
+  const [expandedStep, setExpandedStep] = useState<number | null>(0);
+  const [stageWidth, setStageWidth] = useState(0);
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const previewStageRef = useRef<HTMLDivElement | null>(null);
+  const previewTimer = useRef<number | null>(null);
   const [openBlocks, setOpenBlocks] = useState<Record<string, boolean>>({});
   const [saveBarState, setSaveBarState] = useState<"idle" | "saved" | "error">("idle");
   const savedTimer = useRef<number | null>(null);
@@ -974,6 +1001,12 @@ export default function AdminPanel() {
     window.location.href = "/";
   }
 
+  /** Image picker errors surface in the panel's status line, the same
+   *  place upload errors always went. */
+  function imageError(message: string) {
+    setStatus({ kind: "error", message });
+  }
+
   /* ---------------- Blogs ---------------- */
 
   /** Merges the open blog draft into a store copy (the save bar's step
@@ -1055,23 +1088,6 @@ export default function AdminPanel() {
     forgetRecord("testimonial", id, draftTestimonial?.id, () => setDraftTestimonial(null));
   }
 
-  async function handleTestimonialImage(file: File) {
-    if (!draftTestimonial) return;
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      setDraftTestimonial({ ...draftTestimonial, image: url });
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
-  }
-
   /* ---------------- FAQs ---------------- */
 
   function applyFaq(
@@ -1100,38 +1116,6 @@ export default function AdminPanel() {
 
   /* ---------------- Branding (hero logo) ---------------- */
 
-  async function handleHeroLogoUpload(file: File) {
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      setHeroLogoDraft(url);
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function handleHeroImageUpload(file: File) {
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      setHeroImageDraft(url);
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
-  }
-
   function applyBranding(base: SiteContent): SiteContent {
     return {
       ...base,
@@ -1159,22 +1143,6 @@ export default function AdminPanel() {
 
   function updateSiteSetting(key: string, value: string) {
     setSiteSettingsDraft((prev) => ({ ...prev, [key]: value }));
-  }
-
-  async function handleSiteImageUpload(key: string, file: File) {
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      updateSiteSetting(key, url);
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
   }
 
   /* ---------------- UI Text (ui_strings) ---------------- */
@@ -1208,26 +1176,6 @@ export default function AdminPanel() {
         [routeKey]: { ...(prev[routeKey] ?? {}), [locale]: { ...current, ...patch } },
       };
     });
-  }
-
-  async function handlePageSeoImageUpload(
-    routeKey: string,
-    locale: "pt" | "en",
-    file: File
-  ) {
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      updatePageSeo(routeKey, locale, { ogImage: url });
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
   }
 
   function applyPageSeo(base: SiteContent): SiteContent {
@@ -1998,40 +1946,8 @@ export default function AdminPanel() {
     );
   }
 
-  async function handleWorkBreakImageUpload(id: string, file: File) {
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      updateWork(id, { caseBreakImage: url });
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
-  }
-
   function removeWork(id: string) {
     setWorksDraft((prev) => prev.filter((w) => w.id !== id));
-  }
-
-  async function handleWorkImageUpload(id: string, file: File) {
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      updateWork(id, { image: url });
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
   }
 
   /* ---------------- Clients ---------------- */
@@ -2062,23 +1978,6 @@ export default function AdminPanel() {
   function deleteClient(id: string) {
     persist({ ...content, clients: content.clients.filter((c) => c.id !== id) });
     forgetRecord("client", id, draftClient?.id, () => setDraftClient(null));
-  }
-
-  async function handleClientLogoUpload(file: File) {
-    if (!draftClient) return;
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      setDraftClient({ ...draftClient, logo: url });
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
   }
 
   /* ---------------- About ---------------- */
@@ -2145,22 +2044,6 @@ export default function AdminPanel() {
       ...prev,
       values: prev.values.filter((_, i) => i !== index),
     }));
-  }
-
-  async function handleFounderPhotoUpload(file: File) {
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      setAboutDraft((prev) => ({ ...prev, founderPhoto: url }));
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
   }
 
   /* ---------------- Pricing ---------------- */
@@ -2257,22 +2140,6 @@ export default function AdminPanel() {
     }
     updateFeatureText(locale, kind, key, (draft?.text ?? "").trim());
     setFeatureTextNew((prev) => ({ ...prev, [slot]: { key: "", text: "" } }));
-  }
-
-  async function handlePricingHeroUpload(file: File) {
-    setUploading(true);
-    setStatus(null);
-    try {
-      const url = await uploadImage(file);
-      setPricingHeroDraft(url);
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
-      });
-    } finally {
-      setUploading(false);
-    }
   }
 
   function updatePricingPackage(id: string, patch: Partial<PricingPackage>) {
@@ -2449,6 +2316,62 @@ export default function AdminPanel() {
     const bundle = draftsBundle();
     snapshotData.current = JSON.parse(JSON.stringify(bundle)) as DraftsBundle;
     setSnapshotJson(stableStringify(bundle));
+  }
+
+  /**
+   * The full draft store for the live preview: EVERY slice folded into
+   * the loaded store unconditionally (the save path folds only dirty
+   * slices; the preview must show the draft exactly as it would save).
+   * The apply* merges are reused untouched — the preview can never
+   * diverge from what Save changes would write. An open record editor
+   * folds in only when it has unsaved edits AND passes the same
+   * validation the save path applies (checked inline first, because
+   * the apply* functions report failures through the status line and
+   * the preview must not raise save errors as a side effect).
+   */
+  function buildDraftStore(): SiteContent {
+    let next = content;
+    if (draftBlog && isRecordDirty("blog", draftBlog) && draftBlog.title.trim()) {
+      const r = applyBlog(next);
+      if (r) next = r.next;
+    }
+    if (draftCareer && isRecordDirty("career", draftCareer) && draftCareer.title.trim()) {
+      const r = applyCareer(next);
+      if (r) next = r.next;
+    }
+    if (
+      draftTestimonial &&
+      isRecordDirty("testimonial", draftTestimonial) &&
+      draftTestimonial.name.trim() &&
+      draftTestimonial.quote.trim()
+    ) {
+      const r = applyTestimonial(next);
+      if (r) next = r.next;
+    }
+    if (
+      draftFaq &&
+      isRecordDirty("faq", draftFaq) &&
+      draftFaq.question.trim() &&
+      draftFaq.answer.trim()
+    ) {
+      const r = applyFaq(next);
+      if (r) next = r.next;
+    }
+    if (draftClient && isRecordDirty("client", draftClient) && draftClient.name.trim()) {
+      const r = applyClient(next);
+      if (r) next = r.next;
+    }
+    next = applyIntro(next);
+    next = applyServices(next);
+    next = applyWork(next);
+    next = applyAbout(next);
+    next = applyPricing(next);
+    next = applyBranding(next);
+    next = applyUiText(next);
+    next = applyPageSeo(next);
+    next = applyLegal("privacy", next);
+    next = applyLegal("terms", next);
+    return next;
   }
 
   function sliceDirty<K extends keyof DraftsBundle>(key: K): boolean {
@@ -3026,16 +2949,15 @@ export default function AdminPanel() {
                     />
                   </div>
                   <div className="admin-field">
-                    <label>Image URL (optional)</label>
-                    <input
-                      className="admin-input"
+                    <label>Post image (optional)</label>
+                    <ImageField
                       value={draftBlog.image ?? ""}
-                      onChange={(e) => setDraftBlog({ ...draftBlog, image: e.target.value || undefined })}
-                      placeholder="/images/blog-preview.png"
+                      onChange={(path) =>
+                        setDraftBlog({ ...draftBlog, image: path || undefined })
+                      }
+                      hint="Shown at the top of the post page. Leave empty for no image."
+                      onError={imageError}
                     />
-                    <p className="admin-hint">
-                      e.g. /images/my-post.png. Leave blank for no image.
-                    </p>
                   </div>
                   <div className="admin-field">
                     <label>Content</label>
@@ -3287,48 +3209,15 @@ export default function AdminPanel() {
                   </div>
                   <div className="admin-field">
                     <label>Photo</label>
-                    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                      {draftTestimonial.image && (
-                        <Image
-                          src={draftTestimonial.image}
-                          alt="Preview"
-                          width={56}
-                          height={56}
-                          unoptimized
-                          style={{ borderRadius: "50%", objectFit: "cover" }}
-                        />
-                      )}
-                      <label className="admin-btn" style={{ cursor: "pointer" }}>
-                        <Upload size={14} /> {uploading ? "Uploading…" : "Upload photo"}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                          style={{ display: "none" }}
-                          disabled={uploading}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleTestimonialImage(file);
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                      {draftTestimonial.image && (
-                        <ConfirmDeleteButton
-                          onConfirm={() => setDraftTestimonial({ ...draftTestimonial, image: "" })}
-                          prompt="Remove?"
-                        >
-                          Remove
-                        </ConfirmDeleteButton>
-                      )}
-                    </div>
-                    <input
-                      className="admin-input"
-                      style={{ marginTop: 10 }}
+                    <ImageField
                       value={draftTestimonial.image ?? ""}
-                      onChange={(e) => setDraftTestimonial({ ...draftTestimonial, image: e.target.value || "" })}
-                      placeholder="…or paste an image URL (/uploads/photo.webp or https://…)"
+                      onChange={(path) =>
+                        setDraftTestimonial({ ...draftTestimonial, image: path })
+                      }
+                      thumb="round"
+                      hint="A square photo looks best, up to 4 MB."
+                      onError={imageError}
                     />
-                    <p className="admin-hint">Upload a square image, up to 4 MB. JPG, PNG, WebP, AVIF or GIF.</p>
                   </div>
                   <p className="admin-hint">
                     Press <strong>Save changes</strong> in the bar at the bottom
@@ -3443,52 +3332,100 @@ export default function AdminPanel() {
   }
 /* ---------------- Render: Branding ---------------- */
 
-  function renderIntro() {
+  /* ---------------- Homepage visual editor ----------------------------
+   * The Homepage tab is a visual editor: the REAL homepage sections
+   * render in the preview iframe from the folded draft (see
+   * buildDraftStore + AdminPreview), and the inspector on the right
+   * edits only the selected section's fields. Groups inside the
+   * inspector: Content, Media, and Style & extras (collapsed). */
+
+  function renderInspGroup(title: string, children: ReactNode) {
     return (
-      <div className="admin-card">
-        <div className="admin-card-head">
-          <h2>Homepage</h2>
-        </div>
-        <div className="admin-form">
-          <div className="admin-field">
-            <label>Homepage headline area</label>
-            {renderLangToggle(introLang, setIntroLang, "Hero language")}
-            {introLang === "pt" ? (
-              <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
+      <section className="admin-insp-group">
+        <h3>{title}</h3>
+        {children}
+      </section>
+    );
+  }
+
+  function renderHomeInspector() {
+    switch (homeSection) {
+      case "hero": {
+        const media = renderInspGroup(
+          "Media",
+          <>
+            <div className="admin-field">
+              <label>Desktop photo</label>
+              <ImageField
+                value={siteSettingsDraft.img_hero_desktop ?? ""}
+                onChange={(path) => updateSiteSetting("img_hero_desktop", path)}
+                emptyText="No desktop photo set"
+                onError={imageError}
+              />
+            </div>
+            <div className="admin-field">
+              <label>Phone photo</label>
+              <ImageField
+                value={siteSettingsDraft.img_hero_mobile ?? ""}
+                onChange={(path) => updateSiteSetting("img_hero_mobile", path)}
+                emptyText="No phone photo set"
+                hint="A portrait photo for phones. Empty = the desktop photo is cropped instead."
+                onError={imageError}
+              />
+            </div>
+          </>
+        );
+        if (introLang === "pt") {
+          return (
+            <>
+              {renderInspGroup(
+                "Content",
+                <>
+                  <div className="admin-field">
+                    <label>Small line above</label>
+                    <input
+                      className="admin-input"
+                      value={heroKickerDraft}
+                      onChange={(e) => setHeroKickerDraft(e.target.value)}
+                      placeholder="estúdio digital — brasil + nepal"
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Headline</label>
+                    <textarea
+                      className="admin-input"
+                      rows={2}
+                      value={heroHeadingDraft}
+                      onChange={(e) => setHeroHeadingDraft(e.target.value)}
+                      placeholder="Websites, *chatbots* e presença digital para *pequenas e médias empresas*"
+                    />
+                    <p className="admin-hint">
+                      Wrap a *word* in stars to set it in italic.
+                    </p>
+                  </div>
+                  <div className="admin-field">
+                    <label>Line below</label>
+                    <textarea
+                      className="admin-input"
+                      rows={2}
+                      value={heroOutcomeDraft}
+                      onChange={(e) => setHeroOutcomeDraft(e.target.value)}
+                      placeholder="Transformamos visitantes em clientes no WhatsApp…"
+                    />
+                  </div>
+                </>
+              )}
+              {media}
+            </>
+          );
+        }
+        return (
+          <>
+            {renderInspGroup(
+              "Content",
+              <>
                 <div className="admin-field">
-                  <label>Small line above the headline</label>
-                  <input
-                    className="admin-input"
-                    value={heroKickerDraft}
-                    onChange={(e) => setHeroKickerDraft(e.target.value)}
-                    placeholder="estúdio digital — brasil + nepal"
-                  />
-                </div>
-                <div className="admin-field">
-                  <label>Headline (use *word* for the italic accent)</label>
-                  <textarea
-                    className="admin-input"
-                    rows={2}
-                    value={heroHeadingDraft}
-                    onChange={(e) => setHeroHeadingDraft(e.target.value)}
-                    placeholder="Websites, *chatbots* e presença digital para *pequenas e médias empresas*"
-                  />
-                </div>
-                <div className="admin-field">
-                  <label>Line below the headline</label>
-                  <textarea
-                    className="admin-input"
-                    rows={2}
-                    value={heroOutcomeDraft}
-                    onChange={(e) => setHeroOutcomeDraft(e.target.value)}
-                    placeholder="Transformamos visitantes em clientes no WhatsApp…"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
-                <div className="admin-field">
-                  <label>Small line above the headline (English)</label>
+                  <label>Small line above</label>
                   <input
                     className="admin-input"
                     value={heroEnDraft.heroKicker}
@@ -3497,7 +3434,7 @@ export default function AdminPanel() {
                   />
                 </div>
                 <div className="admin-field">
-                  <label>Headline (English). Use *word* for the italic accent</label>
+                  <label>Headline</label>
                   <textarea
                     className="admin-input"
                     rows={2}
@@ -3505,9 +3442,12 @@ export default function AdminPanel() {
                     onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroHeading: e.target.value })}
                     placeholder="Websites, *chatbots* and digital presence…"
                   />
+                  <p className="admin-hint">
+                    Wrap a *word* in stars to set it in italic.
+                  </p>
                 </div>
                 <div className="admin-field">
-                  <label>Line below the headline (English)</label>
+                  <label>Line below</label>
                   <textarea
                     className="admin-input"
                     rows={2}
@@ -3520,62 +3460,463 @@ export default function AdminPanel() {
                   The English headline area is optional. Leave a field empty and
                   the English site uses the Portuguese text there instead.
                 </p>
-              </div>
+              </>
             )}
-          </div>
+            {media}
+          </>
+        );
+      }
 
-          <div className="admin-field">
-            <label>Process steps (shown on the homepage, in order)</label>
-            {homeProcessDraft.length === 0 && (
-              <p className="admin-hint">No steps yet — the process section stays hidden while empty.</p>
-            )}
-            {homeProcessDraft.map((step, i) => (
-              <div key={i} style={{ marginBottom: 10 }}>
-                <div
-                  style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
+      case "process": {
+        return (
+          <>
+            {renderSectionToggle("process", "Process steps")}
+            {renderInspGroup(
+              "Content",
+              <>
+                {homeProcessDraft.length === 0 && (
+                  <p className="admin-hint">
+                    No steps yet — the process section stays hidden while empty.
+                  </p>
+                )}
+                {homeProcessDraft.map((step, i) => {
+                  const open = expandedStep === i;
+                  return (
+                    <div key={i} className="admin-insp-step">
+                      <button
+                        type="button"
+                        className="admin-insp-step-head"
+                        aria-expanded={open}
+                        onClick={() => setExpandedStep(open ? null : i)}
+                      >
+                        <span className="admin-insp-step-title">
+                          {step.title.trim() || `Step ${i + 1}`}
+                        </span>
+                        <ChevronDown
+                          size={15}
+                          style={{ transform: open ? "rotate(180deg)" : "none", flex: "none" }}
+                        />
+                      </button>
+                      {open && (
+                        <div className="admin-insp-step-body">
+                          <div className="admin-field">
+                            <label>Step title</label>
+                            <input
+                              className="admin-input"
+                              value={step.title}
+                              onChange={(e) => updateHomeProcessStep(i, { title: e.target.value })}
+                              placeholder={`Step ${i + 1} title`}
+                            />
+                          </div>
+                          <div className="admin-field">
+                            <label>Step text</label>
+                            <textarea
+                              className="admin-input"
+                              rows={2}
+                              value={step.text}
+                              onChange={(e) => updateHomeProcessStep(i, { text: e.target.value })}
+                              placeholder="One line about this step"
+                            />
+                          </div>
+                          <div className="admin-field">
+                            <label>Step photo</label>
+                            <ImageField
+                              compact
+                              value={step.image ?? ""}
+                              onChange={(path) => updateHomeProcessStep(i, { image: path })}
+                              emptyText="No photo — tinted capsule only"
+                              onError={imageError}
+                            />
+                          </div>
+                          <div className="admin-field">
+                            <label>Card tint</label>
+                            <TintField
+                              value={step.tint ?? ""}
+                              onChange={(value) => updateHomeProcessStep(i, { tint: value })}
+                            />
+                          </div>
+                          <ConfirmDeleteButton
+                            onConfirm={() => {
+                              removeHomeProcessStep(i);
+                              setExpandedStep(null);
+                            }}
+                            ariaLabel={`Remove step ${step.title || i + 1}`}
+                          >
+                            <Trash2 size={14} /> Remove step
+                          </ConfirmDeleteButton>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => {
+                    addHomeProcessStep();
+                    setExpandedStep(homeProcessDraft.length);
+                  }}
                 >
+                  <Plus size={14} /> Add step
+                </button>
+              </>
+            )}
+          </>
+        );
+      }
+
+      case "services": {
+        return (
+          <>
+            {renderSectionToggle("services", "Services", "It also stays hidden while there are no services in the database.")}
+            {renderInspGroup(
+              "Content",
+              <>
+                <p className="admin-hint">
+                  The strip shows your services in order. The words and photos
+                  live in the Services editor — pick one to jump straight to it.
+                </p>
+                <div className="admin-insp-list">
+                  {servicesDraft.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className="admin-insp-list-row"
+                      onClick={() => {
+                        setSelectedServiceId(s.id);
+                        goTab("services");
+                      }}
+                    >
+                      <strong>{s.label || "Untitled service"}</strong>
+                      <span>{s.summary || "No one-line summary yet"}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        );
+      }
+
+      case "founder": {
+        return (
+          <>
+            {renderInspGroup(
+              "Content",
+              <>
+                <p className="admin-hint">
+                  This section shows on the site only when a photo and a
+                  greeting are both set.
+                </p>
+                <div className="admin-field">
+                  <label>Greeting</label>
                   <input
                     className="admin-input"
-                    style={{ width: 220, flex: "none" }}
-                    value={step.title}
-                    onChange={(e) => updateHomeProcessStep(i, { title: e.target.value })}
-                    placeholder={`Step ${i + 1} title`}
+                    value={aboutDraft.founderGreeting}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderGreeting: e.target.value })}
+                    placeholder="Olá, eu sou o Matheus"
                   />
+                </div>
+                <div className="admin-field">
+                  <label>“I help…” line</label>
                   <textarea
                     className="admin-input"
                     rows={2}
-                    value={step.text}
-                    onChange={(e) => updateHomeProcessStep(i, { text: e.target.value })}
-                    placeholder="One line about this step"
-                  />
-                  <ConfirmDeleteButton
-                    onConfirm={() => removeHomeProcessStep(i)}
-                    ariaLabel={`Remove step ${step.title || i + 1}`}
-                  >
-                    <Trash2 size={14} />
-                  </ConfirmDeleteButton>
-                </div>
-                <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                  <input
-                    className="admin-input"
-                    value={step.image ?? ""}
-                    onChange={(e) => updateHomeProcessStep(i, { image: e.target.value })}
-                    placeholder="Step photo path (optional, e.g. /images/site/process-1.jpg)"
-                  />
-                  <input
-                    className="admin-input"
-                    style={{ width: 180, flex: "none" }}
-                    value={step.tint ?? ""}
-                    onChange={(e) => updateHomeProcessStep(i, { tint: e.target.value })}
-                    placeholder="Card tint (optional)"
+                    value={aboutDraft.founderHelp}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderHelp: e.target.value })}
+                    placeholder="Ajudo pequenas e médias empresas a…"
                   />
                 </div>
+                <div className="admin-field">
+                  <label>Highlighted phrase</label>
+                  <input
+                    className="admin-input"
+                    value={aboutDraft.founderHighlight}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderHighlight: e.target.value })}
+                    placeholder="A phrase from the line above"
+                  />
+                  <p className="admin-hint">
+                    Gets the gold hand-drawn underline in the line above.
+                  </p>
+                </div>
+                <div className="admin-field">
+                  <label>Story line</label>
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={aboutDraft.founderBridge}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderBridge: e.target.value })}
+                    placeholder="The short Brazil–Nepal story line"
+                  />
+                </div>
+              </>
+            )}
+            {renderInspGroup(
+              "Media",
+              <div className="admin-field">
+                <label>Founder photo</label>
+                <ImageField
+                  value={aboutDraft.founderPhoto}
+                  onChange={(path) => setAboutDraft({ ...aboutDraft, founderPhoto: path })}
+                  hint="Black & white looks best."
+                  onError={imageError}
+                />
               </div>
+            )}
+          </>
+        );
+      }
+
+      case "name": {
+        return renderInspGroup(
+          "Content",
+          <>
+            <div className="admin-field">
+              <label>Section heading</label>
+              <input
+                className="admin-input"
+                value={aboutDraft.nameTitle}
+                onChange={(e) => setAboutDraft({ ...aboutDraft, nameTitle: e.target.value })}
+                placeholder="O que significa One Way"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Name story</label>
+              <textarea
+                className="admin-input"
+                rows={6}
+                value={aboutDraft.nameText}
+                onChange={(e) => setAboutDraft({ ...aboutDraft, nameText: e.target.value })}
+                placeholder="one way · inglês — caminho único…"
+              />
+              <p className="admin-hint">
+                The first sentence becomes the small dictionary line; the
+                rest is the story.
+              </p>
+            </div>
+          </>
+        );
+      }
+
+      case "reviews": {
+        const n = content.testimonials.length;
+        return (
+          <>
+            {renderSectionToggle("testimonials", "Customer reviews", "It also stays hidden while there are no reviews.")}
+            {renderInspGroup(
+              "Content",
+              <>
+                <p className="admin-hint">
+                  {n === 0
+                    ? "No reviews yet — the section appears on the homepage with the first one."
+                    : `${n} review${n === 1 ? "" : "s"} on the site.`}{" "}
+                  Reviews are written in their own editor.
+                </p>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-primary"
+                  onClick={() => goTab("testimonials")}
+                >
+                  <Pencil size={14} /> Open reviews editor
+                </button>
+              </>
+            )}
+          </>
+        );
+      }
+
+      case "faq": {
+        const n = content.faqs.length;
+        return (
+          <>
+            {renderSectionToggle("faqs", "Questions & answers", "It also stays hidden while there are no questions.")}
+            {renderInspGroup(
+              "Content",
+              <>
+                <p className="admin-hint">
+                  {n === 0
+                    ? "No questions yet — the section appears on the homepage with the first one."
+                    : `${n} question${n === 1 ? "" : "s"} on the site (the first five show on the homepage).`}{" "}
+                  Questions are written in their own editor.
+                </p>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-primary"
+                  onClick={() => goTab("faqs")}
+                >
+                  <Pencil size={14} /> Open FAQ editor
+                </button>
+              </>
+            )}
+          </>
+        );
+      }
+
+      case "cta": {
+        return (
+          <>
+            {renderInspGroup(
+              "Content",
+              <>
+                <div className="admin-field">
+                  <label>Band heading</label>
+                  <input
+                    className="admin-input"
+                    value={uiDraft[introLang]?.["cta.bandHeading"] ?? ""}
+                    onChange={(e) => updateUiString(introLang, "cta.bandHeading", e.target.value)}
+                    placeholder="Vamos conversar?"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Band line</label>
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={uiDraft[introLang]?.["cta.bandLine"] ?? ""}
+                    onChange={(e) => updateUiString(introLang, "cta.bandLine", e.target.value)}
+                    placeholder="One line under the heading"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Button label</label>
+                  <input
+                    className="admin-input"
+                    value={uiDraft[introLang]?.["cta.contact"] ?? ""}
+                    onChange={(e) => updateUiString(introLang, "cta.contact", e.target.value)}
+                    placeholder="Fale conosco"
+                  />
+                  <p className="admin-hint">
+                    This label is shared by every WhatsApp button on the site.
+                  </p>
+                </div>
+              </>
+            )}
+            {renderDisclosure(
+              "home-cta-extras",
+              "Style & extras",
+              <div className="admin-field">
+                <label>WhatsApp number</label>
+                <input
+                  className="admin-input"
+                  value={contactPhoneDraft}
+                  onChange={(e) => setContactPhoneDraft(e.target.value)}
+                  placeholder="+977 …"
+                />
+                <p className="admin-hint">
+                  Every WhatsApp button on the site writes to this number. It
+                  is also the footer phone — edited here, saved with
+                  everything else.
+                </p>
+              </div>
+            )}
+          </>
+        );
+      }
+    }
+  }
+
+  function renderIntro() {
+    const deviceWidth = previewDevice === "desktop" ? 1280 : 390;
+    const frameHeight = previewDevice === "desktop" ? 900 : 780;
+    const scale = stageWidth > 0 ? Math.min(1, stageWidth / deviceWidth) : 1;
+    const sectionLabel =
+      HOME_SECTIONS.find((s) => s.key === homeSection)?.label ?? "";
+    return (
+      <div className="admin-card admin-visual-card">
+        <div className="admin-card-head">
+          <h2>Homepage</h2>
+          <span className="admin-hint" style={{ margin: 0 }}>
+            What you see is the real page, with your unsaved changes.
+          </span>
+        </div>
+
+        <div className="admin-visual-toolbar">
+          <nav className="admin-visual-nav" aria-label="Homepage sections">
+            {HOME_SECTIONS.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={`admin-visual-nav-item${homeSection === s.key ? " active" : ""}`}
+                aria-current={homeSection === s.key ? "true" : undefined}
+                onClick={() => selectHomeSection(s.key)}
+              >
+                {s.label}
+              </button>
             ))}
-            <button type="button" className="admin-btn" onClick={addHomeProcessStep}>
-              <Plus size={14} /> Add step
-            </button>
+          </nav>
+          <div className="admin-visual-tools">
+            {renderLangToggle(introLang, setIntroLang, "Preview language")}
+            <div className="admin-visual-seg" role="group" aria-label="Preview device">
+              <button
+                type="button"
+                className={previewDevice === "desktop" ? "active" : ""}
+                aria-pressed={previewDevice === "desktop"}
+                onClick={() => setPreviewDevice("desktop")}
+              >
+                Desktop
+              </button>
+              <button
+                type="button"
+                className={previewDevice === "mobile" ? "active" : ""}
+                aria-pressed={previewDevice === "mobile"}
+                onClick={() => setPreviewDevice("mobile")}
+              >
+                Mobile
+              </button>
+            </div>
           </div>
+        </div>
+
+        <div className="admin-visual-paneswitch" role="group" aria-label="Editor or preview">
+          <button
+            type="button"
+            className={mobilePane === "preview" ? "active" : ""}
+            aria-pressed={mobilePane === "preview"}
+            onClick={() => setMobilePane("preview")}
+          >
+            Preview
+          </button>
+          <button
+            type="button"
+            className={mobilePane === "edit" ? "active" : ""}
+            aria-pressed={mobilePane === "edit"}
+            onClick={() => setMobilePane("edit")}
+          >
+            Edit
+          </button>
+        </div>
+
+        <div className={`admin-visual-split pane-${mobilePane}`}>
+          <div className="admin-visual-stage" ref={previewStageRef}>
+            <span className="admin-visual-chip">
+              {sectionLabel} · {previewDevice === "desktop" ? "Desktop" : "Mobile"}
+            </span>
+            <div
+              className="admin-visual-framebox"
+              style={{
+                width: Math.max(1, Math.round(deviceWidth * scale)),
+                height: Math.max(1, Math.round(frameHeight * scale)),
+              }}
+            >
+              <iframe
+                ref={previewFrameRef}
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/preview`}
+                title="Homepage live preview"
+                onLoad={() => setPreviewReady(false)}
+                style={{
+                  width: deviceWidth,
+                  height: frameHeight,
+                  transform: `scale(${scale})`,
+                }}
+              />
+            </div>
+            {!previewReady && (
+              <p className="admin-hint" style={{ textAlign: "center", marginTop: 10 }}>
+                Loading the preview…
+              </p>
+            )}
+          </div>
+          <div className="admin-visual-inspector">{renderHomeInspector()}</div>
         </div>
       </div>
     );
@@ -3860,17 +4201,6 @@ export default function AdminPanel() {
               />
               <input
                 className="admin-input"
-                style={{ width: 220, flex: "none" }}
-                value={extra.image}
-                onChange={(e) =>
-                  updateServiceTranslationExtra(service.id, locale, xi, {
-                    image: e.target.value,
-                  })
-                }
-                placeholder="Photo path (optional)"
-              />
-              <input
-                className="admin-input"
                 style={{ width: 130, flex: "none" }}
                 value={extra.visual}
                 onChange={(e) =>
@@ -3879,6 +4209,18 @@ export default function AdminPanel() {
                   })
                 }
                 placeholder="Visual (chat)"
+              />
+            </div>
+            <div className="admin-field" style={{ marginTop: 8 }}>
+              <label>Section photo (optional)</label>
+              <ImageField
+                compact
+                value={extra.image}
+                onChange={(path) =>
+                  updateServiceTranslationExtra(service.id, locale, xi, { image: path })
+                }
+                emptyText="No photo"
+                onError={imageError}
               />
             </div>
           </div>
@@ -3934,12 +4276,15 @@ export default function AdminPanel() {
           >
             <Plus size={14} /> Add column
           </button>
-          <input
-            className="admin-input"
-            style={{ width: 260 }}
+        </div>
+        <div className="admin-field" style={{ marginTop: 10 }}>
+          <label>Working-with-us photo</label>
+          <ImageField
+            compact
             value={tr.workImage}
-            onChange={(e) => upd({ workImage: e.target.value })}
-            placeholder="Working-with-us photo path"
+            onChange={(path) => upd({ workImage: path })}
+            emptyText="No photo"
+            onError={imageError}
           />
         </div>
       </div>
@@ -4199,21 +4544,22 @@ export default function AdminPanel() {
               />
               <input
                 className="admin-input"
-                style={{ width: 220, flex: "none" }}
-                value={extra.image}
-                onChange={(e) =>
-                  updateServiceExtra(service.id, xi, { image: e.target.value })
-                }
-                placeholder="Photo path (optional)"
-              />
-              <input
-                className="admin-input"
                 style={{ width: 130, flex: "none" }}
                 value={extra.visual}
                 onChange={(e) =>
                   updateServiceExtra(service.id, xi, { visual: e.target.value })
                 }
                 placeholder="Visual (chat)"
+              />
+            </div>
+            <div className="admin-field" style={{ marginTop: 8 }}>
+              <label>Section photo (optional)</label>
+              <ImageField
+                compact
+                value={extra.image}
+                onChange={(path) => updateServiceExtra(service.id, xi, { image: path })}
+                emptyText="No photo"
+                onError={imageError}
               />
             </div>
           </div>
@@ -4255,13 +4601,15 @@ export default function AdminPanel() {
           <button type="button" className="admin-btn" onClick={() => addServiceWork(service.id)}>
             <Plus size={14} /> Add column
           </button>
-          <input
-            className="admin-input"
-            style={{ width: 260 }}
+        </div>
+        <div className="admin-field" style={{ marginTop: 10 }}>
+          <label>Working-with-us photo</label>
+          <ImageField
+            compact
             value={service.workImage ?? ""}
-            onChange={(e) => updateService(service.id, { workImage: e.target.value })}
-            placeholder="Working-with-us photo path"
-            aria-label="Working-with-us photo path"
+            onChange={(path) => updateService(service.id, { workImage: path })}
+            emptyText="No photo"
+            onError={imageError}
           />
         </div>
       </div>
@@ -4358,40 +4706,14 @@ export default function AdminPanel() {
           style={{ marginBottom: 8 }}
           aria-label="Short description"
         />
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
-          {work.image && (
-            <Image
-              src={work.image}
-              alt={work.title || "Work preview"}
-              width={72}
-              height={48}
-              unoptimized
-              style={{ objectFit: "cover", borderRadius: 6 }}
-            />
-          )}
-          <label className="admin-btn" style={{ cursor: "pointer" }}>
-            <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-              style={{ display: "none" }}
-              disabled={uploading}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleWorkImageUpload(work.id, file);
-                e.target.value = "";
-              }}
-            />
-          </label>
+        <div className="admin-field">
+          <label>Main image</label>
+          <ImageField
+            value={work.image}
+            onChange={(path) => updateWork(work.id, { image: path })}
+            onError={imageError}
+          />
         </div>
-        <input
-          className="admin-input"
-          value={work.image}
-          onChange={(e) => updateWork(work.id, { image: e.target.value })}
-          placeholder="…or paste an image URL (/brand.avif or https://…)"
-          style={{ marginBottom: 8 }}
-          aria-label="Image URL"
-        />
         <input
           className="admin-input"
           value={work.tags.join(", ")}
@@ -4442,17 +4764,14 @@ export default function AdminPanel() {
           style={{ marginBottom: 8 }}
           aria-label="Case study — results"
         />
-        <textarea
-          className="admin-input"
-          rows={2}
-          value={(work.gallery ?? []).join("\n")}
-          onChange={(e) =>
-            updateWork(work.id, { gallery: e.target.value.split("\n") })
-          }
-          placeholder="Gallery image URLs — one per line"
-          style={{ marginBottom: 8 }}
-          aria-label="Gallery image URLs"
-        />
+        <div className="admin-field">
+          <label>Gallery images</label>
+          <ImageGalleryField
+            values={work.gallery ?? []}
+            onChange={(paths) => updateWork(work.id, { gallery: paths })}
+            onError={imageError}
+          />
+        </div>
         <input
           className="admin-input"
           value={(work.serviceSlugs ?? []).join(", ")}
@@ -4544,50 +4863,14 @@ export default function AdminPanel() {
             style={{ marginBottom: 8 }}
             aria-label="Caption under the figures"
           />
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              alignItems: "center",
-              flexWrap: "wrap",
-              marginBottom: 8,
-            }}
-          >
-            {work.caseBreakImage && (
-              <Image
-                src={work.caseBreakImage}
-                alt="Case break preview"
-                width={72}
-                height={48}
-                unoptimized
-                style={{ objectFit: "cover", borderRadius: 6 }}
-              />
-            )}
-            <label className="admin-btn" style={{ cursor: "pointer" }}>
-              <Upload size={14} /> {uploading ? "Uploading…" : "Upload break photo"}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                style={{ display: "none" }}
-                disabled={uploading}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleWorkBreakImageUpload(work.id, file);
-                  e.target.value = "";
-                }}
-              />
-            </label>
+          <div className="admin-field">
+            <label>Break photo (full-width, after “The client”)</label>
+            <ImageField
+              value={work.caseBreakImage ?? ""}
+              onChange={(path) => updateWork(work.id, { caseBreakImage: path })}
+              onError={imageError}
+            />
           </div>
-          <input
-            className="admin-input"
-            value={work.caseBreakImage ?? ""}
-            onChange={(e) =>
-              updateWork(work.id, { caseBreakImage: e.target.value })
-            }
-            placeholder="…or paste the full-width break photo URL (shown after “The client”)"
-            style={{ marginBottom: 8 }}
-            aria-label="Break photo URL"
-          />
           <textarea
             className="admin-input"
             rows={3}
@@ -4962,51 +5245,12 @@ export default function AdminPanel() {
               <div style={{ display: "grid", gap: 16, marginTop: 14 }}>
                 <div className="admin-field">
                   <label>Top banner image (optional, full-width, 30% of screen height)</label>
-                  <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                    {pricingHeroDraft && (
-                      <Image
-                        src={pricingHeroDraft}
-                        alt="Pricing banner preview"
-                        width={120}
-                        height={56}
-                        unoptimized
-                        style={{ objectFit: "cover", borderRadius: 8 }}
-                      />
-                    )}
-                    <label className="admin-btn" style={{ cursor: "pointer" }}>
-                      <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                        style={{ display: "none" }}
-                        disabled={uploading}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handlePricingHeroUpload(file);
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                    {pricingHeroDraft && (
-                      <ConfirmDeleteButton
-                        onConfirm={() => setPricingHeroDraft("")}
-                        prompt="Remove?"
-                      >
-                        Remove image
-                      </ConfirmDeleteButton>
-                    )}
-                  </div>
-                  <input
-                    className="admin-input"
-                    style={{ marginTop: 10 }}
+                  <ImageField
                     value={pricingHeroDraft}
-                    onChange={(e) => setPricingHeroDraft(e.target.value)}
-                    placeholder="…or paste an image URL (/uploads/banner.jpg or https://…)"
+                    onChange={setPricingHeroDraft}
+                    hint="Leave empty to hide the banner completely. A wide image (1920×600 or similar) looks best."
+                    onError={imageError}
                   />
-                  <p className="admin-hint">
-                    Leave empty to hide the banner completely. A wide image (1920×600 or
-                    similar) looks best.
-                  </p>
                 </div>
 
                 <div className="admin-field">
@@ -5110,71 +5354,20 @@ export default function AdminPanel() {
   }
 
   /**
-   * One img_* media slot in the Branding tab's site-settings section:
-   * preview, upload button and a URL/path input, all bound to
-   * siteSettingsDraft[key] — the same upload/pick pattern as the other
-   * image fields in this panel.
+   * One img_* media slot in the Branding tab's site-settings section,
+   * bound to siteSettingsDraft[key] and edited through the shared
+   * image picker like every other image field in this panel.
    */
   function renderSiteImageSlot(key: string, label: string) {
     const value = siteSettingsDraft[key] ?? "";
     return (
       <div className="admin-field" key={key}>
         <label>{label}</label>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          {value ? (
-            <Image
-              src={value}
-              alt={`${label} preview`}
-              width={96}
-              height={56}
-              unoptimized
-              style={{ objectFit: "cover", background: "#fff", borderRadius: 8 }}
-            />
-          ) : (
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                height: 56,
-                padding: "0 12px",
-                border: "1px dashed #cbd5d0",
-                borderRadius: 8,
-                color: "#6b736f",
-                fontSize: 13,
-              }}
-            >
-              Not set — the built-in image is used
-            </span>
-          )}
-          <label className="admin-btn" style={{ cursor: "pointer" }}>
-            <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-              style={{ display: "none" }}
-              disabled={uploading}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleSiteImageUpload(key, file);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          {value && (
-            <ConfirmDeleteButton
-              onConfirm={() => updateSiteSetting(key, "")}
-              prompt="Remove?"
-            >
-              Clear
-            </ConfirmDeleteButton>
-          )}
-        </div>
-        <input
-          className="admin-input"
-          style={{ marginTop: 10 }}
+        <ImageField
           value={value}
-          onChange={(e) => updateSiteSetting(key, e.target.value)}
-          placeholder="…or paste an image URL (/images/site/… or https://…)"
+          onChange={(path) => updateSiteSetting(key, path)}
+          emptyText="Not set — the built-in image is used"
+          onError={imageError}
         />
       </div>
     );
@@ -5516,50 +5709,13 @@ export default function AdminPanel() {
                   </div>
                   <div className="admin-field">
                     <label>Logo</label>
-                    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                      {draftClient.logo && (
-                        <Image
-                          src={draftClient.logo}
-                          alt="Logo preview"
-                          width={96}
-                          height={48}
-                          unoptimized
-                          style={{ objectFit: "contain" }}
-                        />
-                      )}
-                      <label className="admin-btn" style={{ cursor: "pointer" }}>
-                        <Upload size={14} /> {uploading ? "Uploading…" : "Upload logo"}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
-                          style={{ display: "none" }}
-                          disabled={uploading}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleClientLogoUpload(file);
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                      {draftClient.logo && (
-                        <ConfirmDeleteButton
-                          onConfirm={() => setDraftClient({ ...draftClient, logo: "" })}
-                          prompt="Remove?"
-                        >
-                          Remove
-                        </ConfirmDeleteButton>
-                      )}
-                    </div>
-                    <input
-                      className="admin-input"
-                      style={{ marginTop: 10 }}
+                    <ImageField
                       value={draftClient.logo}
-                      onChange={(e) => setDraftClient({ ...draftClient, logo: e.target.value })}
-                      placeholder="…or paste a logo URL (/uploads/logo.webp or https://…)"
+                      onChange={(path) => setDraftClient({ ...draftClient, logo: path })}
+                      thumb="contain"
+                      hint="Leave empty to show the client name as text in the logo strip."
+                      onError={imageError}
                     />
-                    <p className="admin-hint">
-                      Leave empty to show the client name as text in the logo strip.
-                    </p>
                   </div>
                   <div className="admin-form-row">
                     <div className="admin-field">
@@ -5623,51 +5779,12 @@ export default function AdminPanel() {
           </div>
           <div className="admin-field">
             <label>Founder photo (black &amp; white looks best)</label>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              {aboutDraft.founderPhoto && (
-                <Image
-                  src={aboutDraft.founderPhoto}
-                  alt="Founder preview"
-                  width={72}
-                  height={72}
-                  unoptimized
-                  style={{ objectFit: "cover", borderRadius: 8 }}
-                />
-              )}
-              <label className="admin-btn" style={{ cursor: "pointer" }}>
-                <Upload size={14} /> {uploading ? "Uploading…" : "Upload photo"}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                  style={{ display: "none" }}
-                  disabled={uploading}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleFounderPhotoUpload(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {aboutDraft.founderPhoto && (
-                <ConfirmDeleteButton
-                  onConfirm={() => setAboutDraft({ ...aboutDraft, founderPhoto: "" })}
-                  prompt="Remove?"
-                >
-                  Remove
-                </ConfirmDeleteButton>
-              )}
-            </div>
-            <input
-              className="admin-input"
-              style={{ marginTop: 10 }}
+            <ImageField
               value={aboutDraft.founderPhoto}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, founderPhoto: e.target.value })}
-              placeholder="…or paste an image URL (/uploads/founder.webp or https://…)"
+              onChange={(path) => setAboutDraft({ ...aboutDraft, founderPhoto: path })}
+              hint="The founder section stays hidden on the site until the photo and the texts below exist."
+              onError={imageError}
             />
-            <p className="admin-hint">
-              The founder section stays hidden on the site until the photo and the texts
-              below exist.
-            </p>
           </div>
           <div className="admin-field">
             <label>Founder greeting</label>
@@ -6098,31 +6215,18 @@ export default function AdminPanel() {
                       />
                     )}
                     {fields.ogImage && (
-                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                      <input
-                        className="admin-input"
-                        style={{ flex: 1, minWidth: 220 }}
-                        value={entry.ogImage}
-                        onChange={(e) =>
-                          updatePageSeo(routeKey, locale, { ogImage: e.target.value })
-                        }
-                        placeholder="Share image URL (optional)"
-                      />
-                      <label className="admin-btn" style={{ cursor: "pointer" }}>
-                        <Upload size={14} /> {uploading ? "Uploading…" : "Upload"}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                          style={{ display: "none" }}
-                          disabled={uploading}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handlePageSeoImageUpload(routeKey, locale, file);
-                            e.target.value = "";
-                          }}
+                      <div className="admin-field" style={{ marginTop: 6 }}>
+                        <label>Share image (optional)</label>
+                        <ImageField
+                          compact
+                          value={entry.ogImage}
+                          onChange={(path) =>
+                            updatePageSeo(routeKey, locale, { ogImage: path })
+                          }
+                          emptyText="No share image"
+                          onError={imageError}
                         />
-                      </label>
-                    </div>
+                      </div>
                     )}
                   </div>
                 );
@@ -6186,6 +6290,73 @@ export default function AdminPanel() {
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
+
+  /* ---------------- Live preview channel (Homepage tab) ---------------
+   * The preview iframe announces itself ("ow-preview-ready") and
+   * reports section clicks ("ow-preview-select"); the panel answers
+   * with the folded draft store, debounced, on every render while the
+   * Homepage tab is open. Origin-checked on both sides — the draft is
+   * unpublished content. */
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      const d = e.data as { type?: string; section?: string } | null;
+      if (!d || typeof d !== "object") return;
+      if (d.type === "ow-preview-ready") setPreviewReady(true);
+      if (
+        d.type === "ow-preview-select" &&
+        typeof d.section === "string" &&
+        HOME_SECTIONS.some((s) => s.key === d.section)
+      ) {
+        setHomeSection(d.section as HomeSectionKey);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    if (tab !== "intro" || !previewReady || loading) return;
+    if (previewTimer.current) window.clearTimeout(previewTimer.current);
+    previewTimer.current = window.setTimeout(() => {
+      const frame = previewFrameRef.current;
+      if (!frame?.contentWindow) return;
+      frame.contentWindow.postMessage(
+        {
+          type: "ow-preview-store",
+          content: buildDraftStore(),
+          locale: introLang,
+          section: homeSection,
+        },
+        window.location.origin
+      );
+    }, 250);
+  });
+
+  // Measure the preview stage so the device frame can be scaled to fit.
+  useEffect(() => {
+    if (tab !== "intro") return;
+    const el = previewStageRef.current;
+    if (!el) return;
+    const measure = () => setStageWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tab, mobilePane]);
+
+  /** Navigator click: select the section and ask the preview to
+   *  scroll it into view (draft updates alone never scroll). */
+  function selectHomeSection(key: HomeSectionKey) {
+    setHomeSection(key);
+    const frame = previewFrameRef.current;
+    if (frame?.contentWindow) {
+      frame.contentWindow.postMessage(
+        { type: "ow-preview-focus", section: key },
+        window.location.origin
+      );
+    }
+  }
 
   const showSaveBar = !loading && (dirty || saveBarState === "saved");
   const saveBarText = saving
