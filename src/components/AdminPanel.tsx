@@ -4462,13 +4462,7 @@ export default function AdminPanel() {
           {writingLang === "pt" ? (
             renderServiceFieldsPt(service)
           ) : (
-            <>
-              <p className="admin-hint" style={{ marginBottom: 10 }}>
-                You are writing in English. The Portuguese copy is filled in
-                automatically when you save.
-              </p>
-              {renderServiceTranslation(service, "en")}
-            </>
+            renderServiceTranslation(service, "en")
           )}
         </div>
       </div>
@@ -5365,9 +5359,7 @@ export default function AdminPanel() {
           Every feature name and value is written once, in your writing
           language. The grey text is the exact wording used in the plans
           above — the site matches each feature to its translation with
-          it. When a plan uses a wording with no translation yet, it is
-          translated automatically when you save. Add a row whenever a
-          plan starts using a new wording.
+          it. Add a row whenever a plan starts using a new wording.
         </p>
         {(Object.keys(pricingFeatureTextsDraft).length === 0
           ? ["pt"]
