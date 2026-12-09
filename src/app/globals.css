@@ -13808,6 +13808,31 @@ span.admin-imgfield-thumb.empty {
   outline: 2px solid #12544f;
   outline-offset: -2px;
 }
+/* WS2 click-to-field: stamped elements in the preview invite the
+   click that jumps to their field; the destination field flashes
+   briefly in the panel so the eye lands with the scroll. Both rules
+   are inert outside the admin (the preview root id and the flash
+   class exist nowhere else). */
+#admin-preview-root [data-ow-target],
+#admin-preview-root [data-ow-ptarget] {
+  cursor: pointer;
+}
+@keyframes ow-field-flash {
+  0% {
+    outline: 3px solid #12544f;
+    outline-offset: 2px;
+    background-color: rgba(18, 84, 79, 0.1);
+  }
+  100% {
+    outline: 3px solid transparent;
+    outline-offset: 2px;
+    background-color: transparent;
+  }
+}
+.ow-field-flash {
+  animation: ow-field-flash 1.8s ease-out 1;
+  border-radius: 6px;
+}
 .admin-preview-anchor {
   scroll-margin-top: 8px;
 }

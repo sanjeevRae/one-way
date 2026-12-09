@@ -2992,7 +2992,7 @@ export default function AdminPanel() {
                   </button>
                 </div>
                 <div className="admin-form">
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="title">
                     <label>Title *</label>
                     <input
                       className="admin-input"
@@ -3008,7 +3008,7 @@ export default function AdminPanel() {
                     />
                   </div>
                   <div className="admin-form-row">
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="slug">
                       <label>Slug (URL)</label>
                       <input
                         className="admin-input"
@@ -3017,7 +3017,7 @@ export default function AdminPanel() {
                         placeholder="auto-from-title"
                       />
                     </div>
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="date">
                       <label>Date</label>
                       <input
                         className="admin-input"
@@ -3026,7 +3026,7 @@ export default function AdminPanel() {
                         onChange={(e) => setDraftBlog({ ...draftBlog, date: e.target.value })}
                       />
                     </div>
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="lang">
                       <label>Language</label>
                       <select
                         className="admin-input"
@@ -3047,7 +3047,7 @@ export default function AdminPanel() {
                       </p>
                     </div>
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="excerpt">
                     <label>Excerpt</label>
                     <textarea
                       className="admin-textarea"
@@ -3057,7 +3057,7 @@ export default function AdminPanel() {
                       placeholder="Short summary shown on the blog list"
                     />
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="image">
                     <label>Post image (optional)</label>
                     <ImageField
                       value={draftBlog.image ?? ""}
@@ -3068,7 +3068,7 @@ export default function AdminPanel() {
                       onError={imageError}
                     />
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="content">
                     <label>Content</label>
                     <MarkdownEditor
                       value={draftBlog.content}
@@ -3156,7 +3156,7 @@ export default function AdminPanel() {
                   </button>
                 </div>
                 <div className="admin-form">
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="title">
                     <label>Job title *</label>
                     <input
                       className="admin-input"
@@ -3166,7 +3166,7 @@ export default function AdminPanel() {
                     />
                   </div>
                   <div className="admin-form-row">
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="location">
                       <label>Location</label>
                       <input
                         className="admin-input"
@@ -3175,7 +3175,7 @@ export default function AdminPanel() {
                         placeholder="Kathmandu (Hybrid)"
                       />
                     </div>
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="type">
                       <label>Type</label>
                       <input
                         className="admin-input"
@@ -3185,7 +3185,7 @@ export default function AdminPanel() {
                       />
                     </div>
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="description">
                     <label>Description</label>
                     <MarkdownEditor
                       value={draftCareer.description}
@@ -3279,7 +3279,7 @@ export default function AdminPanel() {
                   </button>
                 </div>
                 <div className="admin-form">
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="quote">
                     <label>Review *</label>
                     <textarea
                       className="admin-textarea"
@@ -3290,7 +3290,7 @@ export default function AdminPanel() {
                     />
                   </div>
                   <div className="admin-form-row">
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="name">
                       <label>Name *</label>
                       <input
                         className="admin-input"
@@ -3299,7 +3299,7 @@ export default function AdminPanel() {
                         placeholder="e.g. Ram Sherpa"
                       />
                     </div>
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="role">
                       <label>Designation</label>
                       <input
                         className="admin-input"
@@ -3309,7 +3309,7 @@ export default function AdminPanel() {
                       />
                     </div>
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="company">
                     <label>Company</label>
                     <input
                       className="admin-input"
@@ -3318,7 +3318,7 @@ export default function AdminPanel() {
                       placeholder="e.g. XYZ Pvt. Ltd."
                     />
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="image">
                     <label>Photo</label>
                     <ImageField
                       value={draftTestimonial.image ?? ""}
@@ -3407,7 +3407,7 @@ export default function AdminPanel() {
                   </button>
                 </div>
                 <div className="admin-form">
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="question">
                     <label>Question *</label>
                     <input
                       className="admin-input"
@@ -3416,7 +3416,7 @@ export default function AdminPanel() {
                       placeholder="e.g. How long does a project take?"
                     />
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="answer">
                     <label>Answer *</label>
                     <textarea
                       className="admin-textarea"
@@ -3426,7 +3426,7 @@ export default function AdminPanel() {
                       placeholder="Write the answer here…"
                     />
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="icon">
                     <label>Icon</label>
                     <div className="admin-icon-picker">
                       <button
@@ -3491,7 +3491,7 @@ export default function AdminPanel() {
         const media = renderInspGroup(
           "Media",
           <>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="settings:img_hero_desktop">
               <label>Desktop photo</label>
               <ImageField
                 value={siteSettingsDraft.img_hero_desktop ?? ""}
@@ -3500,7 +3500,7 @@ export default function AdminPanel() {
                 onError={imageError}
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="settings:img_hero_mobile">
               <label>Phone photo</label>
               <ImageField
                 value={siteSettingsDraft.img_hero_mobile ?? ""}
@@ -3535,7 +3535,7 @@ export default function AdminPanel() {
             {renderInspGroup(
               "Content",
               <>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="heroKicker">
                   <label>Small line above</label>
                   <input
                     className="admin-input"
@@ -3548,7 +3548,7 @@ export default function AdminPanel() {
                     }
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="heroHeading">
                   <label>Headline</label>
                   <textarea
                     className="admin-input"
@@ -3565,7 +3565,7 @@ export default function AdminPanel() {
                     Wrap a *word* in stars to set it in italic.
                   </p>
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="heroOutcome">
                   <label>Line below</label>
                   <textarea
                     className="admin-input"
@@ -3618,7 +3618,7 @@ export default function AdminPanel() {
                       </button>
                       {open && (
                         <div className="admin-insp-step-body">
-                          <div className="admin-field">
+                          <div className="admin-field" data-ow-field={`homeProcess.${i}.title`}>
                             <label>Step title</label>
                             <input
                               className="admin-input"
@@ -3627,7 +3627,7 @@ export default function AdminPanel() {
                               placeholder={`Step ${i + 1} title`}
                             />
                           </div>
-                          <div className="admin-field">
+                          <div className="admin-field" data-ow-field={`homeProcess.${i}.text`}>
                             <label>Step text</label>
                             <textarea
                               className="admin-input"
@@ -3637,7 +3637,7 @@ export default function AdminPanel() {
                               placeholder="One line about this step"
                             />
                           </div>
-                          <div className="admin-field">
+                          <div className="admin-field" data-ow-field={`homeProcess.${i}.image`}>
                             <label>Step photo</label>
                             <ImageField
                               compact
@@ -3647,7 +3647,7 @@ export default function AdminPanel() {
                               onError={imageError}
                             />
                           </div>
-                          <div className="admin-field">
+                          <div className="admin-field" data-ow-field={`homeProcess.${i}.tint`}>
                             <label>Card tint</label>
                             <TintField
                               value={step.tint ?? ""}
@@ -3727,7 +3727,7 @@ export default function AdminPanel() {
                   This section shows on the site only when a photo and a
                   greeting are both set.
                 </p>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderGreeting">
                   <label>Greeting</label>
                   <input
                     className="admin-input"
@@ -3736,7 +3736,7 @@ export default function AdminPanel() {
                     placeholder="Olá, eu sou o Matheus"
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderHelp">
                   <label>“I help…” line</label>
                   <textarea
                     className="admin-input"
@@ -3746,7 +3746,7 @@ export default function AdminPanel() {
                     placeholder="Ajudo pequenas e médias empresas a…"
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderHighlight">
                   <label>Highlighted phrase</label>
                   <input
                     className="admin-input"
@@ -3758,7 +3758,7 @@ export default function AdminPanel() {
                     Gets the gold hand-drawn underline in the line above.
                   </p>
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderBridge">
                   <label>Story line</label>
                   <textarea
                     className="admin-input"
@@ -3772,7 +3772,7 @@ export default function AdminPanel() {
             )}
             {renderInspGroup(
               "Media",
-              <div className="admin-field">
+              <div className="admin-field" data-ow-field="founderPhoto">
                 <label>Founder photo</label>
                 <ImageField
                   value={aboutDraft.founderPhoto}
@@ -3790,7 +3790,7 @@ export default function AdminPanel() {
         return renderInspGroup(
           "Content",
           <>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="nameTitle">
               <label>Section heading</label>
               <input
                 className="admin-input"
@@ -3799,7 +3799,7 @@ export default function AdminPanel() {
                 placeholder="O que significa One Way"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="nameText">
               <label>Name story</label>
               <textarea
                 className="admin-input"
@@ -3884,7 +3884,7 @@ export default function AdminPanel() {
             {renderInspGroup(
               "Content",
               <>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="cta.bandHeading">
                   <label>Band heading</label>
                   <input
                     className="admin-input"
@@ -3893,7 +3893,7 @@ export default function AdminPanel() {
                     placeholder="Vamos conversar?"
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="cta.bandLine">
                   <label>Band line</label>
                   <textarea
                     className="admin-input"
@@ -3903,7 +3903,7 @@ export default function AdminPanel() {
                     placeholder="One line under the heading"
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="cta.contact">
                   <label>Button label</label>
                   <input
                     className="admin-input"
@@ -4217,7 +4217,7 @@ export default function AdminPanel() {
           "Content",
           <>
             <div style={{ display: "flex", gap: 8 }}>
-              <div className="admin-field" style={{ flex: 1 }}>
+              <div data-ow-field="label" className="admin-field" style={{ flex: 1 }}>
                 <label>Service name</label>
                 <input
                   className="admin-input"
@@ -4226,7 +4226,7 @@ export default function AdminPanel() {
                   placeholder="e.g. Websites"
                 />
               </div>
-              <div className="admin-field" style={{ width: 150, flex: "none" }}>
+              <div className="admin-field" style={{ width: 150, flex: "none" }} data-ow-field="slug">
                 <label>Page link</label>
                 <input
                   className="admin-input"
@@ -4236,7 +4236,7 @@ export default function AdminPanel() {
                 />
               </div>
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="pageTitle">
               <label>Page heading</label>
               <input
                 className="admin-input"
@@ -4257,7 +4257,7 @@ export default function AdminPanel() {
               <p className="admin-hint">Shown on cards and in the menu.</p>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <div className="admin-field" style={{ flex: 1 }}>
+              <div className="admin-field" style={{ flex: 1 }} data-ow-field="includesTitle">
                 <label>Includes heading</label>
                 <input
                   className="admin-input"
@@ -4266,7 +4266,7 @@ export default function AdminPanel() {
                   placeholder="Optional override"
                 />
               </div>
-              <div className="admin-field" style={{ flex: 1 }}>
+              <div className="admin-field" style={{ flex: 1 }} data-ow-field="fitLine">
                 <label>Situation line</label>
                 <input
                   className="admin-input"
@@ -4276,7 +4276,7 @@ export default function AdminPanel() {
                 />
               </div>
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="includes">
               <label>What&apos;s included</label>
               <textarea
                 className="admin-input"
@@ -4286,7 +4286,7 @@ export default function AdminPanel() {
                 placeholder="One item per line"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="audienceTitle">
               <label>Who this is for — heading</label>
               <input
                 className="admin-input"
@@ -4295,7 +4295,7 @@ export default function AdminPanel() {
                 placeholder="Heading above the situation cards"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="audience">
               <label>Situation cards</label>
               <textarea
                 className="admin-input"
@@ -4305,7 +4305,7 @@ export default function AdminPanel() {
                 placeholder="One first-person line per line"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="audienceNote">
               <label>Honest line</label>
               <input
                 className="admin-input"
@@ -4324,7 +4324,7 @@ export default function AdminPanel() {
                 key={i}
                 style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
               >
-                <input
+                <input data-ow-field={`steps.${i}.title`}
                   className="admin-input"
                   style={{ width: 150, flex: "none" }}
                   value={step.title}
@@ -4335,7 +4335,7 @@ export default function AdminPanel() {
                   }
                   placeholder={`Step ${i + 1} title`}
                 />
-                <textarea
+                <textarea data-ow-field={`steps.${i}.text`}
                   className="admin-input"
                   rows={2}
                   value={step.text}
@@ -4379,7 +4379,7 @@ export default function AdminPanel() {
             }}
           >
             <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-              <input
+              <input data-ow-field={`extras.${xi}.heading`}
                 className="admin-input"
                 value={extra.heading}
                 onChange={(e) =>
@@ -4396,7 +4396,7 @@ export default function AdminPanel() {
                 <Trash2 size={14} />
               </ConfirmDeleteButton>
             </div>
-            <textarea
+            <textarea data-ow-field={`extras.${xi}.intro`}
               className="admin-input"
               rows={2}
               value={extra.intro}
@@ -4413,7 +4413,7 @@ export default function AdminPanel() {
                 key={ii}
                 style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
               >
-                <input
+                <input data-ow-field={`extras.${xi}.items.${ii}.title`}
                   className="admin-input"
                   style={{ width: 150, flex: "none" }}
                   value={item.title}
@@ -4424,7 +4424,7 @@ export default function AdminPanel() {
                   }
                   placeholder={`Item ${ii + 1} title`}
                 />
-                <textarea
+                <textarea data-ow-field={`extras.${xi}.items.${ii}.text`}
                   className="admin-input"
                   rows={2}
                   value={item.text}
@@ -4451,7 +4451,7 @@ export default function AdminPanel() {
               <Plus size={14} /> Add item
             </button>
             <div style={{ display: "flex", gap: 8 }}>
-              <input
+              <input data-ow-field={`extras.${xi}.note`}
                 className="admin-input"
                 value={extra.note}
                 onChange={(e) =>
@@ -4461,7 +4461,7 @@ export default function AdminPanel() {
                 }
                 placeholder="Closing line (optional)"
               />
-              <input
+              <input data-ow-field={`extras.${xi}.visual`}
                 className="admin-input"
                 style={{ width: 130, flex: "none" }}
                 value={extra.visual}
@@ -4473,7 +4473,7 @@ export default function AdminPanel() {
                 placeholder="Visual (chat)"
               />
             </div>
-            <div className="admin-field" style={{ marginTop: 8 }}>
+            <div data-ow-field={`extras.${xi}.image`} className="admin-field" style={{ marginTop: 8 }}>
               <label>Section photo (optional)</label>
               <ImageField
                 compact
@@ -4505,7 +4505,7 @@ export default function AdminPanel() {
                 key={i}
                 style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
               >
-                <input
+                <input data-ow-field={`workStyle.${i}.title`}
                   className="admin-input"
                   style={{ width: 150, flex: "none" }}
                   value={col.title}
@@ -4516,7 +4516,7 @@ export default function AdminPanel() {
                   }
                   placeholder={`Column ${i + 1} title`}
                 />
-                <textarea
+                <textarea data-ow-field={`workStyle.${i}.text`}
                   className="admin-input"
                   rows={2}
                   value={col.text}
@@ -4543,7 +4543,7 @@ export default function AdminPanel() {
                 <Plus size={14} /> Add column
               </button>
             </div>
-            <div className="admin-field">
+            <div data-ow-field="workImage" className="admin-field">
               <label>Section photo</label>
               <ImageField
                 compact
@@ -4600,7 +4600,7 @@ export default function AdminPanel() {
           "Content",
           <>
             <div style={{ display: "flex", gap: 8 }}>
-              <div className="admin-field" style={{ flex: 1 }}>
+              <div className="admin-field" style={{ flex: 1 }} data-ow-field="label">
                 <label>Service name</label>
                 <input
                   className="admin-input"
@@ -4619,7 +4619,7 @@ export default function AdminPanel() {
                 />
               </div>
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="pageTitle">
               <label>Page heading</label>
               <input
                 className="admin-input"
@@ -4628,7 +4628,7 @@ export default function AdminPanel() {
                 placeholder="The heading on the service's own page"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="summary">
               <label>Summary</label>
               <textarea
                 className="admin-input"
@@ -4640,7 +4640,7 @@ export default function AdminPanel() {
               <p className="admin-hint">Shown on cards and in the menu.</p>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <div className="admin-field" style={{ flex: 1 }}>
+              <div className="admin-field" style={{ flex: 1 }} data-ow-field="includesTitle">
                 <label>Includes heading</label>
                 <input
                   className="admin-input"
@@ -4649,7 +4649,7 @@ export default function AdminPanel() {
                   placeholder="Optional override"
                 />
               </div>
-              <div className="admin-field" style={{ flex: 1 }}>
+              <div className="admin-field" style={{ flex: 1 }} data-ow-field="fitLine">
                 <label>Situation line</label>
                 <input
                   className="admin-input"
@@ -4659,7 +4659,7 @@ export default function AdminPanel() {
                 />
               </div>
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="includes">
               <label>What&apos;s included</label>
               <textarea
                 className="admin-input"
@@ -4673,7 +4673,7 @@ export default function AdminPanel() {
                 placeholder="One item per line"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="audienceTitle">
               <label>Who this is for — heading</label>
               <input
                 className="admin-input"
@@ -4682,7 +4682,7 @@ export default function AdminPanel() {
                 placeholder="Heading above the situation cards"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="audience">
               <label>Situation cards</label>
               <textarea
                 className="admin-input"
@@ -4696,7 +4696,7 @@ export default function AdminPanel() {
                 placeholder="One first-person line per line"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="audienceNote">
               <label>Honest line</label>
               <input
                 className="admin-input"
@@ -4715,14 +4715,14 @@ export default function AdminPanel() {
                 key={i}
                 style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
               >
-                <input
+                <input data-ow-field={`steps.${i}.title`}
                   className="admin-input"
                   style={{ width: 150, flex: "none" }}
                   value={step.title}
                   onChange={(e) => updateServiceStep(service.id, i, { title: e.target.value })}
                   placeholder={`Step ${i + 1} title`}
                 />
-                <textarea
+                <textarea data-ow-field={`steps.${i}.text`}
                   className="admin-input"
                   rows={2}
                   value={step.text}
@@ -4757,7 +4757,7 @@ export default function AdminPanel() {
                 }}
               >
                 <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-                  <input
+                  <input data-ow-field={`extras.${xi}.heading`}
                     className="admin-input"
                     value={extra.heading}
                     onChange={(e) =>
@@ -4772,7 +4772,7 @@ export default function AdminPanel() {
                     <Trash2 size={14} />
                   </ConfirmDeleteButton>
                 </div>
-                <textarea
+                <textarea data-ow-field={`extras.${xi}.intro`}
                   className="admin-input"
                   rows={2}
                   value={extra.intro}
@@ -4787,7 +4787,7 @@ export default function AdminPanel() {
                     key={ii}
                     style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
                   >
-                    <input
+                    <input data-ow-field={`extras.${xi}.items.${ii}.title`}
                       className="admin-input"
                       style={{ width: 150, flex: "none" }}
                       value={item.title}
@@ -4796,7 +4796,7 @@ export default function AdminPanel() {
                       }
                       placeholder={`Item ${ii + 1} title`}
                     />
-                    <textarea
+                    <textarea data-ow-field={`extras.${xi}.items.${ii}.text`}
                       className="admin-input"
                       rows={2}
                       value={item.text}
@@ -4822,7 +4822,7 @@ export default function AdminPanel() {
                   <Plus size={14} /> Add item
                 </button>
                 <div style={{ display: "flex", gap: 8 }}>
-                  <input
+                  <input data-ow-field={`extras.${xi}.note`}
                     className="admin-input"
                     value={extra.note}
                     onChange={(e) =>
@@ -4830,7 +4830,7 @@ export default function AdminPanel() {
                     }
                     placeholder="Closing line (optional)"
                   />
-                  <input
+                  <input data-ow-field={`extras.${xi}.visual`}
                     className="admin-input"
                     style={{ width: 130, flex: "none" }}
                     value={extra.visual}
@@ -4840,7 +4840,7 @@ export default function AdminPanel() {
                     placeholder="Visual (chat)"
                   />
                 </div>
-                <div className="admin-field" style={{ marginTop: 8 }}>
+                <div data-ow-field={`extras.${xi}.image`} className="admin-field" style={{ marginTop: 8 }}>
                   <label>Section photo</label>
                   <ImageField
                     compact
@@ -4867,14 +4867,14 @@ export default function AdminPanel() {
                 key={i}
                 style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
               >
-                <input
+                <input data-ow-field={`workStyle.${i}.title`}
                   className="admin-input"
                   style={{ width: 150, flex: "none" }}
                   value={col.title}
                   onChange={(e) => updateServiceWork(service.id, i, { title: e.target.value })}
                   placeholder={`Column ${i + 1} title`}
                 />
-                <textarea
+                <textarea data-ow-field={`workStyle.${i}.text`}
                   className="admin-input"
                   rows={2}
                   value={col.text}
@@ -4894,7 +4894,7 @@ export default function AdminPanel() {
                 <Plus size={14} /> Add column
               </button>
             </div>
-            <div className="admin-field">
+            <div data-ow-field="workImage" className="admin-field">
               <label>Section photo</label>
               <ImageField
                 compact
@@ -4996,7 +4996,7 @@ export default function AdminPanel() {
         {renderInspGroup(
           "Content",
           <>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="title">
               <label>Project title</label>
               <input
                 className="admin-input"
@@ -5005,7 +5005,7 @@ export default function AdminPanel() {
                 placeholder="Project title"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="text">
               <label>Card text</label>
               <textarea
                 className="admin-input"
@@ -5015,7 +5015,7 @@ export default function AdminPanel() {
                 placeholder="Short description shown on the project card"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="tags">
               <label>Tags</label>
               <input
                 className="admin-input"
@@ -5031,7 +5031,7 @@ export default function AdminPanel() {
                 Tags show as small labels on the project card and on its case page.
               </p>
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="slug">
               <label>Case page link</label>
               <input
                 className="admin-input"
@@ -5043,7 +5043,7 @@ export default function AdminPanel() {
                 Derived from the title when empty.
               </p>
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="caseProblem">
               <label>The problem</label>
               <textarea
                 className="admin-input"
@@ -5053,7 +5053,7 @@ export default function AdminPanel() {
                 placeholder="The challenge this project solved"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="caseSolution">
               <label>What we built</label>
               <textarea
                 className="admin-input"
@@ -5063,7 +5063,7 @@ export default function AdminPanel() {
                 placeholder="The solution, in a paragraph"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="caseResults">
               <label>Results</label>
               <textarea
                 className="admin-input"
@@ -5081,7 +5081,7 @@ export default function AdminPanel() {
         {renderInspGroup(
           "Media",
           <>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="image">
               <label>Main image</label>
               <ImageField
                 value={work.image}
@@ -5089,7 +5089,7 @@ export default function AdminPanel() {
                 onError={imageError}
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="gallery">
               <label>Gallery images</label>
               <ImageGalleryField
                 values={work.gallery ?? []}
@@ -5097,7 +5097,7 @@ export default function AdminPanel() {
                 onError={imageError}
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="caseBreakImage">
               <label>Break photo</label>
               <ImageField
                 value={work.caseBreakImage ?? ""}
@@ -5117,7 +5117,7 @@ export default function AdminPanel() {
               Extended case layout — the case page grows these sections
               only when they carry content.
             </p>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="serviceSlugs">
               <label>Services used</label>
               <input
                 className="admin-input"
@@ -5133,7 +5133,7 @@ export default function AdminPanel() {
                 Shown in the facts card on the case page.
               </p>
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="caseClient">
               <label>“The client” paragraphs</label>
               <textarea
                 className="admin-input"
@@ -5155,6 +5155,7 @@ export default function AdminPanel() {
               {(work.caseStats ?? []).map((stat, si) => (
                 <div
                   key={si}
+                  data-ow-field={`caseStats.${si}`}
                   style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}
                 >
                   <input
@@ -5190,7 +5191,7 @@ export default function AdminPanel() {
                 <Plus size={14} /> Add figure
               </button>
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="caseStatsCaption">
               <label>Figures caption</label>
               <input
                 className="admin-input"
@@ -5201,7 +5202,7 @@ export default function AdminPanel() {
                 placeholder="Optional caption under the figures"
               />
             </div>
-            <div className="admin-field">
+            <div className="admin-field" data-ow-field="caseDeliverables">
               <label>Deliverables</label>
               <textarea
                 className="admin-input"
@@ -5307,7 +5308,7 @@ export default function AdminPanel() {
           </ConfirmDeleteButton>
         </div>
         <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "flex-end" }}>
-          <div className="admin-field" style={{ flex: 1 }}>
+          <div className="admin-field" style={{ flex: 1 }} data-ow-field="name">
             <label>Package name</label>
             <input
               className="admin-input"
@@ -5350,7 +5351,7 @@ export default function AdminPanel() {
             }}
           >
             <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-              <div className="admin-field" style={{ width: 170 }}>
+              <div className="admin-field" style={{ width: 170 }} data-ow-field={`plans.${planIndex}.name`}>
                 <label>Plan name</label>
                 <input
                   className="admin-input"
@@ -5377,7 +5378,7 @@ export default function AdminPanel() {
                   placeholder="e.g. ECONOMIC"
                 />
               </div>
-              <div className="admin-field" style={{ flex: 1 }}>
+              <div className="admin-field" style={{ flex: 1 }} data-ow-field={`plans.${planIndex}.price`}>
                 <label>Price</label>
                 <input
                   className="admin-input"
@@ -5414,6 +5415,7 @@ export default function AdminPanel() {
                   >
                     <input
                       className="admin-input"
+                      data-ow-field={`plans.${planIndex}.features.${fi}.label`}
                       value={feature.label}
                       onChange={(e) =>
                         updatePricingFeature(pkg.id, planIndex, fi, {
@@ -5425,6 +5427,7 @@ export default function AdminPanel() {
                     />
                     <select
                       className="admin-input"
+                      data-ow-field={`plans.${planIndex}.features.${fi}.value`}
                       value={valueMode}
                       onChange={(e) => {
                         const mode = e.target.value;
@@ -5539,6 +5542,7 @@ export default function AdminPanel() {
                 {entries.map(([sourceKey, text]) => (
                   <div
                     key={sourceKey}
+                    data-ow-field={`featureText:${kind}:${sourceKey}`}
                     style={{
                       display: "grid",
                       gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
@@ -5788,7 +5792,7 @@ export default function AdminPanel() {
 
               {pricingSettingsOpen && (
                 <div style={{ display: "grid", gap: 16, marginTop: 14 }}>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="pricingHero">
                     <label>Top banner image</label>
                     <ImageField
                       value={pricingHeroDraft}
@@ -5798,7 +5802,7 @@ export default function AdminPanel() {
                     />
                   </div>
 
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="pricingNoteHeading">
                     <label>&quot;Every project includes&quot; heading</label>
                     <input
                       className="admin-input"
@@ -5807,7 +5811,7 @@ export default function AdminPanel() {
                       placeholder="Every project includes"
                     />
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="pricingNoteText">
                     <label>&quot;Every project includes&quot; text</label>
                     <textarea
                       className="admin-input"
@@ -5816,7 +5820,7 @@ export default function AdminPanel() {
                       onChange={(e) => setPricingNoteTextDraft(e.target.value)}
                     />
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="pricingNoteContact">
                     <label>Contact email</label>
                     <input
                       className="admin-input"
@@ -5903,7 +5907,7 @@ export default function AdminPanel() {
   function renderSiteImageSlot(key: string, label: string) {
     const value = siteSettingsDraft[key] ?? "";
     return (
-      <div className="admin-field" key={key}>
+      <div className="admin-field" key={key} data-ow-field={`settings:${key}`}>
         <label>{label}</label>
         <ImageField
           value={value}
@@ -6240,7 +6244,7 @@ export default function AdminPanel() {
                   </button>
                 </div>
                 <div className="admin-form">
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="name">
                     <label>Client name *</label>
                     <input
                       className="admin-input"
@@ -6249,7 +6253,7 @@ export default function AdminPanel() {
                       placeholder="e.g. Organoeste"
                     />
                   </div>
-                  <div className="admin-field">
+                  <div className="admin-field" data-ow-field="logo">
                     <label>Logo</label>
                     <ImageField
                       value={draftClient.logo}
@@ -6260,7 +6264,7 @@ export default function AdminPanel() {
                     />
                   </div>
                   <div className="admin-form-row">
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="url">
                       <label>Website URL (optional)</label>
                       <input
                         className="admin-input"
@@ -6269,7 +6273,7 @@ export default function AdminPanel() {
                         placeholder="https://www.client.com"
                       />
                     </div>
-                    <div className="admin-field">
+                    <div className="admin-field" data-ow-field="caseSlug">
                       <label>Case slug (optional)</label>
                       <input
                         className="admin-input"
@@ -6310,7 +6314,7 @@ export default function AdminPanel() {
           <>
             {renderInspGroup(
               "Content",
-              <div className="admin-field">
+              <div className="admin-field" data-ow-field="whoWeAre">
                 <label>Who we are</label>
                 <textarea
                   className="admin-input"
@@ -6327,7 +6331,7 @@ export default function AdminPanel() {
             {renderInspGroup(
               "Name meaning",
               <>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="nameTitle">
                   <label>Title</label>
                   <input
                     className="admin-input"
@@ -6336,7 +6340,7 @@ export default function AdminPanel() {
                     placeholder="One Way"
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="nameText">
                   <label>Text</label>
                   <textarea
                     className="admin-input"
@@ -6359,7 +6363,7 @@ export default function AdminPanel() {
             {renderInspGroup(
               "Content",
               <>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderGreeting">
                   <label>Founder greeting</label>
                   <input
                     className="admin-input"
@@ -6368,7 +6372,7 @@ export default function AdminPanel() {
                     placeholder="Olá, eu sou o Matheus"
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderRole">
                   <label>Founder role line</label>
                   <input
                     className="admin-input"
@@ -6377,7 +6381,7 @@ export default function AdminPanel() {
                     placeholder="Fundador da One Way"
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderHelp">
                   <label>Founder “I help…” line</label>
                   <textarea
                     className="admin-input"
@@ -6387,7 +6391,7 @@ export default function AdminPanel() {
                     placeholder="Ajudo pequenas e médias empresas a…"
                   />
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderHighlight">
                   <label>Highlight phrase</label>
                   <input
                     className="admin-input"
@@ -6401,7 +6405,7 @@ export default function AdminPanel() {
                     word for word.
                   </p>
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderBridge">
                   <label>Founder bridge line</label>
                   <textarea
                     className="admin-input"
@@ -6412,7 +6416,7 @@ export default function AdminPanel() {
                   />
                   <p className="admin-hint">Leads from the teaser to the About page.</p>
                 </div>
-                <div className="admin-field">
+                <div className="admin-field" data-ow-field="founderStory">
                   <label>Founder story</label>
                   <textarea
                     className="admin-input"
@@ -6427,7 +6431,7 @@ export default function AdminPanel() {
             )}
             {renderInspGroup(
               "Media",
-              <div className="admin-field">
+              <div className="admin-field" data-ow-field="founderPhoto">
                 <label>Founder photo</label>
                 <ImageField
                   value={aboutDraft.founderPhoto}
@@ -6442,7 +6446,7 @@ export default function AdminPanel() {
       case "bridge":
         return renderInspGroup(
           "Content",
-          <div className="admin-field">
+          <div className="admin-field" data-ow-field="bridgeText">
             <label>Brazil &amp; Nepal</label>
             <textarea
               className="admin-input"
@@ -6471,6 +6475,7 @@ export default function AdminPanel() {
               >
                 <input
                   className="admin-input"
+                  data-ow-field={`values.${i}.title`}
                   style={{ width: 150, flex: "none" }}
                   value={v.title}
                   onChange={(e) => updateAboutValue(i, { title: e.target.value })}
@@ -6478,6 +6483,7 @@ export default function AdminPanel() {
                 />
                 <textarea
                   className="admin-input"
+                  data-ow-field={`values.${i}.text`}
                   rows={2}
                   value={v.text}
                   onChange={(e) => updateAboutValue(i, { text: e.target.value })}
@@ -6672,6 +6678,7 @@ export default function AdminPanel() {
                 .map((key) => (
                   <div
                     key={key}
+                    data-ow-field={`ui:${key}`}
                     style={{
                       display: "grid",
                       gridTemplateColumns: "200px minmax(0, 1fr)",
@@ -6962,6 +6969,184 @@ export default function AdminPanel() {
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
 
+  /* ---------------- WS2: click-to-field resolver -------------------
+   * A preview click arrives as a validated descriptor (see
+   * PreviewNavTarget in AdminPreview). Resolution is deterministic:
+   * guard any open record editor of the destination kind, switch tab
+   * through the dirty guard (never lose unsaved edits silently),
+   * select the record / open the section, then scroll the anchored
+   * field into view, focus it and flash it. The message effect below
+   * is registered once, so it reaches this resolver (and the current
+   * tab) through refs refreshed on every render. */
+  const previewNavRef = useRef<((raw: unknown) => void) | null>(null);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+
+  function flashField(field: string) {
+    let tries = 0;
+    const attempt = () => {
+      const el = document.querySelector(
+        `[data-ow-field="${CSS.escape(field)}"]`
+      ) as HTMLElement | null;
+      if (el) {
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.classList.add("ow-field-flash");
+        window.setTimeout(() => el.classList.remove("ow-field-flash"), 1900);
+        const control = el.matches("input, textarea, select")
+          ? el
+          : el.querySelector("input, textarea, select");
+        (control as HTMLElement | null)?.focus({ preventScroll: true });
+        return;
+      }
+      // The destination editor may need a render (tab switch, record
+      // open, accordion expand) before the anchor exists — retry for
+      // about two and a half seconds, then give up quietly.
+      if (tries++ < 150) requestAnimationFrame(attempt);
+    };
+    requestAnimationFrame(attempt);
+  }
+
+  function resolvePreviewNav(raw: unknown) {
+    if (!raw || typeof raw !== "object") return;
+    const t = raw as Record<string, unknown>;
+    const dest = typeof t.tab === "string" ? (t.tab as Tab) : null;
+    const VALID: Tab[] = [
+      "dashboard", "blogs", "privacy", "terms", "careers", "testimonials",
+      "faqs", "branding", "intro", "services", "work", "clients", "about",
+      "pricing", "uitext", "seo",
+    ];
+    if (!dest || !VALID.includes(dest)) return;
+    const field = typeof t.field === "string" ? t.field : undefined;
+    const recordId = typeof t.recordId === "string" ? t.recordId : undefined;
+    const uiKey = typeof t.uiKey === "string" ? t.uiKey : undefined;
+    const block = typeof t.block === "string" ? t.block : undefined;
+    const section = typeof t.section === "string" ? t.section : undefined;
+    const index = typeof t.index === "number" ? t.index : undefined;
+
+    /* Compact record editors: opening a DIFFERENT record while the
+     * open one has unsaved edits needs the same confirm the record
+     * buttons' flows imply — never swap silently. */
+    const recordGuard = (
+      kind: string,
+      open: { id: string } | null,
+      itemName: string
+    ): boolean => {
+      if (!recordId || !open || open.id === recordId) return true;
+      if (!isRecordDirty(kind, open)) return true;
+      return window.confirm(
+        `You haven't saved the ${itemName} you're editing. Open the clicked one and lose those changes?`
+      );
+    };
+    if (dest === "blogs" && !recordGuard("blog", draftBlog, "article")) return;
+    if (dest === "careers" && !recordGuard("career", draftCareer, "opening")) return;
+    if (dest === "testimonials" && !recordGuard("testimonial", draftTestimonial, "review")) return;
+    if (dest === "faqs" && !recordGuard("faq", draftFaq, "question")) return;
+    if (dest === "clients" && !recordGuard("client", draftClient, "client")) return;
+
+    if (dest !== tab && !goTab(dest)) return;
+
+    switch (dest) {
+      case "intro":
+        if (section && HOME_SECTIONS.some((s) => s.key === section)) {
+          setHomeSection(section as HomeSectionKey);
+        }
+        if (index !== undefined) setExpandedStep(index);
+        break;
+      case "about":
+        if (section && ABOUT_SECTIONS.some((s) => s.key === section)) {
+          setAboutSection(section as AboutSectionKey);
+        }
+        break;
+      case "services":
+        if (recordId && servicesDraft.some((s) => s.id === recordId)) {
+          setSelectedServiceId(recordId);
+        }
+        break;
+      case "work":
+        if (recordId && worksDraft.some((w) => w.id === recordId)) {
+          setSelectedWorkId(recordId);
+        }
+        break;
+      case "pricing":
+        if (recordId) setExpandedPackage(recordId);
+        if (
+          field &&
+          (field === "pricingHero" || field.startsWith("pricingNote"))
+        ) {
+          setPricingSettingsOpen(true);
+        }
+        if (field && field.startsWith("featureText:")) {
+          setOpenBlocks((prev) => ({ ...prev, "pricing-vocab": true }));
+        }
+        break;
+      case "blogs": {
+        const post = recordId
+          ? content.blogs.find((b) => b.id === recordId)
+          : undefined;
+        if (post) openRecord("blog", { ...post }, setDraftBlog);
+        break;
+      }
+      case "careers": {
+        const job = recordId
+          ? content.careers.find((c) => c.id === recordId)
+          : undefined;
+        if (job) openRecord("career", { ...job }, setDraftCareer);
+        break;
+      }
+      case "testimonials": {
+        const item = recordId
+          ? content.testimonials.find((x) => x.id === recordId)
+          : undefined;
+        if (item) {
+          openRecord(
+            "testimonial",
+            { ...item, image: item.image ?? "" },
+            setDraftTestimonial
+          );
+        }
+        break;
+      }
+      case "faqs": {
+        const item = recordId
+          ? content.faqs.find((f) => f.id === recordId)
+          : undefined;
+        if (item) openRecord("faq", { ...item }, setDraftFaq);
+        break;
+      }
+      case "clients": {
+        const item = recordId
+          ? content.clients.find((c) => c.id === recordId)
+          : undefined;
+        if (item) {
+          openRecord(
+            "client",
+            { ...item, url: item.url ?? "", caseSlug: item.caseSlug ?? "" },
+            setDraftClient
+          );
+        }
+        break;
+      }
+      case "uitext":
+        if (uiKey) setUiSearch(uiKey);
+        break;
+      case "branding":
+        if (block) {
+          setOpenBlocks((prev) => ({ ...prev, [block]: true }));
+        }
+        break;
+      default:
+        break;
+    }
+    setMobilePane("edit");
+    // Wording targets carry no field anchor of their own — the row
+    // for the clicked key is the landing spot once the search filter
+    // renders it.
+    const flashTarget =
+      field ?? (dest === "uitext" && uiKey ? `ui:${uiKey}` : undefined);
+    if (flashTarget) flashField(flashTarget);
+  }
+  previewNavRef.current = resolvePreviewNav;
+
   /* ---------------- Live preview channel (visual tabs) -------------
    * The preview iframe announces itself ("ow-preview-ready"), reports
    * section clicks ("ow-preview-select"), echoes the locale it
@@ -6976,6 +7161,7 @@ export default function AdminPanel() {
       const d = e.data as {
         type?: string;
         section?: string;
+        target?: unknown;
         locale?: string;
         count?: unknown;
       } | null;
@@ -6990,18 +7176,26 @@ export default function AdminPanel() {
       if (d.type === "ow-preview-fallbacks" && typeof d.count === "number") {
         setFallbackCount(d.count);
       }
-      if (d.type === "ow-preview-select" && typeof d.section === "string") {
-        if (
-          tab === "intro" &&
-          HOME_SECTIONS.some((s) => s.key === d.section)
-        ) {
-          setHomeSection(d.section as HomeSectionKey);
+      if (d.type === "ow-preview-select") {
+        // WS2 field-precise descriptor first; the legacy section-only
+        // message keeps working for unstamped preview areas.
+        if (d.target && typeof d.target === "object") {
+          previewNavRef.current?.(d.target);
+          return;
         }
-        if (
-          tab === "about" &&
-          ABOUT_SECTIONS.some((s) => s.key === d.section)
-        ) {
-          setAboutSection(d.section as AboutSectionKey);
+        if (typeof d.section === "string") {
+          if (
+            tabRef.current === "intro" &&
+            HOME_SECTIONS.some((s) => s.key === d.section)
+          ) {
+            setHomeSection(d.section as HomeSectionKey);
+          }
+          if (
+            tabRef.current === "about" &&
+            ABOUT_SECTIONS.some((s) => s.key === d.section)
+          ) {
+            setAboutSection(d.section as AboutSectionKey);
+          }
         }
       }
     };
