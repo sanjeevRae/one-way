@@ -532,6 +532,49 @@ function ConfirmDeleteButton({
   );
 }
 
+/** Normalizes a loaded store's pricing packages into the pricing draft
+ *  shape (used by the initial load and by the post-repair reload). */
+function toPricingDraft(packages: unknown): PricingPackage[] {
+  if (!Array.isArray(packages)) return [];
+  return packages.map((p, i) => {
+    const pkg = p as PricingPackage;
+    return {
+      id: typeof pkg.id === "string" ? pkg.id : `pkg${i + 1}`,
+      name: String(pkg.name ?? ""),
+      translations:
+        pkg.translations && typeof pkg.translations === "object"
+          ? Object.fromEntries(
+              Object.entries(pkg.translations).map(([loc, tr]) => [
+                loc,
+                { name: String((tr as { name?: unknown })?.name ?? "") },
+              ])
+            )
+          : undefined,
+      plans: Array.isArray(pkg.plans)
+        ? pkg.plans.map((pl) => ({
+            name: String(pl.name ?? ""),
+            price: String(pl.price ?? ""),
+            translations:
+              pl.translations && typeof pl.translations === "object"
+                ? Object.fromEntries(
+                    Object.entries(pl.translations).map(([loc, tr]) => [
+                      loc,
+                      { name: String((tr as { name?: unknown })?.name ?? "") },
+                    ])
+                  )
+                : undefined,
+            features: Array.isArray(pl.features)
+              ? pl.features.map((f: { label: string; value: string }) => ({
+                  label: String(f.label ?? ""),
+                  value: String(f.value ?? ""),
+                }))
+              : [],
+          }))
+        : [],
+    };
+  });
+}
+
 const SEO_PAGE_NAMES: Record<string, string> = {
   default: "Site default",
   blogPost: "Blog post",
@@ -600,6 +643,11 @@ export default function AdminPanel() {
   const [pricingNoteHeadingDraft, setPricingNoteHeadingDraft] = useState("");
   const [pricingNoteTextDraft, setPricingNoteTextDraft] = useState("");
   const [pricingNoteContactDraft, setPricingNoteContactDraft] = useState("");
+  /* Pricing "?" repair (POST /api/admin/repair-pricing): two-step arm,
+     in-flight flag, and the one-line result shown under the card head. */
+  const [pricingRepairArmed, setPricingRepairArmed] = useState(false);
+  const [pricingRepairBusy, setPricingRepairBusy] = useState(false);
+  const [pricingRepairNote, setPricingRepairNote] = useState<string | null>(null);
   const [privacyDraft, setPrivacyDraft] = useState({ title: "", content: "" });
   const [termsDraft, setTermsDraft] = useState({ title: "", content: "" });
   /* CMS conversion Phase 4: drafts for the database structures the older
@@ -900,44 +948,7 @@ export default function AdminPanel() {
         setPricingNoteHeadingDraft(typeof clean.pricingNoteHeading === "string" ? clean.pricingNoteHeading : "");
         setPricingNoteTextDraft(typeof clean.pricingNoteText === "string" ? clean.pricingNoteText : "");
         setPricingNoteContactDraft(typeof clean.pricingNoteContact === "string" ? clean.pricingNoteContact : "");
-        setPricingDraft(
-          Array.isArray(clean.pricingPackages)
-            ? clean.pricingPackages.map((p, i) => ({
-                id: typeof p.id === "string" ? p.id : `pkg${i + 1}`,
-                name: String(p.name ?? ""),
-                translations:
-                  p.translations && typeof p.translations === "object"
-                    ? Object.fromEntries(
-                        Object.entries(p.translations).map(([loc, tr]) => [
-                          loc,
-                          { name: String((tr as { name?: unknown })?.name ?? "") },
-                        ])
-                      )
-                    : undefined,
-                plans: Array.isArray(p.plans)
-                  ? p.plans.map((pl) => ({
-                      name: String(pl.name ?? ""),
-                      price: String(pl.price ?? ""),
-                      translations:
-                        pl.translations && typeof pl.translations === "object"
-                          ? Object.fromEntries(
-                              Object.entries(pl.translations).map(([loc, tr]) => [
-                                loc,
-                                { name: String((tr as { name?: unknown })?.name ?? "") },
-                              ])
-                            )
-                          : undefined,
-                      features: Array.isArray(pl.features)
-                        ? pl.features.map((f: { label: string; value: string }) => ({
-                            label: String(f.label ?? ""),
-                            value: String(f.value ?? ""),
-                          }))
-                        : [],
-                    }))
-                  : [],
-              }))
-            : []
-        );
+        setPricingDraft(toPricingDraft(clean.pricingPackages));
         setUiDraft(
           clean.ui && typeof clean.ui === "object" ? clean.ui : {}
         );
@@ -5536,6 +5547,80 @@ export default function AdminPanel() {
     );
   }
 
+  /** Runs the server-side pricing "?" repair, then reloads the store so
+   *  the pricing rows and the preview immediately show the repaired
+   *  Included / Not included values. The pricing slice's snapshot entry
+   *  is refreshed to the reloaded packages — they are the saved state
+   *  again — while every other slice keeps its dirty state. */
+  async function runPricingRepair() {
+    setPricingRepairBusy(true);
+    setPricingRepairNote(null);
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/admin/repair-pricing`,
+        { method: "POST" }
+      );
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        fixedSymbols?: number;
+        fixedPlans?: number;
+        skippedPlans?: number[];
+      } | null;
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Repair failed");
+      }
+
+      const freshRes = await fetch(
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/content`
+      );
+      if (!freshRes.ok) throw new Error("Could not reload content");
+      const fresh = (await freshRes.json()) as SiteContent;
+      const freshDraft = toPricingDraft(fresh.pricingPackages);
+      setPricingDraft(freshDraft);
+      if (Array.isArray(fresh.pricingPackages)) {
+        setContent((prev) => ({
+          ...prev,
+          pricingPackages: fresh.pricingPackages,
+        }));
+      }
+      const snap = snapshotData.current;
+      if (snap) {
+        const nextBundle: DraftsBundle = {
+          ...snap,
+          pricing: {
+            ...snap.pricing,
+            packages: JSON.parse(JSON.stringify(freshDraft)) as PricingPackage[],
+          },
+        };
+        snapshotData.current = nextBundle;
+        setSnapshotJson(stableStringify(nextBundle));
+      }
+
+      const fixed = data.fixedSymbols ?? 0;
+      const plans = data.fixedPlans ?? 0;
+      const skipped = Array.isArray(data.skippedPlans)
+        ? data.skippedPlans.length
+        : 0;
+      const skippedNote =
+        skipped > 0
+          ? ` ${skipped} plan${skipped === 1 ? "" : "s"} skipped — edited since the original data.`
+          : "";
+      setPricingRepairNote(
+        fixed > 0
+          ? `Fixed ${fixed} value${fixed === 1 ? "" : "s"} in ${plans} plan${plans === 1 ? "" : "s"}.${skippedNote}`
+          : `Nothing to fix.${skippedNote}`
+      );
+    } catch (error) {
+      setPricingRepairNote(
+        error instanceof Error ? error.message : "Repair failed."
+      );
+    } finally {
+      setPricingRepairBusy(false);
+      setPricingRepairArmed(false);
+    }
+  }
+
   function renderPricing() {
     const selected =
       pricingDraft.find((p) => p.id === expandedPackage) ?? pricingDraft[0];
@@ -5543,10 +5628,50 @@ export default function AdminPanel() {
       <div className="admin-card admin-visual-card">
         <div className="admin-card-head">
           <h2>Pricing</h2>
-          <span className="admin-hint" style={{ margin: 0 }}>
-            What you see is the real pricing page, with your unsaved changes.
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <span className="admin-hint" style={{ margin: 0 }}>
+              What you see is the real pricing page, with your unsaved changes.
+            </span>
+            {pricingRepairArmed ? (
+              <span className="admin-confirm-delete" role="group" aria-label="Repair ? values">
+                <span className="admin-confirm-delete-prompt">Repair?</span>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-primary"
+                  disabled={pricingRepairBusy}
+                  onClick={runPricingRepair}
+                >
+                  {pricingRepairBusy ? "Repairing…" : "Yes"}
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn"
+                  disabled={pricingRepairBusy}
+                  onClick={() => setPricingRepairArmed(false)}
+                >
+                  Cancel
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={() => {
+                  setPricingRepairNote(null);
+                  setPricingRepairArmed(true);
+                }}
+              >
+                Repair ? values
+              </button>
+            )}
+          </div>
         </div>
+
+        {pricingRepairNote && (
+          <p className="admin-hint" style={{ margin: "-6px 0 16px" }} role="status">
+            {pricingRepairNote}
+          </p>
+        )}
 
         <div className="admin-visual-toolbar">
           <span className="admin-hint" style={{ margin: 0 }}>

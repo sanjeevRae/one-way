@@ -36,6 +36,7 @@ import {
 import { normalizeProcessSteps } from "./sections";
 import { DEFAULT_SERVICES_MORE } from "./sections";
 import { validateAndNormalizeBranding } from "./site";
+import { CANONICAL_PRICING_PLANS } from "./pricing-canonical";
 
 /**
  * Raised when the content store cannot be produced at all: the
@@ -1806,6 +1807,194 @@ export async function saveContentStore(
       error
     );
 
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Pricing "?" repair                                                 */
+/* ------------------------------------------------------------------ */
+
+export interface PricingRepairSummary {
+  /** Stored "?" values replaced with the canonical value. */
+  fixedSymbols: number;
+  /** Plans in which at least one value was replaced. */
+  fixedPlans: number;
+  /** Stored plan ids skipped: no canonical entry could be identified
+   *  for the plan (by seed id or by position), or its names / feature
+   *  labels no longer match the canonical entry — i.e. the plan was
+   *  edited after the seed. */
+  skippedPlans: number[];
+  /** Plans that matched the canonical structure and needed no change. */
+  unchangedPlans: number;
+}
+
+/**
+ * Repairs the seed-time character damage in pricing_plans.features:
+ * values that were ✅ / ❌ (or another non-ASCII character) in the
+ * canonical seed but came back from a non-UTF-8 import as "?".
+ *
+ * Identifying the canonical entry for a stored plan takes two paths,
+ * because the save path rewrites the pricing tables with fresh ids on
+ * every save: while a database still carries the seed ids, the entry
+ * is found by id + package_id; after any save, it is found by package
+ * + plan position (sort_order) instead. Either way the match is only
+ * accepted when the package name, the plan name and every feature
+ * label line up with the canonical entry exactly — a plan the admin
+ * has renamed, restructured or re-labelled since the seed never
+ * matches and is reported as skipped.
+ *
+ * For a matched plan, each stored value that is exactly "?" is
+ * replaced with the canonical value at that position; every other
+ * stored value is left untouched, whatever it is, so any value the
+ * admin has set since the seed survives. Only plans that actually
+ * changed are written, with a targeted UPDATE per plan (never the
+ * full-store replace the save path uses), followed by the standard
+ * version bump + cache invalidation.
+ */
+export async function repairPricingSymbols(): Promise<PricingRepairSummary> {
+  const pool = getPool();
+
+  if (!pool) {
+    throw databaseNotConfiguredError();
+  }
+
+  const canonicalById = new Map(
+    CANONICAL_PRICING_PLANS.map((plan) => [
+      `${plan.id}:${plan.packageId}`,
+      plan,
+    ])
+  );
+  const canonicalByPosition = new Map(
+    CANONICAL_PRICING_PLANS.map((plan) => [
+      `${plan.packageIndex}:${plan.planIndex}`,
+      plan,
+    ])
+  );
+
+  const summary: PricingRepairSummary = {
+    fixedSymbols: 0,
+    fixedPlans: 0,
+    skippedPlans: [],
+    unchangedPlans: 0,
+  };
+
+  const conn = await pool.getConnection();
+
+  try {
+    await conn.beginTransaction();
+
+    const [packageRows] = await conn.query(
+      "SELECT id, name, sort_order FROM pricing_packages"
+    );
+    const packageById = new Map<number, { name: string; sortOrder: number }>();
+    for (const row of packageRows as any[]) {
+      packageById.set(Number(row.id), {
+        name: String(row.name ?? ""),
+        sortOrder: Number(row.sort_order) || 0,
+      });
+    }
+
+    const [planRows] = await conn.query(
+      "SELECT id, package_id, name, sort_order, features FROM pricing_plans ORDER BY id ASC"
+    );
+
+    for (const row of planRows as any[]) {
+      const id = Number(row.id);
+      const storedPackage = packageById.get(Number(row.package_id));
+
+      let stored: { label: string; value: string }[] | null = null;
+      try {
+        const parsed = JSON.parse(String(row.features ?? "[]"));
+        if (Array.isArray(parsed)) {
+          stored = parsed.map((f: any) => ({
+            label: String(f?.label ?? ""),
+            value: String(f?.value ?? ""),
+          }));
+        }
+      } catch {
+        stored = null;
+      }
+
+      /* Candidate canonical entry: seed ids first, position second.
+         Both candidates must still pass the full identity + structure
+         check below before anything is written. */
+      const candidates = [
+        canonicalById.get(`${id}:${Number(row.package_id)}`),
+        storedPackage
+          ? canonicalByPosition.get(
+              `${storedPackage.sortOrder}:${Number(row.sort_order) || 0}`
+            )
+          : undefined,
+      ];
+      const canonical = candidates.find(
+        (entry) =>
+          entry !== undefined &&
+          storedPackage !== undefined &&
+          entry.packageName === storedPackage.name &&
+          entry.name === String(row.name ?? "") &&
+          stored !== null &&
+          stored.length === entry.features.length &&
+          stored.every(
+            (feature, i) => feature.label === entry.features[i].label
+          )
+      );
+
+      if (!canonical || !stored) {
+        summary.skippedPlans.push(id);
+        continue;
+      }
+
+      let replacements = 0;
+      const repaired = stored.map((feature, i) => {
+        if (feature.value === "?") {
+          replacements += 1;
+          return { label: feature.label, value: canonical.features[i].value };
+        }
+        return feature;
+      });
+
+      if (replacements === 0) {
+        summary.unchangedPlans += 1;
+        continue;
+      }
+
+      await conn.query("UPDATE pricing_plans SET features = ? WHERE id = ?", [
+        JSON.stringify(repaired),
+        id,
+      ]);
+      summary.fixedSymbols += replacements;
+      summary.fixedPlans += 1;
+    }
+
+    if (summary.fixedPlans > 0) {
+      /* Same version bump as the save path (guarded: content_meta may
+         not exist on a pre-migration database). */
+      try {
+        await conn.query(
+          "INSERT INTO content_meta (id, content_version) VALUES (1, 1) ON DUPLICATE KEY UPDATE content_version = content_version + 1"
+        );
+      } catch (error) {
+        console.warn(
+          "[db] content_meta unavailable, skipping version bump:",
+          error
+        );
+      }
+    }
+
+    await conn.commit();
+
+    if (summary.fixedPlans > 0) {
+      invalidateContentCache();
+      writeContentHeartbeat(null);
+    }
+
+    return summary;
+  } catch (error) {
+    await conn.rollback();
+    console.error("[db] Failed to repair pricing symbols:", error);
     throw error;
   } finally {
     conn.release();
