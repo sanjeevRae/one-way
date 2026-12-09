@@ -8,6 +8,12 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { csrfRejection } from "@/lib/csrf";
 import { ValidationError } from "@/lib/site";
+import {
+  completeWithTranslations,
+  countTranslationPending,
+  type Lang,
+} from "@/lib/translate";
+import { loadContentStoreFresh } from "@/lib/db";
 import type { SiteContent } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +34,12 @@ export async function GET() {
   try {
     const content = await getContentStore();
     const backend = await getBackendInfo();
-    return NextResponse.json({ ...content, _backend: backend });
+    const translationPending = await countTranslationPending();
+    return NextResponse.json({
+      ...content,
+      _backend: backend,
+      _translationPending: translationPending,
+    });
   } catch (error) {
     console.error("[api/content] GET failed:", error);
     if (error instanceof ContentUnavailableError) {
@@ -60,16 +71,47 @@ export async function PUT(request: Request) {
   if (rejected) return rejected;
 
   try {
-    const body = (await request.json()) as SiteContent;
-    if (!body || typeof body !== "object") {
+    const raw = (await request.json()) as SiteContent & {
+      writingLanguage?: string;
+    };
+    if (!raw || typeof raw !== "object") {
       return NextResponse.json(
         { ok: false, error: "Invalid payload" },
         { status: 400 }
       );
     }
 
-    await saveContentStore(body);
-    return NextResponse.json({ ok: true });
+    // Phase 3: the panel sends its writing language as save metadata.
+    // It steers the auto-translate completion only and is stripped
+    // before the store is written — the stored shape is unchanged.
+    const writingLanguage: Lang = raw.writingLanguage === "en" ? "en" : "pt";
+    const { writingLanguage: _writingLanguage, ...body } = raw;
+    const payload = body as SiteContent;
+
+    // Auto-translate completion: diff against the store as it exists
+    // in the database right now, fill the other language side of
+    // every changed pair, then hand the completed payload to the
+    // untouched save path. Translation can never fail the save.
+    let translatedCount = 0;
+    let pendingCount = 0;
+    try {
+      const prev = await loadContentStoreFresh();
+      const summary = await completeWithTranslations(
+        payload,
+        prev,
+        writingLanguage
+      );
+      translatedCount = summary.translatedCount;
+      pendingCount = summary.pendingCount;
+    } catch (error) {
+      console.error(
+        "[api/content] translation completion failed; saving as submitted:",
+        error
+      );
+    }
+
+    await saveContentStore(payload);
+    return NextResponse.json({ ok: true, translatedCount, pendingCount });
   } catch (error) {
     if (error instanceof ContentUnavailableError) {
       return NextResponse.json(

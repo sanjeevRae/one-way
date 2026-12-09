@@ -957,6 +957,24 @@ export const getContentStore = cache(
   async (): Promise<SiteContent> => loadContentStoreCached()
 );
 
+/**
+ * A store read that bypasses both caches (Phase 3 auto-translate): the
+ * save path diffs the submitted payload against the store as it exists
+ * in the database at THIS moment, never against a possibly stale
+ * cached copy.
+ */
+export async function loadContentStoreFresh(): Promise<SiteContent> {
+  const { store } = await loadContentStoreUncached();
+  return store;
+}
+
+/** The shared MySQL pool (null when the database is not configured).
+ *  Used by the translation module for its own two tables; all content
+ *  reads/writes still go through getContentStore / saveContentStore. */
+export function getDbPool(): any | null {
+  return getPool();
+}
+
 /* ------------------------------------------------------------------ */
 /* Save content                                                       */
 /* ------------------------------------------------------------------ */

@@ -342,23 +342,31 @@ const blankBlog = (): BlogPost => ({
   lang: "en",
 });
 
-/** An empty per-locale service copy (the English fieldset starts here). */
-const blankServiceTranslation = (): ServiceTranslation => ({
+/** A translation record seeded from the service's own base fields.
+ *  Phase 3: when the admin edits a service that has no English record
+ *  yet, the record materialises from the base copy (never blank), so
+ *  the English page always renders complete fields and the save-time
+ *  diff can tell untouched copies apart from real edits. The slug
+ *  stays empty — the server derives it from the translated name. */
+const baseServiceTranslationOf = (s: ServiceItem): ServiceTranslation => ({
   slug: "",
-  label: "",
-  pageTitle: "",
-  summary: "",
-  includesTitle: "",
-  includes: [],
-  processSteps: [],
-  audienceTitle: "",
-  audience: [],
-  audienceNote: "",
-  audienceImage: "",
-  extras: [],
-  workStyle: [],
-  workImage: "",
-  fitLine: "",
+  label: s.label ?? "",
+  pageTitle: s.pageTitle ?? "",
+  summary: s.summary ?? "",
+  includesTitle: s.includesTitle ?? "",
+  includes: [...(s.includes ?? [])],
+  processSteps: (s.processSteps ?? []).map((st) => ({ ...st })),
+  audienceTitle: s.audienceTitle ?? "",
+  audience: [...(s.audience ?? [])],
+  audienceNote: s.audienceNote ?? "",
+  audienceImage: s.audienceImage ?? "",
+  extras: (s.extras ?? []).map((x) => ({
+    ...x,
+    items: x.items.map((it) => ({ ...it })),
+  })),
+  workStyle: (s.workStyle ?? []).map((st) => ({ ...st })),
+  workImage: s.workImage ?? "",
+  fitLine: s.fitLine ?? "",
 });
 
 /** Coerces a raw translations record (from the store) into clean drafts. */
@@ -612,6 +620,36 @@ export default function AdminPanel() {
   const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
   const [serviceLang, setServiceLang] = useState<"pt" | "en">("pt");
   const [introLang, setIntroLang] = useState<"pt" | "en">("pt");
+  /* ---- Phase 3: single-language editing + auto-translate ----
+   * One global writing language: every bilingual field edits the
+   * writing-language side of the draft (the other side is filled in
+   * by the server's translation completion at save time). Persisted
+   * in localStorage; default Português. serviceLang / introLang /
+   * aboutLang / workLang / pricingLang now steer ONLY the preview
+   * panes, never which fields are shown. */
+  const [writingLang, setWritingLangState] = useState<"pt" | "en">("pt");
+  useEffect(() => {
+    try {
+      const v = window.localStorage.getItem("oneway-writing-lang");
+      if (v === "en" || v === "pt") setWritingLangState(v);
+    } catch {
+      // storage unavailable — keep the default
+    }
+  }, []);
+  function setWritingLang(v: "pt" | "en") {
+    setWritingLangState(v);
+    try {
+      window.localStorage.setItem("oneway-writing-lang", v);
+    } catch {
+      // storage unavailable — the choice lasts for this session only
+    }
+  }
+  const [translationPending, setTranslationPending] = useState(0);
+  const [saveNote, setSaveNote] = useState("");
+  const lastSaveSummary = useRef<{ translatedCount: number; pendingCount: number }>({
+    translatedCount: 0,
+    pendingCount: 0,
+  });
   /* ---- Visual editor (Homepage tab): preview pane + inspector ---- */
   const [homeSection, setHomeSection] = useState<HomeSectionKey>("hero");
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
@@ -648,8 +686,14 @@ export default function AdminPanel() {
       })
       .then((data) => {
         if (!active) return;
-        const d = data as SiteContent & { _backend?: { backend: "mysql" | "unconfigured" } };
-        const { _backend, ...clean } = d;
+        const d = data as SiteContent & {
+          _backend?: { backend: "mysql" | "unconfigured" };
+          _translationPending?: number;
+        };
+        const { _backend, _translationPending, ...clean } = d;
+        if (typeof _translationPending === "number") {
+          setTranslationPending(_translationPending);
+        }
         setContent({
           ...clean,
           testimonials: Array.isArray(clean.testimonials) ? clean.testimonials : [],
@@ -947,14 +991,36 @@ export default function AdminPanel() {
       const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/content`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
+        // writingLanguage is save metadata for the server's
+        // auto-translate completion; it is stripped before storage.
+        body: JSON.stringify({ ...next, writingLanguage: writingLang }),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error || "Server rejected the update");
       }
+      const data = (await res.json().catch(() => null)) as {
+        translatedCount?: number;
+        pendingCount?: number;
+      } | null;
+      const summary = {
+        translatedCount:
+          typeof data?.translatedCount === "number" ? data.translatedCount : 0,
+        pendingCount:
+          typeof data?.pendingCount === "number" ? data.pendingCount : 0,
+      };
+      lastSaveSummary.current = summary;
+      setTranslationPending(summary.pendingCount);
       setContent(next);
-      setStatus({ kind: "success", message: "Saved successfully." });
+      setStatus({
+        kind: "success",
+        message:
+          summary.translatedCount > 0
+            ? `Saved successfully. ${summary.translatedCount} text${summary.translatedCount === 1 ? "" : "s"} translated automatically.`
+            : summary.pendingCount > 0
+              ? `Saved successfully. ${summary.pendingCount} translation${summary.pendingCount === 1 ? "" : "s"} pending — will retry automatically.`
+              : "Saved successfully.",
+      });
       return true;
     } catch (error) {
       setStatus({
@@ -1590,62 +1656,12 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
             ...(s.translations ?? {}),
             [locale]: { ...current, ...patch },
-          },
-        };
-      })
-    );
-  }
-
-  function removeServiceTranslation(id: string, locale: string) {
-    setServicesDraft((prev) =>
-      prev.map((s) => {
-        if (s.id !== id || !s.translations) return s;
-        const next = { ...s.translations };
-        delete next[locale];
-        // An empty record is kept on purpose: the save path reads it as
-        // "no translations" (an explicit removal), while a missing field
-        // would preserve the stored rows.
-        return { ...s, translations: next };
-      })
-    );
-  }
-
-  /** Copies the Portuguese base fields into the locale's translation as
-   *  a starting point (the admin then translates them in place). */
-  function copyServiceTranslationFromBase(id: string, locale: string) {
-    setServicesDraft((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s;
-        return {
-          ...s,
-          translations: {
-            ...(s.translations ?? {}),
-            [locale]: {
-              slug: s.slug ?? "",
-              label: s.label ?? "",
-              pageTitle: s.pageTitle ?? "",
-              summary: s.summary ?? "",
-              includesTitle: s.includesTitle ?? "",
-              includes: [...(s.includes ?? [])],
-              processSteps: (s.processSteps ?? []).map((st) => ({ ...st })),
-              audienceTitle: s.audienceTitle ?? "",
-              audience: [...(s.audience ?? [])],
-              audienceNote: s.audienceNote ?? "",
-              audienceImage: s.audienceImage ?? "",
-              extras: (s.extras ?? []).map((x) => ({
-                ...x,
-                items: x.items.map((it) => ({ ...it })),
-              })),
-              workStyle: (s.workStyle ?? []).map((st) => ({ ...st })),
-              workImage: s.workImage ?? "",
-              fitLine: s.fitLine ?? "",
-            },
           },
         };
       })
@@ -1662,7 +1678,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -1687,7 +1703,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -1711,7 +1727,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -1735,7 +1751,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -1756,7 +1772,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -1778,7 +1794,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -1803,7 +1819,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -1835,7 +1851,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -1863,7 +1879,7 @@ export default function AdminPanel() {
     setServicesDraft((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const current = s.translations?.[locale] ?? blankServiceTranslation();
+        const current = s.translations?.[locale] ?? baseServiceTranslationOf(s);
         return {
           ...s,
           translations: {
@@ -2169,15 +2185,20 @@ export default function AdminPanel() {
   function addFeatureText(locale: string, kind: "label" | "value") {
     const slot = `${locale}:${kind}`;
     const draft = featureTextNew[slot];
-    const key = (draft?.key ?? "").trim().toLowerCase();
-    if (!key) {
+    const text = (draft?.text ?? "").trim();
+    if (!text) {
       setStatus({
         kind: "error",
-        message: "Type the English text first, exactly as it appears in the plan — the Portuguese is matched to it.",
+        message: "Type the feature text first.",
       });
       return;
     }
-    updateFeatureText(locale, kind, key, (draft?.text ?? "").trim());
+    // One field, in the writing language. Writing in English adds the
+    // wording with an empty translation (filled in on save); writing
+    // in Portuguese adds it as its own translation, and the server
+    // works out the English wording on save.
+    const key = text.toLowerCase();
+    updateFeatureText(locale, kind, key, writingLang === "pt" ? text : "");
     setFeatureTextNew((prev) => ({ ...prev, [slot]: { key: "", text: "" } }));
   }
 
@@ -2617,6 +2638,14 @@ export default function AdminPanel() {
       recordSnapshots.current.client = stableStringify(savedRecords.client);
     }
     captureSnapshot();
+    const summary = lastSaveSummary.current;
+    setSaveNote(
+      summary.translatedCount > 0
+        ? `Saved · ${summary.translatedCount} text${summary.translatedCount === 1 ? "" : "s"} translated automatically`
+        : summary.pendingCount > 0
+          ? `Saved · ${summary.pendingCount} translation${summary.pendingCount === 1 ? "" : "s"} pending, will retry automatically`
+          : ""
+    );
     setSaveBarState("saved");
     if (savedTimer.current) window.clearTimeout(savedTimer.current);
     savedTimer.current = window.setTimeout(() => setSaveBarState("idle"), 4000);
@@ -3419,50 +3448,24 @@ export default function AdminPanel() {
             </div>
           </>
         );
-        if (introLang === "pt") {
-          return (
-            <>
-              {renderInspGroup(
-                "Content",
-                <>
-                  <div className="admin-field">
-                    <label>Small line above</label>
-                    <input
-                      className="admin-input"
-                      value={heroKickerDraft}
-                      onChange={(e) => setHeroKickerDraft(e.target.value)}
-                      placeholder="estúdio digital — brasil + nepal"
-                    />
-                  </div>
-                  <div className="admin-field">
-                    <label>Headline</label>
-                    <textarea
-                      className="admin-input"
-                      rows={2}
-                      value={heroHeadingDraft}
-                      onChange={(e) => setHeroHeadingDraft(e.target.value)}
-                      placeholder="Websites, *chatbots* e presença digital para *pequenas e médias empresas*"
-                    />
-                    <p className="admin-hint">
-                      Wrap a *word* in stars to set it in italic.
-                    </p>
-                  </div>
-                  <div className="admin-field">
-                    <label>Line below</label>
-                    <textarea
-                      className="admin-input"
-                      rows={2}
-                      value={heroOutcomeDraft}
-                      onChange={(e) => setHeroOutcomeDraft(e.target.value)}
-                      placeholder="Transformamos visitantes em clientes no WhatsApp…"
-                    />
-                  </div>
-                </>
-              )}
-              {media}
-            </>
-          );
-        }
+        // Phase 3: one fieldset in the writing language. The value
+        // shown is the writing side, falling back to the other side
+        // when the writing side is empty; edits write the writing
+        // side. The other language is translated on save.
+        const heroVal = (pt: string, en: string) =>
+          writingLang === "pt" ? (pt !== "" ? pt : en) : en !== "" ? en : pt;
+        const setHeroField = (
+          field: "heroKicker" | "heroHeading" | "heroOutcome",
+          v: string
+        ) => {
+          if (writingLang === "pt") {
+            if (field === "heroKicker") setHeroKickerDraft(v);
+            else if (field === "heroHeading") setHeroHeadingDraft(v);
+            else setHeroOutcomeDraft(v);
+          } else {
+            setHeroEnDraft({ ...heroEnDraft, [field]: v });
+          }
+        };
         return (
           <>
             {renderInspGroup(
@@ -3472,9 +3475,13 @@ export default function AdminPanel() {
                   <label>Small line above</label>
                   <input
                     className="admin-input"
-                    value={heroEnDraft.heroKicker}
-                    onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroKicker: e.target.value })}
-                    placeholder="digital studio — brazil + nepal"
+                    value={heroVal(heroKickerDraft, heroEnDraft.heroKicker)}
+                    onChange={(e) => setHeroField("heroKicker", e.target.value)}
+                    placeholder={
+                      writingLang === "pt"
+                        ? "estúdio digital — brasil + nepal"
+                        : "digital studio — brazil + nepal"
+                    }
                   />
                 </div>
                 <div className="admin-field">
@@ -3482,9 +3489,13 @@ export default function AdminPanel() {
                   <textarea
                     className="admin-input"
                     rows={2}
-                    value={heroEnDraft.heroHeading}
-                    onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroHeading: e.target.value })}
-                    placeholder="Websites, *chatbots* and digital presence…"
+                    value={heroVal(heroHeadingDraft, heroEnDraft.heroHeading)}
+                    onChange={(e) => setHeroField("heroHeading", e.target.value)}
+                    placeholder={
+                      writingLang === "pt"
+                        ? "Websites, *chatbots* e presença digital para *pequenas e médias empresas*"
+                        : "Websites, *chatbots* and digital presence…"
+                    }
                   />
                   <p className="admin-hint">
                     Wrap a *word* in stars to set it in italic.
@@ -3495,14 +3506,18 @@ export default function AdminPanel() {
                   <textarea
                     className="admin-input"
                     rows={2}
-                    value={heroEnDraft.heroOutcome}
-                    onChange={(e) => setHeroEnDraft({ ...heroEnDraft, heroOutcome: e.target.value })}
-                    placeholder="We turn visitors into WhatsApp customers…"
+                    value={heroVal(heroOutcomeDraft, heroEnDraft.heroOutcome)}
+                    onChange={(e) => setHeroField("heroOutcome", e.target.value)}
+                    placeholder={
+                      writingLang === "pt"
+                        ? "Transformamos visitantes em clientes no WhatsApp…"
+                        : "We turn visitors into WhatsApp customers…"
+                    }
                   />
                 </div>
                 <p className="admin-hint">
-                  The English headline area is optional. Leave a field empty and
-                  the English site uses the Portuguese text there instead.
+                  Write in your writing language — the other language is filled
+                  in automatically when you save.
                 </p>
               </>
             )}
@@ -3797,6 +3812,13 @@ export default function AdminPanel() {
       }
 
       case "cta": {
+        // Phase 3: binds to the writing language (other side as the
+        // display fallback), like every bilingual field now.
+        const ctaOther = writingLang === "pt" ? "en" : "pt";
+        const ctaVal = (key: string) => {
+          const w = uiDraft[writingLang]?.[key] ?? "";
+          return w !== "" ? w : (uiDraft[ctaOther]?.[key] ?? "");
+        };
         return (
           <>
             {renderInspGroup(
@@ -3806,8 +3828,8 @@ export default function AdminPanel() {
                   <label>Band heading</label>
                   <input
                     className="admin-input"
-                    value={uiDraft[introLang]?.["cta.bandHeading"] ?? ""}
-                    onChange={(e) => updateUiString(introLang, "cta.bandHeading", e.target.value)}
+                    value={ctaVal("cta.bandHeading")}
+                    onChange={(e) => updateUiString(writingLang, "cta.bandHeading", e.target.value)}
                     placeholder="Vamos conversar?"
                   />
                 </div>
@@ -3816,8 +3838,8 @@ export default function AdminPanel() {
                   <textarea
                     className="admin-input"
                     rows={2}
-                    value={uiDraft[introLang]?.["cta.bandLine"] ?? ""}
-                    onChange={(e) => updateUiString(introLang, "cta.bandLine", e.target.value)}
+                    value={ctaVal("cta.bandLine")}
+                    onChange={(e) => updateUiString(writingLang, "cta.bandLine", e.target.value)}
                     placeholder="One line under the heading"
                   />
                 </div>
@@ -3825,8 +3847,8 @@ export default function AdminPanel() {
                   <label>Button label</label>
                   <input
                     className="admin-input"
-                    value={uiDraft[introLang]?.["cta.contact"] ?? ""}
-                    onChange={(e) => updateUiString(introLang, "cta.contact", e.target.value)}
+                    value={ctaVal("cta.contact")}
+                    onChange={(e) => updateUiString(writingLang, "cta.contact", e.target.value)}
                     placeholder="Fale conosco"
                   />
                   <p className="admin-hint">
@@ -4043,52 +4065,40 @@ export default function AdminPanel() {
       marginTop: 12,
       background: "#f7faf9",
     };
-    if (!tr) {
-      return (
-        <div style={boxStyle}>
-          <label className="admin-hint" style={{ display: "block", marginBottom: 8 }}>
-            English version — this service has no English copy yet, so the
-            English site falls back to the code dictionary.
-          </label>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
-              className="admin-btn"
-              onClick={() => updateServiceTranslation(service.id, locale, {})}
-            >
-              <Plus size={14} /> Start blank
-            </button>
-            <button
-              className="admin-btn"
-              onClick={() => copyServiceTranslationFromBase(service.id, locale)}
-            >
-              Copy from Portuguese, then translate
-            </button>
-          </div>
-        </div>
-      );
-    }
+    // Phase 3: the fields always render. With no stored English record
+    // yet, the view falls back to the Portuguese base field by field,
+    // so the editor always shows complete text; the first edit
+    // materialises the record from the base copy (see the updaters),
+    // and the server translates whatever actually changed on save.
+    const base = baseServiceTranslationOf(service);
+    const view: ServiceTranslation = tr
+      ? {
+          slug: tr.slug,
+          label: tr.label !== "" ? tr.label : base.label,
+          pageTitle: tr.pageTitle !== "" ? tr.pageTitle : base.pageTitle,
+          summary: tr.summary !== "" ? tr.summary : base.summary,
+          includesTitle:
+            tr.includesTitle !== "" ? tr.includesTitle : base.includesTitle,
+          includes: tr.includes.length > 0 ? tr.includes : base.includes,
+          processSteps:
+            tr.processSteps.length > 0 ? tr.processSteps : base.processSteps,
+          audienceTitle:
+            tr.audienceTitle !== "" ? tr.audienceTitle : base.audienceTitle,
+          audience: tr.audience.length > 0 ? tr.audience : base.audience,
+          audienceNote:
+            tr.audienceNote !== "" ? tr.audienceNote : base.audienceNote,
+          audienceImage:
+            tr.audienceImage !== "" ? tr.audienceImage : base.audienceImage,
+          extras: tr.extras.length > 0 ? tr.extras : base.extras,
+          workStyle: tr.workStyle.length > 0 ? tr.workStyle : base.workStyle,
+          workImage: tr.workImage !== "" ? tr.workImage : base.workImage,
+          fitLine: tr.fitLine !== "" ? tr.fitLine : base.fitLine,
+        }
+      : base;
     const upd = (patch: Partial<ServiceTranslation>) =>
       updateServiceTranslation(service.id, locale, patch);
     return (
       <div style={boxStyle}>
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 8,
-          }}
-        >
-          <label className="admin-hint" style={{ margin: 0, fontWeight: 600 }}>
-            English version (shown on /en)
-          </label>
-          <ConfirmDeleteButton
-            onConfirm={() => removeServiceTranslation(service.id, locale)}
-          >
-            <Trash2 size={14} /> Remove English version
-          </ConfirmDeleteButton>
-        </div>
         <div style={{ display: "grid", gap: 14 }}>
         {renderInspGroup(
           "Content",
@@ -4098,7 +4108,7 @@ export default function AdminPanel() {
                 <label>Service name</label>
                 <input
                   className="admin-input"
-                  value={tr.label}
+                  value={view.label}
                   onChange={(e) => upd({ label: e.target.value })}
                   placeholder="e.g. Websites"
                 />
@@ -4107,7 +4117,7 @@ export default function AdminPanel() {
                 <label>Page link</label>
                 <input
                   className="admin-input"
-                  value={tr.slug}
+                  value={view.slug}
                   onChange={(e) => upd({ slug: e.target.value })}
                   placeholder="e.g. design"
                 />
@@ -4117,7 +4127,7 @@ export default function AdminPanel() {
               <label>Page heading</label>
               <input
                 className="admin-input"
-                value={tr.pageTitle}
+                value={view.pageTitle}
                 onChange={(e) => upd({ pageTitle: e.target.value })}
                 placeholder="The heading on the English service page"
               />
@@ -4127,7 +4137,7 @@ export default function AdminPanel() {
               <textarea
                 className="admin-input"
                 rows={2}
-                value={tr.summary}
+                value={view.summary}
                 onChange={(e) => upd({ summary: e.target.value })}
                 placeholder="One line about this service"
               />
@@ -4138,7 +4148,7 @@ export default function AdminPanel() {
                 <label>Includes heading</label>
                 <input
                   className="admin-input"
-                  value={tr.includesTitle}
+                  value={view.includesTitle}
                   onChange={(e) => upd({ includesTitle: e.target.value })}
                   placeholder="Optional override"
                 />
@@ -4147,7 +4157,7 @@ export default function AdminPanel() {
                 <label>Situation line</label>
                 <input
                   className="admin-input"
-                  value={tr.fitLine}
+                  value={view.fitLine}
                   onChange={(e) => upd({ fitLine: e.target.value })}
                   placeholder="For /en/services"
                 />
@@ -4158,7 +4168,7 @@ export default function AdminPanel() {
               <textarea
                 className="admin-input"
                 rows={4}
-                value={tr.includes.join("\n")}
+                value={view.includes.join("\n")}
                 onChange={(e) => upd({ includes: e.target.value.split("\n") })}
                 placeholder="One item per line"
               />
@@ -4167,7 +4177,7 @@ export default function AdminPanel() {
               <label>Who this is for — heading</label>
               <input
                 className="admin-input"
-                value={tr.audienceTitle}
+                value={view.audienceTitle}
                 onChange={(e) => upd({ audienceTitle: e.target.value })}
                 placeholder="Heading above the situation cards"
               />
@@ -4177,7 +4187,7 @@ export default function AdminPanel() {
               <textarea
                 className="admin-input"
                 rows={4}
-                value={tr.audience.join("\n")}
+                value={view.audience.join("\n")}
                 onChange={(e) => upd({ audience: e.target.value.split("\n") })}
                 placeholder="One first-person line per line"
               />
@@ -4186,7 +4196,7 @@ export default function AdminPanel() {
               <label>Honest line</label>
               <input
                 className="admin-input"
-                value={tr.audienceNote}
+                value={view.audienceNote}
                 onChange={(e) => upd({ audienceNote: e.target.value })}
                 placeholder="Optional line under the cards"
               />
@@ -4196,7 +4206,7 @@ export default function AdminPanel() {
         {renderInspGroup(
           "Process steps",
           <>
-            {tr.processSteps.map((step, i) => (
+            {view.processSteps.map((step, i) => (
               <div
                 key={i}
                 style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
@@ -4244,7 +4254,7 @@ export default function AdminPanel() {
         {renderInspGroup(
           "Extra sections",
           <>
-        {tr.extras.map((extra, xi) => (
+        {view.extras.map((extra, xi) => (
           <div
             key={xi}
             style={{
@@ -4377,7 +4387,7 @@ export default function AdminPanel() {
         {renderInspGroup(
           "Working with us",
           <>
-            {tr.workStyle.map((col, i) => (
+            {view.workStyle.map((col, i) => (
               <div
                 key={i}
                 style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
@@ -4424,7 +4434,7 @@ export default function AdminPanel() {
               <label>Section photo</label>
               <ImageField
                 compact
-                value={tr.workImage}
+                value={view.workImage}
                 onChange={(path) => upd({ workImage: path })}
                 emptyText="No photo"
                 onError={imageError}
@@ -4452,16 +4462,14 @@ export default function AdminPanel() {
           </ConfirmDeleteButton>
         </div>
 
-        {renderLangToggle(serviceLang, setServiceLang, "Service language")}
-
         <div style={{ marginTop: 14 }}>
-          {serviceLang === "pt" ? (
+          {writingLang === "pt" ? (
             renderServiceFieldsPt(service)
           ) : (
             <>
               <p className="admin-hint" style={{ marginBottom: 10 }}>
-                This is the English copy for this service, shown on the /en
-                pages. Fields left empty here don&apos;t appear in English.
+                You are writing in English. The Portuguese copy is filled in
+                automatically when you save.
               </p>
               {renderServiceTranslation(service, "en")}
             </>
@@ -4475,6 +4483,10 @@ export default function AdminPanel() {
    *  grouped the way the visual inspector groups every editor:
    *  Content, then the repeatable blocks in their own groups. */
   function renderServiceFieldsPt(service: ServiceItem) {
+    // Phase 3 fallback display: an empty Portuguese field shows the
+    // English text (writing in either language fills both on save).
+    const enT = service.translations?.en;
+    const fb = (pt: string, en?: string) => (pt !== "" ? pt : (en ?? ""));
     return (
       <div style={{ display: "grid", gap: 14 }}>
         {renderInspGroup(
@@ -4485,7 +4497,7 @@ export default function AdminPanel() {
                 <label>Service name</label>
                 <input
                   className="admin-input"
-                  value={service.label}
+                  value={fb(service.label, enT?.label)}
                   onChange={(e) => updateService(service.id, { label: e.target.value })}
                   placeholder="e.g. Websites"
                 />
@@ -4504,7 +4516,7 @@ export default function AdminPanel() {
               <label>Page heading</label>
               <input
                 className="admin-input"
-                value={service.pageTitle ?? ""}
+                value={fb(service.pageTitle ?? "", enT?.pageTitle)}
                 onChange={(e) => updateService(service.id, { pageTitle: e.target.value })}
                 placeholder="The heading on the service's own page"
               />
@@ -4514,7 +4526,7 @@ export default function AdminPanel() {
               <textarea
                 className="admin-input"
                 rows={2}
-                value={service.summary ?? ""}
+                value={fb(service.summary ?? "", enT?.summary)}
                 onChange={(e) => updateService(service.id, { summary: e.target.value })}
                 placeholder="One line about this service"
               />
@@ -4525,7 +4537,7 @@ export default function AdminPanel() {
                 <label>Includes heading</label>
                 <input
                   className="admin-input"
-                  value={service.includesTitle ?? ""}
+                  value={fb(service.includesTitle ?? "", enT?.includesTitle)}
                   onChange={(e) => updateService(service.id, { includesTitle: e.target.value })}
                   placeholder="Optional override"
                 />
@@ -4534,7 +4546,7 @@ export default function AdminPanel() {
                 <label>Situation line</label>
                 <input
                   className="admin-input"
-                  value={service.fitLine ?? ""}
+                  value={fb(service.fitLine ?? "", enT?.fitLine)}
                   onChange={(e) => updateService(service.id, { fitLine: e.target.value })}
                   placeholder="e.g. My business only shows up on Instagram."
                 />
@@ -4545,7 +4557,7 @@ export default function AdminPanel() {
               <textarea
                 className="admin-input"
                 rows={4}
-                value={(service.includes ?? []).join("\n")}
+                value={((service.includes?.length ? service.includes : enT?.includes) ?? []).join("\n")}
                 onChange={(e) =>
                   updateService(service.id, {
                     includes: e.target.value.split("\n"),
@@ -4558,7 +4570,7 @@ export default function AdminPanel() {
               <label>Who this is for — heading</label>
               <input
                 className="admin-input"
-                value={service.audienceTitle ?? ""}
+                value={fb(service.audienceTitle ?? "", enT?.audienceTitle)}
                 onChange={(e) => updateService(service.id, { audienceTitle: e.target.value })}
                 placeholder="Heading above the situation cards"
               />
@@ -4568,7 +4580,7 @@ export default function AdminPanel() {
               <textarea
                 className="admin-input"
                 rows={4}
-                value={(service.audience ?? []).join("\n")}
+                value={((service.audience?.length ? service.audience : enT?.audience) ?? []).join("\n")}
                 onChange={(e) =>
                   updateService(service.id, {
                     audience: e.target.value.split("\n"),
@@ -4581,7 +4593,7 @@ export default function AdminPanel() {
               <label>Honest line</label>
               <input
                 className="admin-input"
-                value={service.audienceNote ?? ""}
+                value={fb(service.audienceNote ?? "", enT?.audienceNote)}
                 onChange={(e) => updateService(service.id, { audienceNote: e.target.value })}
                 placeholder="Optional line under the cards"
               />
@@ -4810,7 +4822,10 @@ export default function AdminPanel() {
           <span className="admin-hint" style={{ margin: 0 }}>
             Pick a service on the right — the preview follows it.
           </span>
-          <div className="admin-visual-tools">{renderDeviceSeg()}</div>
+          <div className="admin-visual-tools">
+            {renderLangToggle(serviceLang, setServiceLang, "Preview language")}
+            {renderDeviceSeg()}
+          </div>
         </div>
 
         {renderPaneSwitch()}
@@ -4831,13 +4846,7 @@ export default function AdminPanel() {
                       onClick={() => setSelectedServiceId(s.id)}
                     >
                       <strong>{s.label || "Untitled service"}</strong>
-                      <span>
-                        {s.slug ? `/${s.slug}` : "no page link yet"}
-                        {s.translations?.en ? " · English ready" : ""}
-                      </span>
-                      {!s.translations?.en && (
-                        <span className="admin-pill-warn">No English yet</span>
-                      )}
+                      <span>{s.slug ? `/${s.slug}` : "no page link yet"}</span>
                     </button>
                   ))
                 )}
@@ -5190,41 +5199,36 @@ export default function AdminPanel() {
             <Trash2 size={14} /> Delete package
           </ConfirmDeleteButton>
         </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "flex-end" }}>
+        <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "flex-end" }}>
           <div className="admin-field" style={{ flex: 1 }}>
             <label>Package name</label>
             <input
               className="admin-input"
-              value={pkg.name}
-              onChange={(e) => updatePricingPackage(pkg.id, { name: e.target.value })}
+              value={
+                writingLang === "en"
+                  ? pkg.name !== ""
+                    ? pkg.name
+                    : (pkg.translations?.pt?.name ?? "")
+                  : (pkg.translations?.pt?.name ?? "") !== ""
+                    ? (pkg.translations?.pt?.name ?? "")
+                    : pkg.name
+              }
+              onChange={(e) =>
+                writingLang === "en"
+                  ? updatePricingPackage(pkg.id, { name: e.target.value })
+                  : updatePricingPackage(pkg.id, {
+                      translations: {
+                        ...(pkg.translations ?? {}),
+                        pt: { name: e.target.value },
+                      },
+                    })
+              }
               placeholder="e.g. BUSINESS PACKAGE"
               style={{ fontWeight: 700, textTransform: "uppercase" }}
             />
           </div>
           <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
             {pkg.plans.length} plans
-          </span>
-        </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "flex-end" }}>
-          <div className="admin-field" style={{ flex: 1 }}>
-            <label>Name in Portuguese</label>
-            <input
-              className="admin-input"
-              value={pkg.translations?.pt?.name ?? ""}
-              onChange={(e) =>
-                updatePricingPackage(pkg.id, {
-                  translations: {
-                    ...(pkg.translations ?? {}),
-                    pt: { name: e.target.value },
-                  },
-                })
-              }
-              placeholder="Shown on /precos"
-              style={{ fontWeight: 700, textTransform: "uppercase" }}
-            />
-          </div>
-          <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
-            PT name
           </span>
         </div>
         {pkg.plans.map((plan, planIndex) => (
@@ -5239,32 +5243,31 @@ export default function AdminPanel() {
             }}
           >
             <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-              <div className="admin-field" style={{ width: 150 }}>
+              <div className="admin-field" style={{ width: 170 }}>
                 <label>Plan name</label>
                 <input
                   className="admin-input"
                   style={{ fontWeight: 600 }}
-                  value={plan.name}
+                  value={
+                    writingLang === "en"
+                      ? plan.name !== ""
+                        ? plan.name
+                        : (plan.translations?.pt?.name ?? "")
+                      : (plan.translations?.pt?.name ?? "") !== ""
+                        ? (plan.translations?.pt?.name ?? "")
+                        : plan.name
+                  }
                   onChange={(e) =>
-                    updatePricingPlan(pkg.id, planIndex, { name: e.target.value })
+                    writingLang === "en"
+                      ? updatePricingPlan(pkg.id, planIndex, { name: e.target.value })
+                      : updatePricingPlan(pkg.id, planIndex, {
+                          translations: {
+                            ...(plan.translations ?? {}),
+                            pt: { name: e.target.value },
+                          },
+                        })
                   }
                   placeholder="e.g. ECONOMIC"
-                />
-              </div>
-              <div className="admin-field" style={{ width: 170 }}>
-                <label>Name in Portuguese</label>
-                <input
-                  className="admin-input"
-                  value={plan.translations?.pt?.name ?? ""}
-                  onChange={(e) =>
-                    updatePricingPlan(pkg.id, planIndex, {
-                      translations: {
-                        ...(plan.translations ?? {}),
-                        pt: { name: e.target.value },
-                      },
-                    })
-                  }
-                  placeholder="e.g. Económico"
                 />
               </div>
               <div className="admin-field" style={{ flex: 1 }}>
@@ -5342,16 +5345,33 @@ export default function AdminPanel() {
     );
   }
 
-  /** The shared Portuguese vocabulary for pricing tables, in a disclosure. */
+  /** The shared vocabulary for pricing tables, in a disclosure.
+   *  Phase 3: one field per row, in the writing language. The grey
+   *  text is the exact wording used in the plans — the site matches
+   *  each feature to its translation with it. */
   function renderPricingFeatureTexts() {
+    // The original-case wording a dictionary key belongs to, found in
+    // the plans (the key is its lower-cased form).
+    const sourceDisplay = (kind: "label" | "value", key: string): string => {
+      for (const pkg of pricingDraft) {
+        for (const plan of pkg.plans) {
+          for (const f of plan.features) {
+            const candidate = kind === "label" ? f.label : f.value;
+            if ((candidate ?? "").trim().toLowerCase() === key) return candidate;
+          }
+        }
+      }
+      return key;
+    };
     return (
       <>
         <p className="admin-hint" style={{ marginTop: 0 }}>
-          On the Portuguese pricing page, every feature name and value is
-          translated using this list. The English text on the left is the
-          exact wording used in the plans above — the site matches each
-          feature to its translation with it. Type the Portuguese on the
-          right, and add a row whenever a plan starts using a new wording.
+          Every feature name and value is written once, in your writing
+          language. The grey text is the exact wording used in the plans
+          above — the site matches each feature to its translation with
+          it. When a plan uses a wording with no translation yet, it is
+          translated automatically when you save. Add a row whenever a
+          plan starts using a new wording.
         </p>
         {(Object.keys(pricingFeatureTextsDraft).length === 0
           ? ["pt"]
@@ -5368,8 +5388,8 @@ export default function AdminPanel() {
                   className="admin-hint"
                   style={{ display: "block", marginBottom: 6 }}
                 >
-                  {kind === "label" ? "Feature names" : "Feature values"} ·{" "}
-                  {locale.toUpperCase()} ({entries.length})
+                  {kind === "label" ? "Feature names" : "Feature values"} (
+                  {entries.length})
                 </label>
                 {entries.map(([sourceKey, text]) => (
                   <div
@@ -5387,17 +5407,34 @@ export default function AdminPanel() {
                       style={{ margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                       title={sourceKey}
                     >
-                      {sourceKey}
+                      {sourceDisplay(kind, sourceKey)}
                     </span>
-                    <input
-                      className="admin-input"
-                      value={text}
-                      onChange={(e) =>
-                        updateFeatureText(locale, kind, sourceKey, e.target.value)
-                      }
-                      placeholder="Portuguese text"
-                      aria-label={`Portuguese for ${sourceKey}`}
-                    />
+                    {writingLang === "en" && locale === "pt" ? (
+                      <input
+                        key={sourceKey}
+                        className="admin-input"
+                        defaultValue={sourceDisplay(kind, sourceKey)}
+                        onBlur={(e) => {
+                          const nv = e.target.value.trim();
+                          if (nv && nv.toLowerCase() !== sourceKey) {
+                            removeFeatureText(locale, kind, sourceKey);
+                            updateFeatureText(locale, kind, nv.toLowerCase(), text);
+                          }
+                        }}
+                        placeholder="Feature text"
+                        aria-label={`Feature text matching ${sourceKey}`}
+                      />
+                    ) : (
+                      <input
+                        className="admin-input"
+                        value={text}
+                        onChange={(e) =>
+                          updateFeatureText(locale, kind, sourceKey, e.target.value)
+                        }
+                        placeholder="Feature text"
+                        aria-label={`Feature text for ${sourceKey}`}
+                      />
+                    )}
                     <ConfirmDeleteButton
                       onConfirm={() => removeFeatureText(locale, kind, sourceKey)}
                       ariaLabel={`Remove feature text ${sourceKey}`}
@@ -5409,26 +5446,11 @@ export default function AdminPanel() {
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
+                    gridTemplateColumns: "minmax(0, 1fr) auto",
                     gap: 6,
                     alignItems: "center",
                   }}
                 >
-                  <input
-                    className="admin-input"
-                    value={featureTextNew[slot]?.key ?? ""}
-                    onChange={(e) =>
-                      setFeatureTextNew((prev) => ({
-                        ...prev,
-                        [slot]: {
-                          key: e.target.value,
-                          text: prev[slot]?.text ?? "",
-                        },
-                      }))
-                    }
-                    placeholder="The English text it matches"
-                    aria-label="The English text it matches"
-                  />
                   <input
                     className="admin-input"
                     value={featureTextNew[slot]?.text ?? ""}
@@ -5441,8 +5463,8 @@ export default function AdminPanel() {
                         },
                       }))
                     }
-                    placeholder="Portuguese text"
-                    aria-label="Portuguese text"
+                    placeholder="New feature text"
+                    aria-label="New feature text"
                   />
                   <button
                     type="button"
@@ -6321,11 +6343,12 @@ export default function AdminPanel() {
         </div>
         <div className="admin-form">
           <p className="admin-hint">
-            Every fixed label, heading and button text on the site, per
-            language: the menu, the footer, section headings, the contact
-            form, the chat and WhatsApp texts. Portuguese is on the left,
-            English on the right. You never need the technical code names —
-            if support ever asks for one, tick the box below to reveal them.
+            Every fixed label, heading and button text on the site: the
+            menu, the footer, section headings, the contact form, the chat
+            and WhatsApp texts. Write in your writing language — the other
+            language is filled in automatically when you save. You never
+            need the technical code names — if support ever asks for one,
+            tick the box below to reveal them.
           </p>
           <div className="admin-field">
             <label>Search</label>
@@ -6394,7 +6417,7 @@ export default function AdminPanel() {
                     key={key}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: `200px repeat(${Math.max(locales.length, 1)}, minmax(0, 1fr))`,
+                      gridTemplateColumns: "200px minmax(0, 1fr)",
                       gap: 8,
                       alignItems: "start",
                       marginBottom: 8,
@@ -6427,30 +6450,35 @@ export default function AdminPanel() {
                         </span>
                       )}
                     </span>
-                    {locales.map((locale) => {
-                      const value = uiDraft[locale]?.[key] ?? "";
+                    {(() => {
+                      // Phase 3: one input per text, bound to the
+                      // writing language; the other language shows
+                      // only as the fallback when the writing side is
+                      // empty, and is translated on save.
+                      const otherLang = writingLang === "pt" ? "en" : "pt";
+                      const wValue = uiDraft[writingLang]?.[key] ?? "";
+                      const value =
+                        wValue !== "" ? wValue : (uiDraft[otherLang]?.[key] ?? "");
                       const long = value.length > 90;
                       return long ? (
                         <textarea
-                          key={locale}
                           className="admin-input"
                           rows={3}
                           value={value}
-                          onChange={(e) => updateUiString(locale, key, e.target.value)}
-                          placeholder={`${locale.toUpperCase()} — not set`}
-                          aria-label={`${key} in ${locale}`}
+                          onChange={(e) => updateUiString(writingLang, key, e.target.value)}
+                          placeholder="Not set"
+                          aria-label={`${key} in ${writingLang}`}
                         />
                       ) : (
                         <input
-                          key={locale}
                           className="admin-input"
                           value={value}
-                          onChange={(e) => updateUiString(locale, key, e.target.value)}
-                          placeholder={`${locale.toUpperCase()} — not set`}
-                          aria-label={`${key} in ${locale}`}
+                          onChange={(e) => updateUiString(writingLang, key, e.target.value)}
+                          placeholder="Not set"
+                          aria-label={`${key} in ${writingLang}`}
                         />
                       );
-                    })}
+                    })()}
                   </div>
                 ))}
                   </div>
@@ -6506,9 +6534,10 @@ export default function AdminPanel() {
         <div className="admin-form">
           <p className="admin-hint">
             The browser-tab title, search-result description and social
-            share image of each page, per language. The share (Open Graph)
-            title and description reuse the title and description — only
-            the share image is separate.
+            share image of each page. Write in your writing language — the
+            other language is filled in automatically when you save. The
+            share (Open Graph) title and description reuse the title and
+            description — only the share image is separate.
           </p>
           {routeKeys.length === 0 && (
             <p className="empty-state">
@@ -6546,7 +6575,13 @@ export default function AdminPanel() {
                   {routeKey}
                 </span>
               </div>
-              {(["pt", "en"] as const).map((locale) => {
+              {(() => {
+                // Phase 3: one block per page, in the writing language
+                // (pages that exist in Portuguese only always edit the
+                // Portuguese side). The other language shows only as
+                // the fallback and is translated on save.
+                const ptOnly = seoFields(routeKey, "en") === null;
+                const locale: "pt" | "en" = ptOnly ? "pt" : writingLang;
                 const fields = seoFields(routeKey, locale);
                 if (!fields) return null;
                 const entry: PageSeoEntry = pageSeoDraft[routeKey]?.[locale] ?? {
@@ -6554,9 +6589,11 @@ export default function AdminPanel() {
                   description: "",
                   ogImage: "",
                 };
+                const other: PageSeoEntry | undefined =
+                  pageSeoDraft[routeKey]?.[locale === "pt" ? "en" : "pt"];
+                const fb = (v: string, ov?: string) => (v !== "" ? v : (ov ?? ""));
                 return (
                   <div
-                    key={locale}
                     style={{
                       border: "1px solid #eef1ef",
                       borderRadius: 8,
@@ -6565,12 +6602,9 @@ export default function AdminPanel() {
                       background: "#fdfdfd",
                     }}
                   >
-                    <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
-                      {locale === "pt" ? "Português" : "English"}
-                    </label>
                     <input
                       className="admin-input"
-                      value={entry.title}
+                      value={fb(entry.title, other?.title)}
                       onChange={(e) =>
                         updatePageSeo(routeKey, locale, { title: e.target.value })
                       }
@@ -6581,7 +6615,7 @@ export default function AdminPanel() {
                       <textarea
                         className="admin-input"
                         rows={2}
-                        value={entry.description}
+                        value={fb(entry.description, other?.description)}
                         onChange={(e) =>
                           updatePageSeo(routeKey, locale, { description: e.target.value })
                         }
@@ -6605,7 +6639,7 @@ export default function AdminPanel() {
                     )}
                   </div>
                 );
-              })}
+              })()}
               {seoFields(routeKey, "en") === null &&
                 SEO_PT_ONLY_NOTES[routeKey] && (
                   <p className="admin-hint" style={{ margin: "4px 0 0" }}>
@@ -6803,7 +6837,7 @@ export default function AdminPanel() {
       ? saveBarState === "error"
         ? "Couldn't save — your changes are still here."
         : "You have unsaved changes"
-      : "All changes saved";
+      : saveNote || "All changes saved";
 
   return (
     <div className="admin-page">
@@ -6825,6 +6859,43 @@ export default function AdminPanel() {
           </div>
         </div>
         <div className="admin-header-right">
+          <div
+            className="admin-lang-toggle"
+            role="tablist"
+            aria-label="Writing language"
+            title="The language you write in. The other language is filled in automatically when you save."
+            style={{ alignItems: "center", gap: 8 }}
+          >
+            <span style={{ fontSize: 12, color: "var(--ink-2, #5c6672)", whiteSpace: "nowrap" }}>
+              Writing language:
+            </span>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={writingLang === "pt"}
+              className={writingLang === "pt" ? "on" : ""}
+              onClick={() => setWritingLang("pt")}
+            >
+              Português
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={writingLang === "en"}
+              className={writingLang === "en" ? "on" : ""}
+              onClick={() => setWritingLang("en")}
+            >
+              English
+            </button>
+          </div>
+          {translationPending > 0 && (
+            <span
+              className="admin-backend admin-backend-json"
+              title="These texts are waiting for their automatic translation. They are retried on the next save."
+            >
+              ● {translationPending} translation{translationPending === 1 ? "" : "s"} pending
+            </span>
+          )}
           {backend === "mysql" ? (
             <span className="admin-backend admin-backend-mysql">
               ● Website data connected

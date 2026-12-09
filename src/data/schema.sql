@@ -396,6 +396,34 @@ CREATE TABLE IF NOT EXISTS page_seo (
   PRIMARY KEY (route_key, locale)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Auto-translate (Phase 3): translations already produced (cache) and
+-- translations still owed because the provider was unavailable or no
+-- API key is set yet (pending — retried automatically on the next
+-- admin save). The code tolerates both tables missing.
+CREATE TABLE IF NOT EXISTS translation_cache (
+  source_hash  CHAR(64)     NOT NULL,            -- SHA-256 of the trimmed source text
+  source_lang  VARCHAR(5)   NOT NULL,            -- 'pt' or 'en'
+  target_lang  VARCHAR(5)   NOT NULL,            -- 'en' or 'pt'
+  source_text  TEXT         NOT NULL,            -- kept for debugging / collision check
+  translated   TEXT         NOT NULL,
+  provider     VARCHAR(30)  NOT NULL DEFAULT '', -- 'deepl' | 'google'
+  created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (source_hash, source_lang, target_lang)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS translation_pending (
+  pair_id      VARCHAR(191) NOT NULL,            -- registry key, e.g. 'ui:nav.home', 'service:websites:summary', 'blob:faq.2.answer'
+  source_text  TEXT         NOT NULL,            -- the text awaiting translation
+  source_lang  VARCHAR(5)   NOT NULL,
+  target_lang  VARCHAR(5)   NOT NULL,
+  attempts     INT          NOT NULL DEFAULT 0,
+  last_error   VARCHAR(300) NOT NULL DEFAULT '',
+  created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (pair_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ===========================================================================
 -- MIGRATION for EXISTING databases (rework Slice B, additive only)
 -- Run once on a database created from an older version of this file.
