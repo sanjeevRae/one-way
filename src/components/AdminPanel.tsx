@@ -5274,46 +5274,86 @@ export default function AdminPanel() {
             </div>
 
             <div style={{ display: "grid", gap: 6 }}>
-              {plan.features.map((feature, fi) => (
-                <div
-                  key={fi}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "minmax(0, 1fr) 120px auto",
-                    gap: 6,
-                    alignItems: "center",
-                  }}
-                >
-                  <input
-                    className="admin-input"
-                    value={feature.label}
-                    onChange={(e) =>
-                      updatePricingFeature(pkg.id, planIndex, fi, {
-                        label: e.target.value,
-                      })
-                    }
-                    placeholder="Feature (e.g. Hosting)"
-                    aria-label="Feature name"
-                  />
-                  <input
-                    className="admin-input"
-                    value={feature.value}
-                    onChange={(e) =>
-                      updatePricingFeature(pkg.id, planIndex, fi, {
-                        value: e.target.value,
-                      })
-                    }
-                    placeholder="✅ / ❌ / value"
-                    aria-label="Feature value"
-                  />
-                  <ConfirmDeleteButton
-                    onConfirm={() => removePricingFeature(pkg.id, planIndex, fi)}
-                    ariaLabel={`Remove ${feature.label || "feature"}`}
+              {plan.features.map((feature, fi) => {
+                // The site renders the exact stored tokens ✅ / ❌ as a
+                // tick / cross and anything else as literal text, so the
+                // value is edited through a three-way dropdown; any
+                // other string (including empty) is a custom value.
+                const valueMode =
+                  feature.value.trim() === "✅"
+                    ? "included"
+                    : feature.value.trim() === "❌"
+                      ? "excluded"
+                      : "custom";
+                return (
+                <div key={fi} style={{ display: "grid", gap: 6 }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "minmax(0, 1fr) 148px auto",
+                      gap: 6,
+                      alignItems: "center",
+                    }}
                   >
-                    <Trash2 size={13} />
-                  </ConfirmDeleteButton>
+                    <input
+                      className="admin-input"
+                      value={feature.label}
+                      onChange={(e) =>
+                        updatePricingFeature(pkg.id, planIndex, fi, {
+                          label: e.target.value,
+                        })
+                      }
+                      placeholder="Feature (e.g. Hosting)"
+                      aria-label="Feature name"
+                    />
+                    <select
+                      className="admin-input"
+                      value={valueMode}
+                      onChange={(e) => {
+                        const mode = e.target.value;
+                        if (mode === "included") {
+                          updatePricingFeature(pkg.id, planIndex, fi, {
+                            value: "✅",
+                          });
+                        } else if (mode === "excluded") {
+                          updatePricingFeature(pkg.id, planIndex, fi, {
+                            value: "❌",
+                          });
+                        } else if (valueMode !== "custom") {
+                          updatePricingFeature(pkg.id, planIndex, fi, {
+                            value: "",
+                          });
+                        }
+                      }}
+                      aria-label="Feature value type"
+                    >
+                      <option value="included">✓ Included</option>
+                      <option value="excluded">✗ Not included</option>
+                      <option value="custom">Custom value…</option>
+                    </select>
+                    <ConfirmDeleteButton
+                      onConfirm={() => removePricingFeature(pkg.id, planIndex, fi)}
+                      ariaLabel={`Remove ${feature.label || "feature"}`}
+                    >
+                      <Trash2 size={13} />
+                    </ConfirmDeleteButton>
+                  </div>
+                  {valueMode === "custom" && (
+                    <input
+                      className="admin-input"
+                      value={feature.value}
+                      onChange={(e) =>
+                        updatePricingFeature(pkg.id, planIndex, fi, {
+                          value: e.target.value,
+                        })
+                      }
+                      placeholder="Custom value (e.g. 5, 1 GB)"
+                      aria-label="Feature value"
+                    />
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <button
@@ -5328,8 +5368,8 @@ export default function AdminPanel() {
         ))}
 
         <p className="admin-hint" style={{ marginTop: 0 }}>
-          Left box = feature name · right box = value (✅ / ❌ or text such as
-          &quot;4 GB&quot;).
+          Left box = feature name · right box = ✓ Included, ✗ Not
+          included, or a custom value such as &quot;4 GB&quot;.
         </p>
       </div>
     );
@@ -5498,8 +5538,7 @@ export default function AdminPanel() {
           {renderPreviewStage("Pricing page")}
           <div className="admin-visual-inspector">
             <p className="admin-hint" style={{ margin: 0 }}>
-              Pick a package below to edit its plans. Tip: use ✅ and
-              ❌ as feature values to show ticks and crosses on the site.
+              Pick a package below to edit its plans.
             </p>
 
             <div>
