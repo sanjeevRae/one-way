@@ -23,7 +23,6 @@ import type {
   ServiceTranslation,
   WorkItem,
 } from "@/lib/sections";
-import { SERVICE_ICONS } from "@/lib/sections";
 import type { PricingPackage } from "@/lib/pricing";
 import {
   DEFAULT_SECTION_VISIBILITY,
@@ -209,6 +208,32 @@ type DraftsBundle = {
   privacy: { title: string; content: string };
   terms: { title: string; content: string };
 };
+
+/** ui_strings keys no public page ever reads (checked against every
+ *  component, 2026-12-09). They stay in the data and in every save —
+ *  they are only hidden from the Website wording editor so the list
+ *  shows just the texts the site really uses. */
+const HIDDEN_UI_KEYS = new Set<string>([
+  "whatsapp.page.blogPost",
+  "whatsapp.page.blogs",
+  "whatsapp.page.careers",
+  "whatsapp.page.privacy",
+  "whatsapp.page.terms",
+  "chat.bot",
+  "chat.botName",
+  "chat.pill",
+  "chat.telemetry",
+  "chat.visitor",
+  "service.mockNote",
+  "faq.helpHeading",
+  "faq.kicker",
+  "faq.prompt",
+  "footer.contact",
+  "footer.whatsapp",
+  "hero.caption",
+  "hero.micro",
+  "sobre.processHeading",
+]);
 
 /** Friendly section titles for the Website wording (ui_strings) groups. */
 const UI_GROUP_LABELS: Record<string, string> = {
@@ -3425,8 +3450,6 @@ export default function AdminPanel() {
           <h2>Homepage</h2>
         </div>
         <div className="admin-form">
-          {renderSectionToggle("intro", "Intro")}
-
           <div className="admin-field">
             <label>Homepage headline area</label>
             {renderLangToggle(introLang, setIntroLang, "Hero language")}
@@ -3499,64 +3522,6 @@ export default function AdminPanel() {
                 </p>
               </div>
             )}
-          </div>
-
-          <div className="admin-field">
-            <label>Small line above the heading</label>
-            <input
-              className="admin-input"
-              value={introKickerDraft}
-              onChange={(e) => setIntroKickerDraft(e.target.value)}
-              placeholder="We are…"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Heading (the conviction statement)</label>
-            <textarea
-              className="admin-input"
-              rows={5}
-              value={introHeadingDraft}
-              onChange={(e) => setIntroHeadingDraft(e.target.value)}
-              placeholder="A company with a simple conviction…"
-            />
-          </div>
-
-          <div className="admin-field">
-            <label>Stats (counters)</label>
-            {introStatsDraft.length === 0 && (
-              <p className="admin-hint">No stats yet — add one below.</p>
-            )}
-            {introStatsDraft.map((stat) => (
-              <div
-                key={stat.id}
-                style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}
-              >
-                <input
-                  className="admin-input"
-                  type="number"
-                  min={0}
-                  style={{ width: 110 }}
-                  value={stat.value}
-                  onChange={(e) => updateIntroStat(stat.id, { value: Number(e.target.value) })}
-                  aria-label="Stat value"
-                />
-                <input
-                  className="admin-input"
-                  value={stat.label}
-                  onChange={(e) => updateIntroStat(stat.id, { label: e.target.value })}
-                  placeholder="Label (e.g. Digital Ideas)"
-                />
-                <ConfirmDeleteButton
-                  onConfirm={() => removeIntroStat(stat.id)}
-                  ariaLabel={`Remove stat ${stat.label || ""}`}
-                >
-                  <Trash2 size={14} />
-                </ConfirmDeleteButton>
-              </div>
-            ))}
-            <button type="button" className="admin-btn" onClick={addIntroStat}>
-              <Plus size={14} /> Add stat
-            </button>
           </div>
 
           <div className="admin-field">
@@ -3750,13 +3715,6 @@ export default function AdminPanel() {
             value={tr.audienceNote}
             onChange={(e) => upd({ audienceNote: e.target.value })}
             placeholder="Honest line under the cards in English (optional)"
-          />
-          <input
-            className="admin-input"
-            style={{ width: 260, flex: "none" }}
-            value={tr.audienceImage}
-            onChange={(e) => upd({ audienceImage: e.target.value })}
-            placeholder="Audience photo path"
           />
         </div>
         <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
@@ -4003,25 +3961,6 @@ export default function AdminPanel() {
           </ConfirmDeleteButton>
         </div>
 
-        <div className="admin-field" style={{ marginBottom: 14 }}>
-          <label>
-            Icon <span className="admin-shared-tag">Same for both languages</span>
-          </label>
-          <select
-            className="admin-input"
-            style={{ width: 190 }}
-            value={service.icon}
-            onChange={(e) => updateService(service.id, { icon: e.target.value })}
-            aria-label="Icon"
-          >
-            {SERVICE_ICONS.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </div>
-
         {renderLangToggle(serviceLang, setServiceLang, "Service language")}
 
         <div style={{ marginTop: 14 }}>
@@ -4136,14 +4075,6 @@ export default function AdminPanel() {
             onChange={(e) => updateService(service.id, { audienceNote: e.target.value })}
             placeholder="Honest line under the cards (optional)"
             aria-label="Honest line under the cards"
-          />
-          <input
-            className="admin-input"
-            style={{ width: 260, flex: "none" }}
-            value={service.audienceImage ?? ""}
-            onChange={(e) => updateService(service.id, { audienceImage: e.target.value })}
-            placeholder="Audience photo path"
-            aria-label="Audience photo path"
           />
         </div>
         <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
@@ -4347,36 +4278,6 @@ export default function AdminPanel() {
         </div>
         <div className="admin-form">
           {renderSectionToggle("services", "Services", "It also stays hidden while there are no services in the database.")}
-          <div className="admin-field">
-            <label>Small line above the heading</label>
-            <input
-              className="admin-input"
-              value={servicesKickerDraft}
-              onChange={(e) => setServicesKickerDraft(e.target.value)}
-              placeholder="Our Services"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Heading</label>
-            <input
-              className="admin-input"
-              value={servicesHeadingDraft}
-              onChange={(e) => setServicesHeadingDraft(e.target.value)}
-              placeholder="We aim to provide solutions…"
-            />
-          </div>
-          <div className="admin-field">
-            <label>&quot;+N More&quot; card</label>
-            <input
-              className="admin-input"
-              type="number"
-              min={0}
-              style={{ width: 110 }}
-              value={servicesMoreDraft}
-              onChange={(e) => setServicesMoreDraft(Number(e.target.value))}
-            />
-            <p className="admin-hint">Set 0 to hide the &quot;+N More&quot; card.</p>
-          </div>
         </div>
 
         <div className="admin-md" style={{ marginTop: 20 }}>
@@ -4453,7 +4354,7 @@ export default function AdminPanel() {
           rows={2}
           value={work.text}
           onChange={(e) => updateWork(work.id, { text: e.target.value })}
-          placeholder="Short description shown on hover"
+          placeholder="Short description shown on the project card"
           style={{ marginBottom: 8 }}
           aria-label="Short description"
         />
@@ -4503,6 +4404,9 @@ export default function AdminPanel() {
           style={{ marginBottom: 8 }}
           aria-label="Tags"
         />
+        <p className="admin-hint" style={{ marginBottom: 8 }}>
+          Tags show as small labels on the project card and on its case page.
+        </p>
         <input
           className="admin-input"
           value={work.slug ?? ""}
@@ -4709,34 +4613,7 @@ export default function AdminPanel() {
         <div className="admin-card-head">
           <h2>Projects</h2>
         </div>
-        <div className="admin-form">
-          {renderSectionToggle("work", "Projects", "It also stays hidden while there is no work in the database.")}
-          <div className="admin-field">
-            <label>Heading</label>
-            <input
-              className="admin-input"
-              value={workHeadingDraft}
-              onChange={(e) => setWorkHeadingDraft(e.target.value)}
-              placeholder="Selected work!"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Subtext (below the heading)</label>
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={workSubtextDraft}
-              onChange={(e) => setWorkSubtextDraft(e.target.value)}
-              placeholder="A selection of work…"
-            />
-          </div>
-          <p className="admin-hint">
-            The filter buttons on the site are built from the projects&apos;
-            tags automatically.
-          </p>
-        </div>
-
-        <div className="admin-md" style={{ marginTop: 20 }}>
+        <div className="admin-md">
           <div className="admin-md-side">
             <div className="admin-md-list">
               {worksDraft.length === 0 ? (
@@ -5306,115 +5183,6 @@ export default function AdminPanel() {
   function renderBranding() {
     const logoBlock = (
       <div style={{ display: "grid", gap: 16 }}>
-        <div className="admin-field">
-          <label>Navbar logo (hero logo)</label>
-          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            <Image
-              src={heroLogoDraft || "/logo-transparent.png"}
-              alt="Logo preview"
-              width={56}
-              height={56}
-              unoptimized
-              style={{ objectFit: "contain", background: "#fff", borderRadius: 8, padding: 4 }}
-            />
-            <label className="admin-btn" style={{ cursor: "pointer" }}>
-              <Upload size={14} /> {uploading ? "Uploading…" : "Upload logo"}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
-                style={{ display: "none" }}
-                disabled={uploading}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleHeroLogoUpload(file);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-            {heroLogoDraft && (
-              <ConfirmDeleteButton
-                onConfirm={() => setHeroLogoDraft("")}
-                prompt="Remove?"
-              >
-                Reset to default
-              </ConfirmDeleteButton>
-            )}
-          </div>
-          <input
-            className="admin-input"
-            style={{ marginTop: 10 }}
-            value={heroLogoDraft}
-            onChange={(e) => setHeroLogoDraft(e.target.value)}
-            placeholder="…or paste an image URL (/uploads/logo.webp or https://…)"
-          />
-          <p className="admin-hint">
-            Leave empty to use the default logo (/logo-transparent.png). A transparent PNG/WebP around
-            132×44 px looks best. Shown in the navbar at the top of every page.
-          </p>
-        </div>
-        <div className="admin-field">
-          <label>Hero image (building)</label>
-          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {heroImageDraft ? (
-              <Image
-                src={heroImageDraft}
-                alt="Hero image preview"
-                width={120}
-                height={80}
-                unoptimized
-                style={{ objectFit: "cover", background: "#fff", borderRadius: 8 }}
-              />
-            ) : (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  height: 80,
-                  padding: "0 14px",
-                  border: "1px dashed #cbd5d0",
-                  borderRadius: 8,
-                  color: "#6b736f",
-                  fontSize: 13,
-                }}
-              >
-                No image — hero image hidden
-              </span>
-            )}
-            <label className="admin-btn" style={{ cursor: "pointer" }}>
-              <Upload size={14} /> {uploading ? "Uploading…" : "Upload image"}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                style={{ display: "none" }}
-                disabled={uploading}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleHeroImageUpload(file);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-            {heroImageDraft && (
-              <ConfirmDeleteButton
-                onConfirm={() => setHeroImageDraft("")}
-                prompt="Remove?"
-              >
-                Reset to default
-              </ConfirmDeleteButton>
-            )}
-          </div>
-          <input
-            className="admin-input"
-            style={{ marginTop: 10 }}
-            value={heroImageDraft}
-            onChange={(e) => setHeroImageDraft(e.target.value)}
-            placeholder="…or paste an image URL (/uploads/hero.webp or https://…)"
-          />
-          <p className="admin-hint">
-            Leave empty to hide the hero image completely — only your uploaded
-            image is shown. A wide image (roughly 4:3 ratio) looks best.
-          </p>
-        </div>
         {renderSiteImageSlot("img_hero_desktop", "Hero photo (desktop)")}
         {renderSiteImageSlot("img_hero_mobile", "Hero photo (mobile)")}
         {renderSiteImageSlot("img_logo_light", "Header logo (light, on dark header)")}
@@ -5521,15 +5289,6 @@ export default function AdminPanel() {
               placeholder="One Way Nepal"
             />
           </div>
-          <div className="admin-field">
-            <label>Site URL</label>
-            <input
-              className="admin-input"
-              value={siteSettingsDraft.site_url ?? ""}
-              onChange={(e) => updateSiteSetting("site_url", e.target.value)}
-              placeholder="https://onewaynepal.com"
-            />
-          </div>
         </div>
         <div className="admin-form-row">
           <div className="admin-field">
@@ -5631,9 +5390,7 @@ export default function AdminPanel() {
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {(
             [
-              ["intro", "Intro (About)"],
               ["services", "Our Services"],
-              ["work", "Selected Work"],
               ["process", "Process (How We Work)"],
               ["testimonials", "Testimonials (Client Reviews)"],
               ["faqs", "FAQs"],
@@ -6002,51 +5759,6 @@ export default function AdminPanel() {
             />
           </div>
           <div className="admin-field">
-            <label>How we work — steps</label>
-            {aboutDraft.steps.length === 0 && (
-              <p className="admin-hint">No steps yet — add one below.</p>
-            )}
-            {aboutDraft.steps.map((s, i) => (
-              <div
-                key={i}
-                style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 8 }}
-              >
-                <input
-                  className="admin-input"
-                  style={{ width: 220, flex: "none" }}
-                  value={s.title}
-                  onChange={(e) => updateAboutStep(i, { title: e.target.value })}
-                  placeholder="Step title"
-                />
-                <textarea
-                  className="admin-input"
-                  rows={2}
-                  value={s.text}
-                  onChange={(e) => updateAboutStep(i, { text: e.target.value })}
-                  placeholder="One line about this step"
-                />
-                <ConfirmDeleteButton
-                  onConfirm={() => removeAboutStep(i)}
-                  ariaLabel={`Remove step ${s.title || i + 1}`}
-                >
-                  <Trash2 size={14} />
-                </ConfirmDeleteButton>
-              </div>
-            ))}
-            <button className="admin-btn" onClick={addAboutStep}>
-              <Plus size={14} /> Add step
-            </button>
-          </div>
-          <div className="admin-field">
-            <label>Closing line (just above the final CTA band)</label>
-            <input
-              className="admin-input"
-              value={aboutDraft.closingLine}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, closingLine: e.target.value })}
-              placeholder="Pronto para seguir em frente? Vamos conversar pelo WhatsApp."
-            />
-          </div>
-          <div className="admin-field">
             <label>Values</label>
             {aboutDraft.values.length === 0 && (
               <p className="admin-hint">No values yet — add one below.</p>
@@ -6113,12 +5825,16 @@ export default function AdminPanel() {
     };
     const byGroup = new Map<string, string[]>();
     for (const key of allKeys) {
+      if (HIDDEN_UI_KEYS.has(key)) continue;
       if (!matches(key)) continue;
       const group = groupOf(key);
       const list = byGroup.get(group) ?? [];
       list.push(key);
       byGroup.set(group, list);
     }
+    const visibleTotal = [...allKeys].filter(
+      (key) => !HIDDEN_UI_KEYS.has(key)
+    ).length;
     const GROUP_ORDER = [
       "nav", "header", "home", "hero", "services", "work", "cases",
       "pricing", "about", "blog", "careers", "contact", "chat",
@@ -6140,7 +5856,7 @@ export default function AdminPanel() {
     return (
       <div className="admin-card">
         <div className="admin-card-head">
-          <h2>Website wording ({allKeys.size} texts)</h2>
+          <h2>Website wording ({visibleTotal} texts)</h2>
         </div>
         <div className="admin-form">
           <p className="admin-hint">
@@ -6160,7 +5876,7 @@ export default function AdminPanel() {
             />
             {query && (
               <p className="admin-hint">
-                {visibleCount} of {allKeys.size} texts match.
+                {visibleCount} of {visibleTotal} texts match.
               </p>
             )}
             <label
@@ -6275,6 +5991,35 @@ export default function AdminPanel() {
     const routeKeys = Object.keys(pageSeoDraft).sort((a, b) =>
       a === "default" ? -1 : b === "default" ? 1 : a.localeCompare(b)
     );
+    /** Which SEO inputs the public site actually reads, per page and
+     *  language (checked against every generateMetadata, 2026-12-09).
+     *  Unread inputs are hidden only — the stored values still load
+     *  and save back untouched. null hides the whole language block. */
+    const seoFields = (
+      routeKey: string,
+      locale: "pt" | "en"
+    ): { description: boolean; ogImage: boolean } | null => {
+      if (
+        locale === "en" &&
+        (routeKey === "default" ||
+          routeKey === "blogPost" ||
+          routeKey === "privacy" ||
+          routeKey === "terms")
+      ) {
+        return null;
+      }
+      if (
+        routeKey === "blogPost" ||
+        routeKey === "privacy" ||
+        routeKey === "terms"
+      ) {
+        return { description: false, ogImage: false };
+      }
+      if (routeKey === "careers") {
+        return { description: true, ogImage: false };
+      }
+      return { description: true, ogImage: true };
+    };
     return (
       <div className="admin-card">
         <div className="admin-card-head">
@@ -6310,6 +6055,8 @@ export default function AdminPanel() {
                 {routeKey === "default" ? "Site default (every page)" : routeKey}
               </label>
               {(["pt", "en"] as const).map((locale) => {
+                const fields = seoFields(routeKey, locale);
+                if (!fields) return null;
                 const entry: PageSeoEntry = pageSeoDraft[routeKey]?.[locale] ?? {
                   title: "",
                   description: "",
@@ -6338,16 +6085,19 @@ export default function AdminPanel() {
                       placeholder="Page title (browser tab + search results)"
                       style={{ marginBottom: 6 }}
                     />
-                    <textarea
-                      className="admin-input"
-                      rows={2}
-                      value={entry.description}
-                      onChange={(e) =>
-                        updatePageSeo(routeKey, locale, { description: e.target.value })
-                      }
-                      placeholder="Meta description (search results + shares)"
-                      style={{ marginBottom: 6 }}
-                    />
+                    {fields.description && (
+                      <textarea
+                        className="admin-input"
+                        rows={2}
+                        value={entry.description}
+                        onChange={(e) =>
+                          updatePageSeo(routeKey, locale, { description: e.target.value })
+                        }
+                        placeholder="Meta description (search results + shares)"
+                        style={{ marginBottom: 6 }}
+                      />
+                    )}
+                    {fields.ogImage && (
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                       <input
                         className="admin-input"
@@ -6373,6 +6123,7 @@ export default function AdminPanel() {
                         />
                       </label>
                     </div>
+                    )}
                   </div>
                 );
               })}
