@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pencil, Plus, Save, Trash2, X, ChevronDown, Menu } from "lucide-react";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import { ImageField, ImageGalleryField, TintField } from "@/components/ImageField";
+import type { AboutSectionKey, PreviewTarget } from "@/components/AdminPreview";
 import type {
   AboutContent,
   BlogPost,
@@ -52,6 +53,15 @@ const HOME_SECTIONS: Array<{ key: HomeSectionKey; label: string }> = [
   { key: "reviews", label: "Reviews" },
   { key: "faq", label: "FAQ" },
   { key: "cta", label: "Closing CTA" },
+];
+
+/** The About-page blocks the visual editor can select, in page order.
+ *  Mirrors the blocks AboutSections composes. */
+const ABOUT_SECTIONS: Array<{ key: AboutSectionKey; label: string }> = [
+  { key: "who", label: "Who we are" },
+  { key: "founder", label: "Founder" },
+  { key: "bridge", label: "Brazil & Nepal" },
+  { key: "values", label: "Values" },
 ];
 
 // Local copy of the empty About block (content.ts itself is server-only).
@@ -512,6 +522,26 @@ function ConfirmDeleteButton({
   );
 }
 
+const SEO_PAGE_NAMES: Record<string, string> = {
+  default: "Site default",
+  blogPost: "Blog post",
+  blogs: "Blog index",
+  careers: "Careers",
+  precos: "Pricing",
+  privacy: "Privacy Policy",
+  terms: "Terms & Conditions",
+};
+
+// Pages whose English block is absent because the page itself has no
+// English version (seoFields returns null for them) — shown as one short
+// note instead of a silently missing block.
+const SEO_PT_ONLY_NOTES: Record<string, string> = {
+  blogPost: "This page exists in Portuguese only.",
+  privacy: "This page exists in Portuguese only.",
+  terms: "This page exists in Portuguese only.",
+  default: "This row is used in Portuguese only.",
+};
+
 export default function AdminPanel() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [content, setContent] = useState<SiteContent>(EMPTY_CONTENT);
@@ -589,6 +619,15 @@ export default function AdminPanel() {
   const [mobilePane, setMobilePane] = useState<"edit" | "preview">("preview");
   const [expandedStep, setExpandedStep] = useState<number | null>(0);
   const [stageWidth, setStageWidth] = useState(0);
+  /* ---- Visual editor Phase 2: per-tab preview state. The language
+   * states for About / Projects / Pricing steer the PREVIEW only —
+   * those tabs edit the Portuguese base copy (plus stored
+   * translations), and the toggle exists so the English rendering of
+   * the same draft can be checked beside the fields. ---- */
+  const [aboutSection, setAboutSection] = useState<AboutSectionKey>("who");
+  const [aboutLang, setAboutLang] = useState<"pt" | "en">("pt");
+  const [workLang, setWorkLang] = useState<"pt" | "en">("pt");
+  const [pricingLang, setPricingLang] = useState<"pt" | "en">("pt");
   const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
   const previewStageRef = useRef<HTMLDivElement | null>(null);
   const previewTimer = useRef<number | null>(null);
@@ -2839,9 +2878,10 @@ export default function AdminPanel() {
                     <button
                       type="button"
                       className={`admin-md-item${draftBlog?.id === blog.id ? " active" : ""}`}
-                      onClick={() =>
-                        openRecord("blog", { ...blog }, setDraftBlog)
-                      }
+                      onClick={() => {
+                        openRecord("blog", { ...blog }, setDraftBlog);
+                        postPreviewFocus("article");
+                      }}
                     >
                       <strong>{blog.title}</strong>
                       <span>
@@ -2982,6 +3022,7 @@ export default function AdminPanel() {
             )}
           </div>
         </div>
+        {renderCompactStage("Preview — blog index & article")}
       </div>
     );
   }
@@ -3097,6 +3138,7 @@ export default function AdminPanel() {
             )}
           </div>
         </div>
+        {renderCompactStage("Preview — careers page")}
       </div>
     );
   }
@@ -3232,6 +3274,7 @@ export default function AdminPanel() {
             )}
           </div>
         </div>
+        {renderCompactStage("Preview — review on the homepage")}
       </div>
     );
   }
@@ -3327,6 +3370,7 @@ export default function AdminPanel() {
             )}
           </div>
         </div>
+        {renderCompactStage("Preview — questions on the homepage")}
       </div>
     );
   }
@@ -3815,10 +3859,134 @@ export default function AdminPanel() {
     }
   }
 
-  function renderIntro() {
+  /** Desktop/Mobile switch for the preview frame (every visual tab). */
+  function renderDeviceSeg() {
+    return (
+      <div className="admin-visual-seg" role="group" aria-label="Preview device">
+        <button
+          type="button"
+          className={previewDevice === "desktop" ? "active" : ""}
+          aria-pressed={previewDevice === "desktop"}
+          onClick={() => setPreviewDevice("desktop")}
+        >
+          Desktop
+        </button>
+        <button
+          type="button"
+          className={previewDevice === "mobile" ? "active" : ""}
+          aria-pressed={previewDevice === "mobile"}
+          onClick={() => setPreviewDevice("mobile")}
+        >
+          Mobile
+        </button>
+      </div>
+    );
+  }
+
+  /** Edit/Preview switch, shown when the split stacks on narrow
+   *  screens (every visual tab). */
+  function renderPaneSwitch() {
+    return (
+      <div className="admin-visual-paneswitch" role="group" aria-label="Editor or preview">
+        <button
+          type="button"
+          className={mobilePane === "preview" ? "active" : ""}
+          aria-pressed={mobilePane === "preview"}
+          onClick={() => setMobilePane("preview")}
+        >
+          Preview
+        </button>
+        <button
+          type="button"
+          className={mobilePane === "edit" ? "active" : ""}
+          aria-pressed={mobilePane === "edit"}
+          onClick={() => setMobilePane("edit")}
+        >
+          Edit
+        </button>
+      </div>
+    );
+  }
+
+  /** The preview stage: the real page in an iframe at true device
+   *  width, scaled to fit its pane. Only one stage is mounted at a
+   *  time — the refs are shared by every visual tab. */
+  function renderPreviewStage(chip: string) {
     const deviceWidth = previewDevice === "desktop" ? 1280 : 390;
     const frameHeight = previewDevice === "desktop" ? 900 : 780;
     const scale = stageWidth > 0 ? Math.min(1, stageWidth / deviceWidth) : 1;
+    return (
+      <div className="admin-visual-stage" ref={previewStageRef}>
+        <span className="admin-visual-chip">
+          {chip} · {previewDevice === "desktop" ? "Desktop" : "Mobile"}
+        </span>
+        <div
+          className="admin-visual-framebox"
+          style={{
+            width: Math.max(1, Math.round(deviceWidth * scale)),
+            height: Math.max(1, Math.round(frameHeight * scale)),
+          }}
+        >
+          <iframe
+            ref={previewFrameRef}
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/preview`}
+            title="Live preview"
+            onLoad={() => setPreviewReady(false)}
+            style={{
+              width: deviceWidth,
+              height: frameHeight,
+              transform: `scale(${scale})`,
+            }}
+          />
+        </div>
+        {!previewReady && (
+          <p className="admin-hint" style={{ textAlign: "center", marginTop: 10 }}>
+            Loading the preview…
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  /** Compact stage for the single-item tabs (blog, careers, reviews,
+   *  clients, questions): a fixed desktop frame under the editor —
+   *  the previewed item is small, so the stage can be too. */
+  function renderCompactStage(chip: string) {
+    const deviceWidth = 1280;
+    const frameHeight = 620;
+    const scale = stageWidth > 0 ? Math.min(1, stageWidth / deviceWidth) : 1;
+    return (
+      <div className="admin-visual-stage admin-visual-stage--compact" ref={previewStageRef}>
+        <span className="admin-visual-chip">{chip}</span>
+        <div
+          className="admin-visual-framebox"
+          style={{
+            width: Math.max(1, Math.round(deviceWidth * scale)),
+            height: Math.max(1, Math.round(frameHeight * scale)),
+          }}
+        >
+          <iframe
+            ref={previewFrameRef}
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/preview`}
+            title="Live preview"
+            onLoad={() => setPreviewReady(false)}
+            style={{
+              width: deviceWidth,
+              height: frameHeight,
+              transform: `scale(${scale})`,
+            }}
+          />
+        </div>
+        {!previewReady && (
+          <p className="admin-hint" style={{ textAlign: "center", marginTop: 10 }}>
+            Loading the preview…
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  function renderIntro() {
     const sectionLabel =
       HOME_SECTIONS.find((s) => s.key === homeSection)?.label ?? "";
     return (
@@ -3846,76 +4014,14 @@ export default function AdminPanel() {
           </nav>
           <div className="admin-visual-tools">
             {renderLangToggle(introLang, setIntroLang, "Preview language")}
-            <div className="admin-visual-seg" role="group" aria-label="Preview device">
-              <button
-                type="button"
-                className={previewDevice === "desktop" ? "active" : ""}
-                aria-pressed={previewDevice === "desktop"}
-                onClick={() => setPreviewDevice("desktop")}
-              >
-                Desktop
-              </button>
-              <button
-                type="button"
-                className={previewDevice === "mobile" ? "active" : ""}
-                aria-pressed={previewDevice === "mobile"}
-                onClick={() => setPreviewDevice("mobile")}
-              >
-                Mobile
-              </button>
-            </div>
+            {renderDeviceSeg()}
           </div>
         </div>
 
-        <div className="admin-visual-paneswitch" role="group" aria-label="Editor or preview">
-          <button
-            type="button"
-            className={mobilePane === "preview" ? "active" : ""}
-            aria-pressed={mobilePane === "preview"}
-            onClick={() => setMobilePane("preview")}
-          >
-            Preview
-          </button>
-          <button
-            type="button"
-            className={mobilePane === "edit" ? "active" : ""}
-            aria-pressed={mobilePane === "edit"}
-            onClick={() => setMobilePane("edit")}
-          >
-            Edit
-          </button>
-        </div>
+        {renderPaneSwitch()}
 
         <div className={`admin-visual-split pane-${mobilePane}`}>
-          <div className="admin-visual-stage" ref={previewStageRef}>
-            <span className="admin-visual-chip">
-              {sectionLabel} · {previewDevice === "desktop" ? "Desktop" : "Mobile"}
-            </span>
-            <div
-              className="admin-visual-framebox"
-              style={{
-                width: Math.max(1, Math.round(deviceWidth * scale)),
-                height: Math.max(1, Math.round(frameHeight * scale)),
-              }}
-            >
-              <iframe
-                ref={previewFrameRef}
-                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/preview`}
-                title="Homepage live preview"
-                onLoad={() => setPreviewReady(false)}
-                style={{
-                  width: deviceWidth,
-                  height: frameHeight,
-                  transform: `scale(${scale})`,
-                }}
-              />
-            </div>
-            {!previewReady && (
-              <p className="admin-hint" style={{ textAlign: "center", marginTop: 10 }}>
-                Loading the preview…
-              </p>
-            )}
-          </div>
+          {renderPreviewStage(sectionLabel)}
           <div className="admin-visual-inspector">{renderHomeInspector()}</div>
         </div>
       </div>
@@ -3983,128 +4089,161 @@ export default function AdminPanel() {
             <Trash2 size={14} /> Remove English version
           </ConfirmDeleteButton>
         </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-          <input
-            className="admin-input"
-            value={tr.label}
-            onChange={(e) => upd({ label: e.target.value })}
-            placeholder="Service name in English (e.g. Websites)"
-          />
-          <input
-            className="admin-input"
-            style={{ width: 220, flex: "none" }}
-            value={tr.slug}
-            onChange={(e) => upd({ slug: e.target.value })}
-            placeholder="EN slug (e.g. design)"
-          />
-        </div>
-        <input
-          className="admin-input"
-          value={tr.pageTitle}
-          onChange={(e) => upd({ pageTitle: e.target.value })}
-          placeholder="Page heading in English"
-          style={{ marginBottom: 8 }}
-        />
-        <textarea
-          className="admin-input"
-          rows={2}
-          value={tr.summary}
-          onChange={(e) => upd({ summary: e.target.value })}
-          placeholder="One-line summary in English (cards + menu panel)"
-          style={{ marginBottom: 8 }}
-        />
-        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-          <input
-            className="admin-input"
-            value={tr.includesTitle}
-            onChange={(e) => upd({ includesTitle: e.target.value })}
-            placeholder="Includes heading override in English (optional)"
-          />
-          <input
-            className="admin-input"
-            value={tr.fitLine}
-            onChange={(e) => upd({ fitLine: e.target.value })}
-            placeholder="Situation line for /en/services"
-          />
-        </div>
-        <textarea
-          className="admin-input"
-          rows={4}
-          value={tr.includes.join("\n")}
-          onChange={(e) => upd({ includes: e.target.value.split("\n") })}
-          placeholder={"What's included in English — one item per line"}
-          style={{ marginBottom: 8 }}
-        />
-        <input
-          className="admin-input"
-          value={tr.audienceTitle}
-          onChange={(e) => upd({ audienceTitle: e.target.value })}
-          placeholder="“Who this is for” heading in English"
-          style={{ marginBottom: 8 }}
-        />
-        <textarea
-          className="admin-input"
-          rows={4}
-          value={tr.audience.join("\n")}
-          onChange={(e) => upd({ audience: e.target.value.split("\n") })}
-          placeholder={"Situation cards in English — one line per line"}
-          style={{ marginBottom: 8 }}
-        />
-        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-          <input
-            className="admin-input"
-            value={tr.audienceNote}
-            onChange={(e) => upd({ audienceNote: e.target.value })}
-            placeholder="Honest line under the cards in English (optional)"
-          />
-        </div>
-        <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
-          Process steps in English
-        </label>
-        {tr.processSteps.map((step, i) => (
-          <div
-            key={i}
-            style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
-          >
-            <input
-              className="admin-input"
-              style={{ width: 200, flex: "none" }}
-              value={step.title}
-              onChange={(e) =>
-                updateServiceTranslationStep(service.id, locale, "processSteps", i, {
-                  title: e.target.value,
-                })
-              }
-              placeholder={`Step ${i + 1} title`}
-            />
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={step.text}
-              onChange={(e) =>
-                updateServiceTranslationStep(service.id, locale, "processSteps", i, {
-                  text: e.target.value,
-                })
-              }
-              placeholder="One line about this step"
-            />
-            <ConfirmDeleteButton
-              onConfirm={() => removeServiceTranslationStep(service.id, locale, "processSteps", i) }
-              ariaLabel={`Remove English step ${step.title || i + 1}`}
-            >
-              <Trash2 size={14} />
-            </ConfirmDeleteButton>
-          </div>
-        ))}
-        <button
-          className="admin-btn"
-          onClick={() => addServiceTranslationStep(service.id, locale, "processSteps")}
-        >
-          <Plus size={14} /> Add step
-        </button>
-        <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
-          Extra sections in English
-        </label>
+        <div style={{ display: "grid", gap: 14 }}>
+        {renderInspGroup(
+          "Content",
+          <>
+            <div style={{ display: "flex", gap: 8 }}>
+              <div className="admin-field" style={{ flex: 1 }}>
+                <label>Service name</label>
+                <input
+                  className="admin-input"
+                  value={tr.label}
+                  onChange={(e) => upd({ label: e.target.value })}
+                  placeholder="e.g. Websites"
+                />
+              </div>
+              <div className="admin-field" style={{ width: 150, flex: "none" }}>
+                <label>Page link</label>
+                <input
+                  className="admin-input"
+                  value={tr.slug}
+                  onChange={(e) => upd({ slug: e.target.value })}
+                  placeholder="e.g. design"
+                />
+              </div>
+            </div>
+            <div className="admin-field">
+              <label>Page heading</label>
+              <input
+                className="admin-input"
+                value={tr.pageTitle}
+                onChange={(e) => upd({ pageTitle: e.target.value })}
+                placeholder="The heading on the English service page"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Summary</label>
+              <textarea
+                className="admin-input"
+                rows={2}
+                value={tr.summary}
+                onChange={(e) => upd({ summary: e.target.value })}
+                placeholder="One line about this service"
+              />
+              <p className="admin-hint">Shown on cards and in the menu.</p>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <div className="admin-field" style={{ flex: 1 }}>
+                <label>Includes heading</label>
+                <input
+                  className="admin-input"
+                  value={tr.includesTitle}
+                  onChange={(e) => upd({ includesTitle: e.target.value })}
+                  placeholder="Optional override"
+                />
+              </div>
+              <div className="admin-field" style={{ flex: 1 }}>
+                <label>Situation line</label>
+                <input
+                  className="admin-input"
+                  value={tr.fitLine}
+                  onChange={(e) => upd({ fitLine: e.target.value })}
+                  placeholder="For /en/services"
+                />
+              </div>
+            </div>
+            <div className="admin-field">
+              <label>What&apos;s included</label>
+              <textarea
+                className="admin-input"
+                rows={4}
+                value={tr.includes.join("\n")}
+                onChange={(e) => upd({ includes: e.target.value.split("\n") })}
+                placeholder="One item per line"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Who this is for — heading</label>
+              <input
+                className="admin-input"
+                value={tr.audienceTitle}
+                onChange={(e) => upd({ audienceTitle: e.target.value })}
+                placeholder="Heading above the situation cards"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Situation cards</label>
+              <textarea
+                className="admin-input"
+                rows={4}
+                value={tr.audience.join("\n")}
+                onChange={(e) => upd({ audience: e.target.value.split("\n") })}
+                placeholder="One first-person line per line"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Honest line</label>
+              <input
+                className="admin-input"
+                value={tr.audienceNote}
+                onChange={(e) => upd({ audienceNote: e.target.value })}
+                placeholder="Optional line under the cards"
+              />
+            </div>
+          </>
+        )}
+        {renderInspGroup(
+          "Process steps",
+          <>
+            {tr.processSteps.map((step, i) => (
+              <div
+                key={i}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
+              >
+                <input
+                  className="admin-input"
+                  style={{ width: 150, flex: "none" }}
+                  value={step.title}
+                  onChange={(e) =>
+                    updateServiceTranslationStep(service.id, locale, "processSteps", i, {
+                      title: e.target.value,
+                    })
+                  }
+                  placeholder={`Step ${i + 1} title`}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={step.text}
+                  onChange={(e) =>
+                    updateServiceTranslationStep(service.id, locale, "processSteps", i, {
+                      text: e.target.value,
+                    })
+                  }
+                  placeholder="One line about this step"
+                />
+                <ConfirmDeleteButton
+                  onConfirm={() => removeServiceTranslationStep(service.id, locale, "processSteps", i) }
+                  ariaLabel={`Remove English step ${step.title || i + 1}`}
+                >
+                  <Trash2 size={14} />
+                </ConfirmDeleteButton>
+              </div>
+            ))}
+            <div>
+              <button
+                className="admin-btn"
+                onClick={() => addServiceTranslationStep(service.id, locale, "processSteps")}
+              >
+                <Plus size={14} /> Add step
+              </button>
+            </div>
+          </>
+        )}
+        {renderInspGroup(
+          "Extra sections",
+          <>
         {tr.extras.map((extra, xi) => (
           <div
             key={xi}
@@ -4153,7 +4292,7 @@ export default function AdminPanel() {
               >
                 <input
                   className="admin-input"
-                  style={{ width: 200, flex: "none" }}
+                  style={{ width: 150, flex: "none" }}
                   value={item.title}
                   onChange={(e) =>
                     updateServiceTranslationExtraItem(service.id, locale, xi, ii, {
@@ -4225,67 +4364,74 @@ export default function AdminPanel() {
             </div>
           </div>
         ))}
-        <button
-          className="admin-btn"
-          onClick={() => addServiceTranslationExtra(service.id, locale)}
-        >
-          <Plus size={14} /> Add extra section
-        </button>
-        <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
-          “Working with us” columns in English
-        </label>
-        {tr.workStyle.map((col, i) => (
-          <div
-            key={i}
-            style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
-          >
-            <input
-              className="admin-input"
-              style={{ width: 200, flex: "none" }}
-              value={col.title}
-              onChange={(e) =>
-                updateServiceTranslationStep(service.id, locale, "workStyle", i, {
-                  title: e.target.value,
-                })
-              }
-              placeholder={`Column ${i + 1} title`}
-            />
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={col.text}
-              onChange={(e) =>
-                updateServiceTranslationStep(service.id, locale, "workStyle", i, {
-                  text: e.target.value,
-                })
-              }
-              placeholder="One short paragraph"
-            />
-            <ConfirmDeleteButton
-              onConfirm={() => removeServiceTranslationStep(service.id, locale, "workStyle", i) }
-              ariaLabel={`Remove English column ${col.title || i + 1}`}
-            >
-              <Trash2 size={14} />
-            </ConfirmDeleteButton>
-          </div>
-        ))}
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <button
-            className="admin-btn"
-            onClick={() => addServiceTranslationStep(service.id, locale, "workStyle")}
-          >
-            <Plus size={14} /> Add column
-          </button>
-        </div>
-        <div className="admin-field" style={{ marginTop: 10 }}>
-          <label>Working-with-us photo</label>
-          <ImageField
-            compact
-            value={tr.workImage}
-            onChange={(path) => upd({ workImage: path })}
-            emptyText="No photo"
-            onError={imageError}
-          />
+            <div>
+              <button
+                className="admin-btn"
+                onClick={() => addServiceTranslationExtra(service.id, locale)}
+              >
+                <Plus size={14} /> Add extra section
+              </button>
+            </div>
+          </>
+        )}
+        {renderInspGroup(
+          "Working with us",
+          <>
+            {tr.workStyle.map((col, i) => (
+              <div
+                key={i}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
+              >
+                <input
+                  className="admin-input"
+                  style={{ width: 150, flex: "none" }}
+                  value={col.title}
+                  onChange={(e) =>
+                    updateServiceTranslationStep(service.id, locale, "workStyle", i, {
+                      title: e.target.value,
+                    })
+                  }
+                  placeholder={`Column ${i + 1} title`}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={col.text}
+                  onChange={(e) =>
+                    updateServiceTranslationStep(service.id, locale, "workStyle", i, {
+                      text: e.target.value,
+                    })
+                  }
+                  placeholder="One short paragraph"
+                />
+                <ConfirmDeleteButton
+                  onConfirm={() => removeServiceTranslationStep(service.id, locale, "workStyle", i) }
+                  ariaLabel={`Remove English column ${col.title || i + 1}`}
+                >
+                  <Trash2 size={14} />
+                </ConfirmDeleteButton>
+              </div>
+            ))}
+            <div>
+              <button
+                className="admin-btn"
+                onClick={() => addServiceTranslationStep(service.id, locale, "workStyle")}
+              >
+                <Plus size={14} /> Add column
+              </button>
+            </div>
+            <div className="admin-field">
+              <label>Section photo</label>
+              <ImageField
+                compact
+                value={tr.workImage}
+                onChange={(path) => upd({ workImage: path })}
+                emptyText="No photo"
+                onError={imageError}
+              />
+            </div>
+          </>
+        )}
         </div>
       </div>
     );
@@ -4325,293 +4471,322 @@ export default function AdminPanel() {
     );
   }
 
-  /** The Portuguese fields of one service (the detail pane, PT view). */
+  /** The Portuguese fields of one service (the detail pane, PT view),
+   *  grouped the way the visual inspector groups every editor:
+   *  Content, then the repeatable blocks in their own groups. */
   function renderServiceFieldsPt(service: ServiceItem) {
     return (
-      <div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-          <input
-            className="admin-input"
-            value={service.label}
-            onChange={(e) => updateService(service.id, { label: e.target.value })}
-            placeholder="Service name (e.g. Websites)"
-            aria-label="Service name"
-          />
-          <input
-            className="admin-input"
-            style={{ width: 220, flex: "none" }}
-            value={service.slug ?? ""}
-            onChange={(e) => updateService(service.id, { slug: e.target.value })}
-            placeholder="Slug (e.g. websites)"
-            aria-label="Slug"
-          />
-        </div>
-        <input
-          className="admin-input"
-          value={service.pageTitle ?? ""}
-          onChange={(e) => updateService(service.id, { pageTitle: e.target.value })}
-          placeholder="Page heading (on the service's own page)"
-          style={{ marginBottom: 8 }}
-          aria-label="Page heading"
-        />
-        <textarea
-          className="admin-input"
-          rows={2}
-          value={service.summary ?? ""}
-          onChange={(e) => updateService(service.id, { summary: e.target.value })}
-          placeholder="One-line summary (cards + menu panel)"
-          style={{ marginBottom: 8 }}
-          aria-label="One-line summary"
-        />
-        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-          <input
-            className="admin-input"
-            value={service.includesTitle ?? ""}
-            onChange={(e) => updateService(service.id, { includesTitle: e.target.value })}
-            placeholder="Includes heading override (optional)"
-            aria-label="Includes heading override"
-          />
-          <input
-            className="admin-input"
-            value={service.fitLine ?? ""}
-            onChange={(e) => updateService(service.id, { fitLine: e.target.value })}
-            placeholder="Situation line for /servicos (e.g. My business only shows up on Instagram.)"
-            aria-label="Situation line"
-          />
-        </div>
-        <textarea
-          className="admin-input"
-          rows={4}
-          value={(service.includes ?? []).join("\n")}
-          onChange={(e) =>
-            updateService(service.id, {
-              includes: e.target.value.split("\n"),
-            })
-          }
-          placeholder={"What's included — one item per line"}
-          style={{ marginBottom: 8 }}
-          aria-label="What's included"
-        />
-        <input
-          className="admin-input"
-          value={service.audienceTitle ?? ""}
-          onChange={(e) => updateService(service.id, { audienceTitle: e.target.value })}
-          placeholder="“Who this is for” heading (service page)"
-          style={{ marginBottom: 8 }}
-          aria-label="Who this is for heading"
-        />
-        <textarea
-          className="admin-input"
-          rows={4}
-          value={(service.audience ?? []).join("\n")}
-          onChange={(e) =>
-            updateService(service.id, {
-              audience: e.target.value.split("\n"),
-            })
-          }
-          placeholder={"Situation cards — one first-person line per line"}
-          style={{ marginBottom: 8 }}
-          aria-label="Situation cards"
-        />
-        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-          <input
-            className="admin-input"
-            value={service.audienceNote ?? ""}
-            onChange={(e) => updateService(service.id, { audienceNote: e.target.value })}
-            placeholder="Honest line under the cards (optional)"
-            aria-label="Honest line under the cards"
-          />
-        </div>
-        <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
-          Process steps on the service page
-        </label>
-        {(service.processSteps ?? []).map((step, i) => (
-          <div
-            key={i}
-            style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
-          >
-            <input
-              className="admin-input"
-              style={{ width: 200, flex: "none" }}
-              value={step.title}
-              onChange={(e) => updateServiceStep(service.id, i, { title: e.target.value })}
-              placeholder={`Step ${i + 1} title`}
-            />
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={step.text}
-              onChange={(e) => updateServiceStep(service.id, i, { text: e.target.value })}
-              placeholder="One line about this step"
-            />
-            <ConfirmDeleteButton
-              onConfirm={() => removeServiceStep(service.id, i)}
-              ariaLabel={`Remove step ${step.title || i + 1}`}
-            >
-              <Trash2 size={14} />
-            </ConfirmDeleteButton>
-          </div>
-        ))}
-        <button type="button" className="admin-btn" onClick={() => addServiceStep(service.id)}>
-          <Plus size={14} /> Add step
-        </button>
-        <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
-          Extra sections on the service page
-        </label>
-        {(service.extras ?? []).map((extra, xi) => (
-          <div
-            key={xi}
-            style={{
-              border: "1px solid #e2e6e2",
-              borderRadius: 8,
-              padding: 10,
-              marginBottom: 8,
-            }}
-          >
-            <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+      <div style={{ display: "grid", gap: 14 }}>
+        {renderInspGroup(
+          "Content",
+          <>
+            <div style={{ display: "flex", gap: 8 }}>
+              <div className="admin-field" style={{ flex: 1 }}>
+                <label>Service name</label>
+                <input
+                  className="admin-input"
+                  value={service.label}
+                  onChange={(e) => updateService(service.id, { label: e.target.value })}
+                  placeholder="e.g. Websites"
+                />
+              </div>
+              <div className="admin-field" style={{ width: 150, flex: "none" }}>
+                <label>Page link</label>
+                <input
+                  className="admin-input"
+                  value={service.slug ?? ""}
+                  onChange={(e) => updateService(service.id, { slug: e.target.value })}
+                  placeholder="websites"
+                />
+              </div>
+            </div>
+            <div className="admin-field">
+              <label>Page heading</label>
               <input
                 className="admin-input"
-                value={extra.heading}
-                onChange={(e) =>
-                  updateServiceExtra(service.id, xi, { heading: e.target.value })
-                }
-                placeholder={`Extra section ${xi + 1} heading`}
+                value={service.pageTitle ?? ""}
+                onChange={(e) => updateService(service.id, { pageTitle: e.target.value })}
+                placeholder="The heading on the service's own page"
               />
-              <ConfirmDeleteButton
-                onConfirm={() => removeServiceExtra(service.id, xi)}
-                ariaLabel={`Remove extra section ${extra.heading || xi + 1}`}
-              >
-                <Trash2 size={14} />
-              </ConfirmDeleteButton>
             </div>
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={extra.intro}
-              onChange={(e) =>
-                updateServiceExtra(service.id, xi, { intro: e.target.value })
-              }
-              placeholder="Intro line (optional)"
-              style={{ marginBottom: 6 }}
-            />
-            {extra.items.map((item, ii) => (
+            <div className="admin-field">
+              <label>Summary</label>
+              <textarea
+                className="admin-input"
+                rows={2}
+                value={service.summary ?? ""}
+                onChange={(e) => updateService(service.id, { summary: e.target.value })}
+                placeholder="One line about this service"
+              />
+              <p className="admin-hint">Shown on cards and in the menu.</p>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <div className="admin-field" style={{ flex: 1 }}>
+                <label>Includes heading</label>
+                <input
+                  className="admin-input"
+                  value={service.includesTitle ?? ""}
+                  onChange={(e) => updateService(service.id, { includesTitle: e.target.value })}
+                  placeholder="Optional override"
+                />
+              </div>
+              <div className="admin-field" style={{ flex: 1 }}>
+                <label>Situation line</label>
+                <input
+                  className="admin-input"
+                  value={service.fitLine ?? ""}
+                  onChange={(e) => updateService(service.id, { fitLine: e.target.value })}
+                  placeholder="e.g. My business only shows up on Instagram."
+                />
+              </div>
+            </div>
+            <div className="admin-field">
+              <label>What&apos;s included</label>
+              <textarea
+                className="admin-input"
+                rows={4}
+                value={(service.includes ?? []).join("\n")}
+                onChange={(e) =>
+                  updateService(service.id, {
+                    includes: e.target.value.split("\n"),
+                  })
+                }
+                placeholder="One item per line"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Who this is for — heading</label>
+              <input
+                className="admin-input"
+                value={service.audienceTitle ?? ""}
+                onChange={(e) => updateService(service.id, { audienceTitle: e.target.value })}
+                placeholder="Heading above the situation cards"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Situation cards</label>
+              <textarea
+                className="admin-input"
+                rows={4}
+                value={(service.audience ?? []).join("\n")}
+                onChange={(e) =>
+                  updateService(service.id, {
+                    audience: e.target.value.split("\n"),
+                  })
+                }
+                placeholder="One first-person line per line"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Honest line</label>
+              <input
+                className="admin-input"
+                value={service.audienceNote ?? ""}
+                onChange={(e) => updateService(service.id, { audienceNote: e.target.value })}
+                placeholder="Optional line under the cards"
+              />
+            </div>
+          </>
+        )}
+        {renderInspGroup(
+          "Process steps",
+          <>
+            {(service.processSteps ?? []).map((step, i) => (
               <div
-                key={ii}
-                style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+                key={i}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
               >
                 <input
                   className="admin-input"
-                  style={{ width: 200, flex: "none" }}
-                  value={item.title}
-                  onChange={(e) =>
-                    updateServiceExtraItem(service.id, xi, ii, { title: e.target.value })
-                  }
-                  placeholder={`Item ${ii + 1} title`}
+                  style={{ width: 150, flex: "none" }}
+                  value={step.title}
+                  onChange={(e) => updateServiceStep(service.id, i, { title: e.target.value })}
+                  placeholder={`Step ${i + 1} title`}
                 />
                 <textarea
                   className="admin-input"
                   rows={2}
-                  value={item.text}
-                  onChange={(e) =>
-                    updateServiceExtraItem(service.id, xi, ii, { text: e.target.value })
-                  }
-                  placeholder="One line about this item"
+                  value={step.text}
+                  onChange={(e) => updateServiceStep(service.id, i, { text: e.target.value })}
+                  placeholder="One line about this step"
                 />
                 <ConfirmDeleteButton
-                  onConfirm={() => removeServiceExtraItem(service.id, xi, ii)}
-                  ariaLabel={`Remove item ${item.title || ii + 1}`}
+                  onConfirm={() => removeServiceStep(service.id, i)}
+                  ariaLabel={`Remove step ${step.title || i + 1}`}
                 >
                   <Trash2 size={14} />
                 </ConfirmDeleteButton>
               </div>
             ))}
-            <button
-              type="button"
-              className="admin-btn"
-              onClick={() => addServiceExtraItem(service.id, xi)}
-              style={{ marginBottom: 6 }}
-            >
-              <Plus size={14} /> Add item
-            </button>
-            <div style={{ display: "flex", gap: 8 }}>
-              <input
-                className="admin-input"
-                value={extra.note}
-                onChange={(e) =>
-                  updateServiceExtra(service.id, xi, { note: e.target.value })
-                }
-                placeholder="Closing line (optional)"
-              />
-              <input
-                className="admin-input"
-                style={{ width: 130, flex: "none" }}
-                value={extra.visual}
-                onChange={(e) =>
-                  updateServiceExtra(service.id, xi, { visual: e.target.value })
-                }
-                placeholder="Visual (chat)"
-              />
+            <div>
+              <button type="button" className="admin-btn" onClick={() => addServiceStep(service.id)}>
+                <Plus size={14} /> Add step
+              </button>
             </div>
-            <div className="admin-field" style={{ marginTop: 8 }}>
-              <label>Section photo (optional)</label>
+          </>
+        )}
+        {renderInspGroup(
+          "Extra sections",
+          <>
+            {(service.extras ?? []).map((extra, xi) => (
+              <div
+                key={xi}
+                style={{
+                  border: "1px solid #e2e6e2",
+                  borderRadius: 8,
+                  padding: 10,
+                }}
+              >
+                <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+                  <input
+                    className="admin-input"
+                    value={extra.heading}
+                    onChange={(e) =>
+                      updateServiceExtra(service.id, xi, { heading: e.target.value })
+                    }
+                    placeholder={`Extra section ${xi + 1} heading`}
+                  />
+                  <ConfirmDeleteButton
+                    onConfirm={() => removeServiceExtra(service.id, xi)}
+                    ariaLabel={`Remove extra section ${extra.heading || xi + 1}`}
+                  >
+                    <Trash2 size={14} />
+                  </ConfirmDeleteButton>
+                </div>
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={extra.intro}
+                  onChange={(e) =>
+                    updateServiceExtra(service.id, xi, { intro: e.target.value })
+                  }
+                  placeholder="Intro line (optional)"
+                  style={{ marginBottom: 6 }}
+                />
+                {extra.items.map((item, ii) => (
+                  <div
+                    key={ii}
+                    style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
+                  >
+                    <input
+                      className="admin-input"
+                      style={{ width: 150, flex: "none" }}
+                      value={item.title}
+                      onChange={(e) =>
+                        updateServiceExtraItem(service.id, xi, ii, { title: e.target.value })
+                      }
+                      placeholder={`Item ${ii + 1} title`}
+                    />
+                    <textarea
+                      className="admin-input"
+                      rows={2}
+                      value={item.text}
+                      onChange={(e) =>
+                        updateServiceExtraItem(service.id, xi, ii, { text: e.target.value })
+                      }
+                      placeholder="One line about this item"
+                    />
+                    <ConfirmDeleteButton
+                      onConfirm={() => removeServiceExtraItem(service.id, xi, ii)}
+                      ariaLabel={`Remove item ${item.title || ii + 1}`}
+                    >
+                      <Trash2 size={14} />
+                    </ConfirmDeleteButton>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="admin-btn"
+                  onClick={() => addServiceExtraItem(service.id, xi)}
+                  style={{ marginBottom: 6 }}
+                >
+                  <Plus size={14} /> Add item
+                </button>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    className="admin-input"
+                    value={extra.note}
+                    onChange={(e) =>
+                      updateServiceExtra(service.id, xi, { note: e.target.value })
+                    }
+                    placeholder="Closing line (optional)"
+                  />
+                  <input
+                    className="admin-input"
+                    style={{ width: 130, flex: "none" }}
+                    value={extra.visual}
+                    onChange={(e) =>
+                      updateServiceExtra(service.id, xi, { visual: e.target.value })
+                    }
+                    placeholder="Visual (chat)"
+                  />
+                </div>
+                <div className="admin-field" style={{ marginTop: 8 }}>
+                  <label>Section photo</label>
+                  <ImageField
+                    compact
+                    value={extra.image}
+                    onChange={(path) => updateServiceExtra(service.id, xi, { image: path })}
+                    emptyText="No photo"
+                    onError={imageError}
+                  />
+                </div>
+              </div>
+            ))}
+            <div>
+              <button type="button" className="admin-btn" onClick={() => addServiceExtra(service.id)}>
+                <Plus size={14} /> Add extra section
+              </button>
+            </div>
+          </>
+        )}
+        {renderInspGroup(
+          "Working with us",
+          <>
+            {(service.workStyle ?? []).map((col, i) => (
+              <div
+                key={i}
+                style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
+              >
+                <input
+                  className="admin-input"
+                  style={{ width: 150, flex: "none" }}
+                  value={col.title}
+                  onChange={(e) => updateServiceWork(service.id, i, { title: e.target.value })}
+                  placeholder={`Column ${i + 1} title`}
+                />
+                <textarea
+                  className="admin-input"
+                  rows={2}
+                  value={col.text}
+                  onChange={(e) => updateServiceWork(service.id, i, { text: e.target.value })}
+                  placeholder="One short paragraph"
+                />
+                <ConfirmDeleteButton
+                  onConfirm={() => removeServiceWork(service.id, i)}
+                  ariaLabel={`Remove column ${col.title || i + 1}`}
+                >
+                  <Trash2 size={14} />
+                </ConfirmDeleteButton>
+              </div>
+            ))}
+            <div>
+              <button type="button" className="admin-btn" onClick={() => addServiceWork(service.id)}>
+                <Plus size={14} /> Add column
+              </button>
+            </div>
+            <div className="admin-field">
+              <label>Section photo</label>
               <ImageField
                 compact
-                value={extra.image}
-                onChange={(path) => updateServiceExtra(service.id, xi, { image: path })}
+                value={service.workImage ?? ""}
+                onChange={(path) => updateService(service.id, { workImage: path })}
                 emptyText="No photo"
                 onError={imageError}
               />
             </div>
-          </div>
-        ))}
-        <button type="button" className="admin-btn" onClick={() => addServiceExtra(service.id)}>
-          <Plus size={14} /> Add extra section
-        </button>
-        <label className="admin-hint" style={{ display: "block", margin: "12px 0 6px" }}>
-          “Working with us” columns on the service page
-        </label>
-        {(service.workStyle ?? []).map((col, i) => (
-          <div
-            key={i}
-            style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}
-          >
-            <input
-              className="admin-input"
-              style={{ width: 200, flex: "none" }}
-              value={col.title}
-              onChange={(e) => updateServiceWork(service.id, i, { title: e.target.value })}
-              placeholder={`Column ${i + 1} title`}
-            />
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={col.text}
-              onChange={(e) => updateServiceWork(service.id, i, { text: e.target.value })}
-              placeholder="One short paragraph"
-            />
-            <ConfirmDeleteButton
-              onConfirm={() => removeServiceWork(service.id, i)}
-              ariaLabel={`Remove column ${col.title || i + 1}`}
-            >
-              <Trash2 size={14} />
-            </ConfirmDeleteButton>
-          </div>
-        ))}
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <button type="button" className="admin-btn" onClick={() => addServiceWork(service.id)}>
-            <Plus size={14} /> Add column
-          </button>
-        </div>
-        <div className="admin-field" style={{ marginTop: 10 }}>
-          <label>Working-with-us photo</label>
-          <ImageField
-            compact
-            value={service.workImage ?? ""}
-            onChange={(path) => updateService(service.id, { workImage: path })}
-            emptyText="No photo"
-            onError={imageError}
-          />
-        </div>
+          </>
+        )}
       </div>
     );
   }
@@ -4620,49 +4795,62 @@ export default function AdminPanel() {
     const selected =
       servicesDraft.find((s) => s.id === selectedServiceId) ?? servicesDraft[0];
     return (
-      <div className="admin-card">
+      <div className="admin-card admin-visual-card">
         <div className="admin-card-head">
           <h2>Services</h2>
+          <span className="admin-hint" style={{ margin: 0 }}>
+            What you see is the real service page, with your unsaved changes.
+          </span>
         </div>
         <div className="admin-form">
           {renderSectionToggle("services", "Services", "It also stays hidden while there are no services in the database.")}
         </div>
 
-        <div className="admin-md" style={{ marginTop: 20 }}>
-          <div className="admin-md-side">
-            <div className="admin-md-list">
-              {servicesDraft.length === 0 ? (
-                <p className="empty-state">No services yet. Add your first one.</p>
-              ) : (
-                servicesDraft.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`admin-md-item${selected?.id === s.id ? " active" : ""}`}
-                    onClick={() => setSelectedServiceId(s.id)}
-                  >
-                    <strong>{s.label || "Untitled service"}</strong>
-                    <span>
-                      {s.slug ? `/${s.slug}` : "no page link yet"}
-                      {s.translations?.en ? " · English ready" : ""}
-                    </span>
-                    {!s.translations?.en && (
-                      <span className="admin-pill-warn">No English yet</span>
-                    )}
-                  </button>
-                ))
-              )}
+        <div className="admin-visual-toolbar">
+          <span className="admin-hint" style={{ margin: 0 }}>
+            Pick a service on the right — the preview follows it.
+          </span>
+          <div className="admin-visual-tools">{renderDeviceSeg()}</div>
+        </div>
+
+        {renderPaneSwitch()}
+
+        <div className={`admin-visual-split admin-visual-split--wide pane-${mobilePane}`}>
+          {renderPreviewStage(selected ? selected.label || "Service" : "Service")}
+          <div className="admin-visual-inspector">
+            <div className="admin-insp-records">
+              <div className="admin-md-list">
+                {servicesDraft.length === 0 ? (
+                  <p className="empty-state">No services yet. Add your first one.</p>
+                ) : (
+                  servicesDraft.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`admin-md-item${selected?.id === s.id ? " active" : ""}`}
+                      onClick={() => setSelectedServiceId(s.id)}
+                    >
+                      <strong>{s.label || "Untitled service"}</strong>
+                      <span>
+                        {s.slug ? `/${s.slug}` : "no page link yet"}
+                        {s.translations?.en ? " · English ready" : ""}
+                      </span>
+                      {!s.translations?.en && (
+                        <span className="admin-pill-warn">No English yet</span>
+                      )}
+                    </button>
+                  ))
+                )}
+              </div>
+              <button
+                type="button"
+                className="admin-btn admin-btn-primary"
+                style={{ marginTop: 10 }}
+                onClick={addService}
+              >
+                <Plus size={14} /> Add service
+              </button>
             </div>
-            <button
-              type="button"
-              className="admin-btn admin-btn-primary"
-              style={{ marginTop: 10 }}
-              onClick={addService}
-            >
-              <Plus size={14} /> Add service
-            </button>
-          </div>
-          <div className="admin-md-detail">
             {selected ? (
               renderServiceDetail(selected)
             ) : (
@@ -4679,7 +4867,7 @@ export default function AdminPanel() {
   /** The detail pane for one project (the old stacked work form, one item). */
   function renderWorkDetail(work: WorkItem) {
     return (
-      <div>
+      <div style={{ display: "grid", gap: 14 }}>
         <div className="admin-md-detail-head">
           <strong>{work.title || "Untitled project"}</strong>
           <ConfirmDeleteButton
@@ -4689,201 +4877,230 @@ export default function AdminPanel() {
             <Trash2 size={14} /> Delete project
           </ConfirmDeleteButton>
         </div>
-        <input
-          className="admin-input"
-          value={work.title}
-          onChange={(e) => updateWork(work.id, { title: e.target.value })}
-          placeholder="Project title"
-          aria-label="Project title"
-          style={{ marginBottom: 8 }}
-        />
-        <textarea
-          className="admin-input"
-          rows={2}
-          value={work.text}
-          onChange={(e) => updateWork(work.id, { text: e.target.value })}
-          placeholder="Short description shown on the project card"
-          style={{ marginBottom: 8 }}
-          aria-label="Short description"
-        />
-        <div className="admin-field">
-          <label>Main image</label>
-          <ImageField
-            value={work.image}
-            onChange={(path) => updateWork(work.id, { image: path })}
-            onError={imageError}
-          />
-        </div>
-        <input
-          className="admin-input"
-          value={work.tags.join(", ")}
-          onChange={(e) =>
-            updateWork(work.id, {
-              tags: e.target.value.split(",").map((t) => t.trim()),
-            })
-          }
-          placeholder="Tags, comma-separated (e.g. Branding, Strategy, Creative)"
-          style={{ marginBottom: 8 }}
-          aria-label="Tags"
-        />
-        <p className="admin-hint" style={{ marginBottom: 8 }}>
-          Tags show as small labels on the project card and on its case page.
-        </p>
-        <input
-          className="admin-input"
-          value={work.slug ?? ""}
-          onChange={(e) => updateWork(work.id, { slug: e.target.value })}
-          placeholder="Case slug (e.g. organoeste) — derived from the title when empty"
-          style={{ marginBottom: 8 }}
-          aria-label="Case slug"
-        />
-        <textarea
-          className="admin-input"
-          rows={3}
-          value={work.caseProblem ?? ""}
-          onChange={(e) => updateWork(work.id, { caseProblem: e.target.value })}
-          placeholder="Case study — the problem"
-          style={{ marginBottom: 8 }}
-          aria-label="Case study — the problem"
-        />
-        <textarea
-          className="admin-input"
-          rows={3}
-          value={work.caseSolution ?? ""}
-          onChange={(e) => updateWork(work.id, { caseSolution: e.target.value })}
-          placeholder="Case study — what we built"
-          style={{ marginBottom: 8 }}
-          aria-label="Case study — what we built"
-        />
-        <textarea
-          className="admin-input"
-          rows={2}
-          value={work.caseResults ?? ""}
-          onChange={(e) => updateWork(work.id, { caseResults: e.target.value })}
-          placeholder="Case study — results (optional; leave empty when there are no real figures)"
-          style={{ marginBottom: 8 }}
-          aria-label="Case study — results"
-        />
-        <div className="admin-field">
-          <label>Gallery images</label>
-          <ImageGalleryField
-            values={work.gallery ?? []}
-            onChange={(paths) => updateWork(work.id, { gallery: paths })}
-            onError={imageError}
-          />
-        </div>
-        <input
-          className="admin-input"
-          value={(work.serviceSlugs ?? []).join(", ")}
-          onChange={(e) =>
-            updateWork(work.id, {
-              serviceSlugs: e.target.value.split(",").map((t) => t.trim()),
-            })
-          }
-          placeholder="Service slugs, comma-separated (e.g. websites, chatbots)"
-          style={{ marginBottom: 8 }}
-          aria-label="Service slugs"
-        />
-        <div
-          style={{
-            border: "1px dashed #b9cdc9",
-            borderRadius: 10,
-            padding: 12,
-            background: "#f7faf9",
-          }}
-        >
-          <label
-            className="admin-hint"
-            style={{ display: "block", marginBottom: 8, fontWeight: 600 }}
-          >
-            Extended case layout (optional — the case page grows these
-            sections only when they carry content)
-          </label>
-          <textarea
-            className="admin-input"
-            rows={4}
-            value={(work.caseClient ?? []).join("\n\n")}
-            onChange={(e) =>
-              updateWork(work.id, {
-                caseClient: e.target.value.split(/\n\s*\n/),
-              })
-            }
-            placeholder={"“The client” paragraphs — blank line between paragraphs"}
-            style={{ marginBottom: 8 }}
-            aria-label="The client paragraphs"
-          />
-          <label className="admin-hint" style={{ display: "block", marginBottom: 6 }}>
-            Client figures (the client&apos;s own published numbers)
-          </label>
-          {(work.caseStats ?? []).map((stat, si) => (
-            <div
-              key={si}
-              style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}
-            >
+        {renderInspGroup(
+          "Content",
+          <>
+            <div className="admin-field">
+              <label>Project title</label>
               <input
                 className="admin-input"
-                style={{ width: 180, flex: "none" }}
-                value={stat.value}
-                onChange={(e) =>
-                  updateWorkStat(work.id, si, { value: e.target.value })
-                }
-                placeholder="Figure (e.g. 40 kg)"
+                value={work.title}
+                onChange={(e) => updateWork(work.id, { title: e.target.value })}
+                placeholder="Project title"
               />
-              <input
-                className="admin-input"
-                value={stat.label}
-                onChange={(e) =>
-                  updateWorkStat(work.id, si, { label: e.target.value })
-                }
-                placeholder="What the figure means"
-              />
-              <ConfirmDeleteButton
-                onConfirm={() => removeWorkStat(work.id, si)}
-                ariaLabel={`Remove figure ${stat.value || si + 1}`}
-              >
-                <Trash2 size={14} />
-              </ConfirmDeleteButton>
             </div>
-          ))}
-          <button
-            type="button"
-            className="admin-btn"
-            onClick={() => addWorkStat(work.id)}
-            style={{ marginBottom: 8 }}
-          >
-            <Plus size={14} /> Add figure
-          </button>
-          <input
-            className="admin-input"
-            value={work.caseStatsCaption ?? ""}
-            onChange={(e) =>
-              updateWork(work.id, { caseStatsCaption: e.target.value })
-            }
-            placeholder="Caption under the figures (optional)"
-            style={{ marginBottom: 8 }}
-            aria-label="Caption under the figures"
-          />
-          <div className="admin-field">
-            <label>Break photo (full-width, after “The client”)</label>
-            <ImageField
-              value={work.caseBreakImage ?? ""}
-              onChange={(path) => updateWork(work.id, { caseBreakImage: path })}
-              onError={imageError}
-            />
-          </div>
-          <textarea
-            className="admin-input"
-            rows={3}
-            value={(work.caseDeliverables ?? []).join("\n")}
-            onChange={(e) =>
-              updateWork(work.id, {
-                caseDeliverables: e.target.value.split("\n"),
-              })
-            }
-            placeholder={"Deliverables (“what we did”) — one per line"}
-            aria-label="Deliverables"
-          />
-        </div>
+            <div className="admin-field">
+              <label>Card text</label>
+              <textarea
+                className="admin-input"
+                rows={2}
+                value={work.text}
+                onChange={(e) => updateWork(work.id, { text: e.target.value })}
+                placeholder="Short description shown on the project card"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Tags</label>
+              <input
+                className="admin-input"
+                value={work.tags.join(", ")}
+                onChange={(e) =>
+                  updateWork(work.id, {
+                    tags: e.target.value.split(",").map((t) => t.trim()),
+                  })
+                }
+                placeholder="Comma-separated (e.g. Branding, Strategy, Creative)"
+              />
+              <p className="admin-hint">
+                Tags show as small labels on the project card and on its case page.
+              </p>
+            </div>
+            <div className="admin-field">
+              <label>Case page link</label>
+              <input
+                className="admin-input"
+                value={work.slug ?? ""}
+                onChange={(e) => updateWork(work.id, { slug: e.target.value })}
+                placeholder="e.g. organoeste"
+              />
+              <p className="admin-hint">
+                Derived from the title when empty.
+              </p>
+            </div>
+            <div className="admin-field">
+              <label>The problem</label>
+              <textarea
+                className="admin-input"
+                rows={3}
+                value={work.caseProblem ?? ""}
+                onChange={(e) => updateWork(work.id, { caseProblem: e.target.value })}
+                placeholder="The challenge this project solved"
+              />
+            </div>
+            <div className="admin-field">
+              <label>What we built</label>
+              <textarea
+                className="admin-input"
+                rows={3}
+                value={work.caseSolution ?? ""}
+                onChange={(e) => updateWork(work.id, { caseSolution: e.target.value })}
+                placeholder="The solution, in a paragraph"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Results</label>
+              <textarea
+                className="admin-input"
+                rows={2}
+                value={work.caseResults ?? ""}
+                onChange={(e) => updateWork(work.id, { caseResults: e.target.value })}
+                placeholder="What changed for the client"
+              />
+              <p className="admin-hint">
+                Optional — leave empty when there are no real figures.
+              </p>
+            </div>
+          </>
+        )}
+        {renderInspGroup(
+          "Media",
+          <>
+            <div className="admin-field">
+              <label>Main image</label>
+              <ImageField
+                value={work.image}
+                onChange={(path) => updateWork(work.id, { image: path })}
+                onError={imageError}
+              />
+            </div>
+            <div className="admin-field">
+              <label>Gallery images</label>
+              <ImageGalleryField
+                values={work.gallery ?? []}
+                onChange={(paths) => updateWork(work.id, { gallery: paths })}
+                onError={imageError}
+              />
+            </div>
+            <div className="admin-field">
+              <label>Break photo</label>
+              <ImageField
+                value={work.caseBreakImage ?? ""}
+                onChange={(path) => updateWork(work.id, { caseBreakImage: path })}
+                onError={imageError}
+              />
+              <p className="admin-hint">
+                Full-width, after “The client” on the case page.
+              </p>
+            </div>
+          </>
+        )}
+        {renderInspGroup(
+          "Style & extras",
+          <>
+            <p className="admin-hint" style={{ marginTop: 0 }}>
+              Extended case layout — the case page grows these sections
+              only when they carry content.
+            </p>
+            <div className="admin-field">
+              <label>Services used</label>
+              <input
+                className="admin-input"
+                value={(work.serviceSlugs ?? []).join(", ")}
+                onChange={(e) =>
+                  updateWork(work.id, {
+                    serviceSlugs: e.target.value.split(",").map((t) => t.trim()),
+                  })
+                }
+                placeholder="Comma-separated (e.g. websites, chatbots)"
+              />
+              <p className="admin-hint">
+                Shown in the facts card on the case page.
+              </p>
+            </div>
+            <div className="admin-field">
+              <label>“The client” paragraphs</label>
+              <textarea
+                className="admin-input"
+                rows={4}
+                value={(work.caseClient ?? []).join("\n\n")}
+                onChange={(e) =>
+                  updateWork(work.id, {
+                    caseClient: e.target.value.split(/\n\s*\n/),
+                  })
+                }
+                placeholder="Blank line between paragraphs"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Client figures</label>
+              <p className="admin-hint" style={{ marginTop: 0 }}>
+                The client&apos;s own published numbers.
+              </p>
+              {(work.caseStats ?? []).map((stat, si) => (
+                <div
+                  key={si}
+                  style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}
+                >
+                  <input
+                    className="admin-input"
+                    style={{ width: 130, flex: "none" }}
+                    value={stat.value}
+                    onChange={(e) =>
+                      updateWorkStat(work.id, si, { value: e.target.value })
+                    }
+                    placeholder="Figure (e.g. 40 kg)"
+                  />
+                  <input
+                    className="admin-input"
+                    value={stat.label}
+                    onChange={(e) =>
+                      updateWorkStat(work.id, si, { label: e.target.value })
+                    }
+                    placeholder="What the figure means"
+                  />
+                  <ConfirmDeleteButton
+                    onConfirm={() => removeWorkStat(work.id, si)}
+                    ariaLabel={`Remove figure ${stat.value || si + 1}`}
+                  >
+                    <Trash2 size={14} />
+                  </ConfirmDeleteButton>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={() => addWorkStat(work.id)}
+              >
+                <Plus size={14} /> Add figure
+              </button>
+            </div>
+            <div className="admin-field">
+              <label>Figures caption</label>
+              <input
+                className="admin-input"
+                value={work.caseStatsCaption ?? ""}
+                onChange={(e) =>
+                  updateWork(work.id, { caseStatsCaption: e.target.value })
+                }
+                placeholder="Optional caption under the figures"
+              />
+            </div>
+            <div className="admin-field">
+              <label>Deliverables</label>
+              <textarea
+                className="admin-input"
+                rows={3}
+                value={(work.caseDeliverables ?? []).join("\n")}
+                onChange={(e) =>
+                  updateWork(work.id, {
+                    caseDeliverables: e.target.value.split("\n"),
+                  })
+                }
+                placeholder="“What we did” — one per line"
+              />
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -4892,42 +5109,63 @@ export default function AdminPanel() {
     const selected =
       worksDraft.find((w) => w.id === selectedWorkId) ?? worksDraft[0];
     return (
-      <div className="admin-card">
+      <div className="admin-card admin-visual-card">
         <div className="admin-card-head">
           <h2>Projects</h2>
+          <span className="admin-hint" style={{ margin: 0 }}>
+            What you see is the real project card and case page, with your
+            unsaved changes.
+          </span>
         </div>
-        <div className="admin-md">
-          <div className="admin-md-side">
-            <div className="admin-md-list">
-              {worksDraft.length === 0 ? (
-                <p className="empty-state">No projects yet. Add your first one.</p>
-              ) : (
-                worksDraft.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    className={`admin-md-item${selected?.id === w.id ? " active" : ""}`}
-                    onClick={() => setSelectedWorkId(w.id)}
-                  >
-                    <strong>{w.title || "Untitled project"}</strong>
-                    <span>
-                      {w.slug ? `/${w.slug}` : "no page link yet"}
-                      {w.tags.length > 0 ? ` · ${w.tags.join(", ")}` : ""}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-            <button
-              type="button"
-              className="admin-btn admin-btn-primary"
-              style={{ marginTop: 10 }}
-              onClick={addWork}
-            >
-              <Plus size={14} /> Add project
-            </button>
+
+        <div className="admin-visual-toolbar">
+          <span className="admin-hint" style={{ margin: 0 }}>
+            Pick a project on the right — the preview follows it.
+          </span>
+          <div className="admin-visual-tools">
+            {renderLangToggle(workLang, setWorkLang, "Preview language")}
+            {renderDeviceSeg()}
           </div>
-          <div className="admin-md-detail">
+        </div>
+
+        {renderPaneSwitch()}
+
+        <div className={`admin-visual-split admin-visual-split--wide pane-${mobilePane}`}>
+          {renderPreviewStage(selected ? selected.title || "Project" : "Project")}
+          <div className="admin-visual-inspector">
+            <div className="admin-insp-records">
+              <div className="admin-md-list">
+                {worksDraft.length === 0 ? (
+                  <p className="empty-state">No projects yet. Add your first one.</p>
+                ) : (
+                  worksDraft.map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      className={`admin-md-item${selected?.id === w.id ? " active" : ""}`}
+                      onClick={() => {
+                        setSelectedWorkId(w.id);
+                        postPreviewFocus("case");
+                      }}
+                    >
+                      <strong>{w.title || "Untitled project"}</strong>
+                      <span>
+                        {w.slug ? `/${w.slug}` : "no page link yet"}
+                        {w.tags.length > 0 ? ` · ${w.tags.join(", ")}` : ""}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+              <button
+                type="button"
+                className="admin-btn admin-btn-primary"
+                style={{ marginTop: 10 }}
+                onClick={addWork}
+              >
+                <Plus size={14} /> Add project
+              </button>
+            </div>
             {selected ? (
               renderWorkDetail(selected)
             ) : (
@@ -4952,35 +5190,39 @@ export default function AdminPanel() {
             <Trash2 size={14} /> Delete package
           </ConfirmDeleteButton>
         </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
-          <input
-            className="admin-input"
-            value={pkg.name}
-            onChange={(e) => updatePricingPackage(pkg.id, { name: e.target.value })}
-            placeholder="Package name (e.g. BUSINESS PACKAGE)"
-            style={{ fontWeight: 700, textTransform: "uppercase" }}
-            aria-label="Package name"
-          />
+        <div style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "flex-end" }}>
+          <div className="admin-field" style={{ flex: 1 }}>
+            <label>Package name</label>
+            <input
+              className="admin-input"
+              value={pkg.name}
+              onChange={(e) => updatePricingPackage(pkg.id, { name: e.target.value })}
+              placeholder="e.g. BUSINESS PACKAGE"
+              style={{ fontWeight: 700, textTransform: "uppercase" }}
+            />
+          </div>
           <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
             {pkg.plans.length} plans
           </span>
         </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "center" }}>
-          <input
-            className="admin-input"
-            value={pkg.translations?.pt?.name ?? ""}
-            onChange={(e) =>
-              updatePricingPackage(pkg.id, {
-                translations: {
-                  ...(pkg.translations ?? {}),
-                  pt: { name: e.target.value },
-                },
-              })
-            }
-            placeholder="Package name in Portuguese (shown on /precos)"
-            style={{ fontWeight: 700, textTransform: "uppercase" }}
-            aria-label="Package name in Portuguese"
-          />
+        <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "flex-end" }}>
+          <div className="admin-field" style={{ flex: 1 }}>
+            <label>Name in Portuguese</label>
+            <input
+              className="admin-input"
+              value={pkg.translations?.pt?.name ?? ""}
+              onChange={(e) =>
+                updatePricingPackage(pkg.id, {
+                  translations: {
+                    ...(pkg.translations ?? {}),
+                    pt: { name: e.target.value },
+                  },
+                })
+              }
+              placeholder="Shown on /precos"
+              style={{ fontWeight: 700, textTransform: "uppercase" }}
+            />
+          </div>
           <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
             PT name
           </span>
@@ -4997,40 +5239,45 @@ export default function AdminPanel() {
             }}
           >
             <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-              <input
-                className="admin-input"
-                style={{ width: 150, fontWeight: 600 }}
-                value={plan.name}
-                onChange={(e) =>
-                  updatePricingPlan(pkg.id, planIndex, { name: e.target.value })
-                }
-                placeholder="Plan name (e.g. ECONOMIC)"
-                aria-label="Plan name"
-              />
-              <input
-                className="admin-input"
-                style={{ width: 170 }}
-                value={plan.translations?.pt?.name ?? ""}
-                onChange={(e) =>
-                  updatePricingPlan(pkg.id, planIndex, {
-                    translations: {
-                      ...(plan.translations ?? {}),
-                      pt: { name: e.target.value },
-                    },
-                  })
-                }
-                placeholder="PT name (e.g. Económico)"
-                aria-label="Plan name in Portuguese"
-              />
-              <input
-                className="admin-input"
-                value={plan.price}
-                onChange={(e) =>
-                  updatePricingPlan(pkg.id, planIndex, { price: e.target.value })
-                }
-                placeholder="Price (e.g. Rs. 40,000)"
-                aria-label="Price"
-              />
+              <div className="admin-field" style={{ width: 150 }}>
+                <label>Plan name</label>
+                <input
+                  className="admin-input"
+                  style={{ fontWeight: 600 }}
+                  value={plan.name}
+                  onChange={(e) =>
+                    updatePricingPlan(pkg.id, planIndex, { name: e.target.value })
+                  }
+                  placeholder="e.g. ECONOMIC"
+                />
+              </div>
+              <div className="admin-field" style={{ width: 170 }}>
+                <label>Name in Portuguese</label>
+                <input
+                  className="admin-input"
+                  value={plan.translations?.pt?.name ?? ""}
+                  onChange={(e) =>
+                    updatePricingPlan(pkg.id, planIndex, {
+                      translations: {
+                        ...(plan.translations ?? {}),
+                        pt: { name: e.target.value },
+                      },
+                    })
+                  }
+                  placeholder="e.g. Económico"
+                />
+              </div>
+              <div className="admin-field" style={{ flex: 1 }}>
+                <label>Price</label>
+                <input
+                  className="admin-input"
+                  value={plan.price}
+                  onChange={(e) =>
+                    updatePricingPlan(pkg.id, planIndex, { price: e.target.value })
+                  }
+                  placeholder="e.g. Rs. 40,000"
+                />
+              </div>
             </div>
 
             <div style={{ display: "grid", gap: 6 }}>
@@ -5217,137 +5464,152 @@ export default function AdminPanel() {
     const selected =
       pricingDraft.find((p) => p.id === expandedPackage) ?? pricingDraft[0];
     return (
-      <div className="admin-card">
+      <div className="admin-card admin-visual-card">
         <div className="admin-card-head">
           <h2>Pricing</h2>
+          <span className="admin-hint" style={{ margin: 0 }}>
+            What you see is the real pricing page, with your unsaved changes.
+          </span>
         </div>
-        <div className="admin-form">
-          <p className="admin-hint">
-            Pick a package on the left to edit its plans. Tip: use ✅ and
-            ❌ as feature values to show ticks and crosses on the site.
-          </p>
 
-          <div>
-            <button
-              type="button"
-              className="admin-btn"
-              onClick={() => setPricingSettingsOpen((v) => !v)}
-              style={{ justifyContent: "flex-start" }}
-            >
-              <ChevronDown
-                size={14}
-                style={{ transform: pricingSettingsOpen ? "rotate(180deg)" : "none" }}
-              />
-              {pricingSettingsOpen ? "Hide" : "Edit"} page banner &amp; footer text
-            </button>
-
-            {pricingSettingsOpen && (
-              <div style={{ display: "grid", gap: 16, marginTop: 14 }}>
-                <div className="admin-field">
-                  <label>Top banner image (optional, full-width, 30% of screen height)</label>
-                  <ImageField
-                    value={pricingHeroDraft}
-                    onChange={setPricingHeroDraft}
-                    hint="Leave empty to hide the banner completely. A wide image (1920×600 or similar) looks best."
-                    onError={imageError}
-                  />
-                </div>
-
-                <div className="admin-field">
-                  <label>&quot;Every project includes&quot; heading</label>
-                  <input
-                    className="admin-input"
-                    value={pricingNoteHeadingDraft}
-                    onChange={(e) => setPricingNoteHeadingDraft(e.target.value)}
-                    placeholder="Every project includes"
-                  />
-                </div>
-                <div className="admin-field">
-                  <label>&quot;Every project includes&quot; text</label>
-                  <textarea
-                    className="admin-input"
-                    rows={3}
-                    value={pricingNoteTextDraft}
-                    onChange={(e) => setPricingNoteTextDraft(e.target.value)}
-                  />
-                </div>
-                <div className="admin-field">
-                  <label>Contact email (shown at the bottom)</label>
-                  <input
-                    className="admin-input"
-                    type="email"
-                    value={pricingNoteContactDraft}
-                    onChange={(e) => setPricingNoteContactDraft(e.target.value)}
-                    placeholder="info@onewaynepal.com"
-                  />
-                </div>
-              </div>
-            )}
+        <div className="admin-visual-toolbar">
+          <span className="admin-hint" style={{ margin: 0 }}>
+            Pick a package on the right — the preview follows it.
+          </span>
+          <div className="admin-visual-tools">
+            {renderLangToggle(pricingLang, setPricingLang, "Preview language")}
+            {renderDeviceSeg()}
           </div>
         </div>
 
-        <div className="admin-md" style={{ marginTop: 20 }}>
-          <div className="admin-md-side">
-            <div className="admin-md-list">
-              {pricingDraft.length === 0 ? (
-                <p className="empty-state">No packages yet. Add your first one.</p>
-              ) : (
-                pricingDraft.map((pkg) => {
-                  const pricedPlans = pkg.plans.filter(
-                    (pl) => pl.price && pl.price.trim()
-                  );
-                  // Compare on digits only ("Rs. 40,000" -> 40000) so the
-                  // lowest stored price wins regardless of currency text.
-                  const priceNumber = (s: string) =>
-                    Number(s.replace(/[^0-9]/g, ""));
-                  const startPrice = pricedPlans.length
-                    ? pricedPlans.reduce((best, pl) =>
-                        priceNumber(pl.price) < priceNumber(best.price)
-                          ? pl
-                          : best
-                      ).price
-                    : "";
-                  return (
-                  <button
-                    key={pkg.id}
-                    type="button"
-                    className={`admin-md-item${selected?.id === pkg.id ? " active" : ""}`}
-                    onClick={() => setExpandedPackage(pkg.id)}
-                  >
-                    <strong>{pkg.name || "Untitled package"}</strong>
-                    <span>
-                      {pkg.plans.length} plan{pkg.plans.length === 1 ? "" : "s"}
-                      {startPrice ? ` · from ${startPrice}` : ""}
-                    </span>
-                  </button>
-                  );
-                })
+        {renderPaneSwitch()}
+
+        <div className={`admin-visual-split admin-visual-split--wide pane-${mobilePane}`}>
+          {renderPreviewStage("Pricing page")}
+          <div className="admin-visual-inspector">
+            <p className="admin-hint" style={{ margin: 0 }}>
+              Pick a package below to edit its plans. Tip: use ✅ and
+              ❌ as feature values to show ticks and crosses on the site.
+            </p>
+
+            <div>
+              <button
+                type="button"
+                className="admin-btn"
+                onClick={() => setPricingSettingsOpen((v) => !v)}
+                style={{ justifyContent: "flex-start" }}
+              >
+                <ChevronDown
+                  size={14}
+                  style={{ transform: pricingSettingsOpen ? "rotate(180deg)" : "none" }}
+                />
+                {pricingSettingsOpen ? "Hide" : "Edit"} page banner &amp; footer text
+              </button>
+
+              {pricingSettingsOpen && (
+                <div style={{ display: "grid", gap: 16, marginTop: 14 }}>
+                  <div className="admin-field">
+                    <label>Top banner image</label>
+                    <ImageField
+                      value={pricingHeroDraft}
+                      onChange={setPricingHeroDraft}
+                      hint="Optional, full-width. Leave empty to hide the banner completely. A wide image (1920×600 or similar) looks best."
+                      onError={imageError}
+                    />
+                  </div>
+
+                  <div className="admin-field">
+                    <label>&quot;Every project includes&quot; heading</label>
+                    <input
+                      className="admin-input"
+                      value={pricingNoteHeadingDraft}
+                      onChange={(e) => setPricingNoteHeadingDraft(e.target.value)}
+                      placeholder="Every project includes"
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>&quot;Every project includes&quot; text</label>
+                    <textarea
+                      className="admin-input"
+                      rows={3}
+                      value={pricingNoteTextDraft}
+                      onChange={(e) => setPricingNoteTextDraft(e.target.value)}
+                    />
+                  </div>
+                  <div className="admin-field">
+                    <label>Contact email</label>
+                    <input
+                      className="admin-input"
+                      type="email"
+                      value={pricingNoteContactDraft}
+                      onChange={(e) => setPricingNoteContactDraft(e.target.value)}
+                      placeholder="info@onewaynepal.com"
+                    />
+                    <p className="admin-hint">Shown at the bottom of the page.</p>
+                  </div>
+                </div>
               )}
             </div>
-            <button
-              type="button"
-              className="admin-btn admin-btn-primary"
-              style={{ marginTop: 10 }}
-              onClick={addPricingPackage}
-            >
-              <Plus size={14} /> Add package
-            </button>
-          </div>
-          <div className="admin-md-detail">
+
+            <div className="admin-insp-records">
+              <div className="admin-md-list">
+                {pricingDraft.length === 0 ? (
+                  <p className="empty-state">No packages yet. Add your first one.</p>
+                ) : (
+                  pricingDraft.map((pkg) => {
+                    const pricedPlans = pkg.plans.filter(
+                      (pl) => pl.price && pl.price.trim()
+                    );
+                    // Compare on digits only ("Rs. 40,000" -> 40000) so the
+                    // lowest stored price wins regardless of currency text.
+                    const priceNumber = (s: string) =>
+                      Number(s.replace(/[^0-9]/g, ""));
+                    const startPrice = pricedPlans.length
+                      ? pricedPlans.reduce((best, pl) =>
+                          priceNumber(pl.price) < priceNumber(best.price)
+                            ? pl
+                            : best
+                        ).price
+                      : "";
+                    return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      className={`admin-md-item${selected?.id === pkg.id ? " active" : ""}`}
+                      onClick={() => setExpandedPackage(pkg.id)}
+                    >
+                      <strong>{pkg.name || "Untitled package"}</strong>
+                      <span>
+                        {pkg.plans.length} plan{pkg.plans.length === 1 ? "" : "s"}
+                        {startPrice ? ` · from ${startPrice}` : ""}
+                      </span>
+                    </button>
+                    );
+                  })
+                )}
+              </div>
+              <button
+                type="button"
+                className="admin-btn admin-btn-primary"
+                style={{ marginTop: 10 }}
+                onClick={addPricingPackage}
+              >
+                <Plus size={14} /> Add package
+              </button>
+            </div>
+
             {selected ? (
               renderPricingPackageDetail(selected)
             ) : (
               <p className="empty-state">Add a package to start editing.</p>
             )}
-          </div>
-        </div>
 
-        <div style={{ marginTop: 16 }}>
-          {renderDisclosure(
-            "pricing-vocab",
-            "Portuguese wording for pricing tables",
-            renderPricingFeatureTexts()
-          )}
+            {renderDisclosure(
+              "pricing-vocab",
+              "Portuguese wording for pricing tables",
+              renderPricingFeatureTexts()
+            )}
+          </div>
         </div>
       </div>
     );
@@ -5754,119 +6016,154 @@ export default function AdminPanel() {
             )}
           </div>
         </div>
+        {renderCompactStage("Preview — client strip on the homepage")}
       </div>
     );
   }
 
 /* ---------------- Render: About ---------------- */
 
-  function renderAbout() {
-    return (
-      <div className="admin-card">
-        <div className="admin-card-head">
-          <h2>About us</h2>
-        </div>
-        <div className="admin-form">
+  function renderAboutInspector() {
+    switch (aboutSection) {
+      case "who":
+        return (
+          <>
+            {renderInspGroup(
+              "Content",
+              <div className="admin-field">
+                <label>Who we are</label>
+                <textarea
+                  className="admin-input"
+                  rows={5}
+                  value={aboutDraft.whoWeAre}
+                  onChange={(e) => setAboutDraft({ ...aboutDraft, whoWeAre: e.target.value })}
+                  placeholder="Dois parágrafos sobre o estúdio, separados por uma linha em branco…"
+                />
+                <p className="admin-hint">
+                  Top of the About page. Leave a blank line between paragraphs.
+                </p>
+              </div>
+            )}
+            {renderInspGroup(
+              "Name meaning",
+              <>
+                <div className="admin-field">
+                  <label>Title</label>
+                  <input
+                    className="admin-input"
+                    value={aboutDraft.nameTitle}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, nameTitle: e.target.value })}
+                    placeholder="One Way"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Text</label>
+                  <textarea
+                    className="admin-input"
+                    rows={5}
+                    value={aboutDraft.nameText}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, nameText: e.target.value })}
+                    placeholder="one way · inglês — caminho único, uma só direção…"
+                  />
+                  <p className="admin-hint">
+                    This pair appears on the homepage, not on this page.
+                  </p>
+                </div>
+              </>
+            )}
+          </>
+        );
+      case "founder":
+        return (
+          <>
+            {renderInspGroup(
+              "Content",
+              <>
+                <div className="admin-field">
+                  <label>Founder greeting</label>
+                  <input
+                    className="admin-input"
+                    value={aboutDraft.founderGreeting}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderGreeting: e.target.value })}
+                    placeholder="Olá, eu sou o Matheus"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Founder role line</label>
+                  <input
+                    className="admin-input"
+                    value={aboutDraft.founderRole}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderRole: e.target.value })}
+                    placeholder="Fundador da One Way"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Founder “I help…” line</label>
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={aboutDraft.founderHelp}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderHelp: e.target.value })}
+                    placeholder="Ajudo pequenas e médias empresas a…"
+                  />
+                </div>
+                <div className="admin-field">
+                  <label>Highlight phrase</label>
+                  <input
+                    className="admin-input"
+                    value={aboutDraft.founderHighlight}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderHighlight: e.target.value })}
+                    placeholder="Exact words from the line above"
+                  />
+                  <p className="admin-hint">
+                    Optional — a gold underline in the “I help…” line. Leave
+                    empty for no underline. The phrase must match the line
+                    word for word.
+                  </p>
+                </div>
+                <div className="admin-field">
+                  <label>Founder bridge line</label>
+                  <textarea
+                    className="admin-input"
+                    rows={2}
+                    value={aboutDraft.founderBridge}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderBridge: e.target.value })}
+                    placeholder="Uma frase que liga o teaser à página Sobre…"
+                  />
+                  <p className="admin-hint">Leads from the teaser to the About page.</p>
+                </div>
+                <div className="admin-field">
+                  <label>Founder story</label>
+                  <textarea
+                    className="admin-input"
+                    rows={8}
+                    value={aboutDraft.founderStory}
+                    onChange={(e) => setAboutDraft({ ...aboutDraft, founderStory: e.target.value })}
+                    placeholder="A história do fundador, em primeira pessoa…"
+                  />
+                  <p className="admin-hint">The full text on the About page.</p>
+                </div>
+              </>
+            )}
+            {renderInspGroup(
+              "Media",
+              <div className="admin-field">
+                <label>Founder photo</label>
+                <ImageField
+                  value={aboutDraft.founderPhoto}
+                  onChange={(path) => setAboutDraft({ ...aboutDraft, founderPhoto: path })}
+                  hint="Black & white looks best. The founder section stays hidden on the site until the photo and the texts exist."
+                  onError={imageError}
+                />
+              </div>
+            )}
+          </>
+        );
+      case "bridge":
+        return renderInspGroup(
+          "Content",
           <div className="admin-field">
-            <label>Who we are (top of the About page)</label>
-            <textarea
-              className="admin-input"
-              rows={5}
-              value={aboutDraft.whoWeAre}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, whoWeAre: e.target.value })}
-              placeholder="Dois parágrafos sobre o estúdio, separados por uma linha em branco…"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Founder photo (black &amp; white looks best)</label>
-            <ImageField
-              value={aboutDraft.founderPhoto}
-              onChange={(path) => setAboutDraft({ ...aboutDraft, founderPhoto: path })}
-              hint="The founder section stays hidden on the site until the photo and the texts below exist."
-              onError={imageError}
-            />
-          </div>
-          <div className="admin-field">
-            <label>Founder greeting</label>
-            <input
-              className="admin-input"
-              value={aboutDraft.founderGreeting}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, founderGreeting: e.target.value })}
-              placeholder="Olá, eu sou o Matheus"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Founder role line</label>
-            <input
-              className="admin-input"
-              value={aboutDraft.founderRole}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, founderRole: e.target.value })}
-              placeholder="Fundador da One Way"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Founder “I help…” line</label>
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={aboutDraft.founderHelp}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, founderHelp: e.target.value })}
-              placeholder="Ajudo pequenas e médias empresas a…"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Highlight phrase (optional — gold underline in the “I help…” line)</label>
-            <input
-              className="admin-input"
-              value={aboutDraft.founderHighlight}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, founderHighlight: e.target.value })}
-              placeholder="Exact words from the line above, e.g. transformar visitantes em clientes"
-            />
-            <p className="admin-hint">
-              Leave empty for no underline. The phrase must match the “I help…” text word for word.
-            </p>
-          </div>
-          <div className="admin-field">
-            <label>Founder bridge line (leads to the About page)</label>
-            <textarea
-              className="admin-input"
-              rows={2}
-              value={aboutDraft.founderBridge}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, founderBridge: e.target.value })}
-              placeholder="Uma frase que liga o teaser à página Sobre…"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Founder story (full text on the About page)</label>
-            <textarea
-              className="admin-input"
-              rows={8}
-              value={aboutDraft.founderStory}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, founderStory: e.target.value })}
-              placeholder="A história do fundador, em primeira pessoa…"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Name meaning — title</label>
-            <input
-              className="admin-input"
-              value={aboutDraft.nameTitle}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, nameTitle: e.target.value })}
-              placeholder="One Way"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Name meaning — text</label>
-            <textarea
-              className="admin-input"
-              rows={5}
-              value={aboutDraft.nameText}
-              onChange={(e) => setAboutDraft({ ...aboutDraft, nameText: e.target.value })}
-              placeholder="one way · inglês — caminho único, uma só direção…"
-            />
-          </div>
-          <div className="admin-field">
-            <label>Brazil &amp; Nepal (paragraph after the name meaning)</label>
+            <label>Brazil &amp; Nepal</label>
             <textarea
               className="admin-input"
               rows={3}
@@ -5874,7 +6171,14 @@ export default function AdminPanel() {
               onChange={(e) => setAboutDraft({ ...aboutDraft, bridgeText: e.target.value })}
               placeholder="Matheus trabalha do Brasil e a equipe trabalha no Nepal…"
             />
+            <p className="admin-hint">
+              The paragraph after the founder block, on the About page.
+            </p>
           </div>
+        );
+      case "values":
+        return renderInspGroup(
+          "Content",
           <div className="admin-field">
             <label>Values</label>
             {aboutDraft.values.length === 0 && (
@@ -5887,7 +6191,7 @@ export default function AdminPanel() {
               >
                 <input
                   className="admin-input"
-                  style={{ width: 220, flex: "none" }}
+                  style={{ width: 150, flex: "none" }}
                   value={v.title}
                   onChange={(e) => updateAboutValue(i, { title: e.target.value })}
                   placeholder="Value title"
@@ -5911,7 +6215,47 @@ export default function AdminPanel() {
               <Plus size={14} /> Add value
             </button>
           </div>
+        );
+    }
+  }
 
+  function renderAbout() {
+    const sectionLabel =
+      ABOUT_SECTIONS.find((s) => s.key === aboutSection)?.label ?? "";
+    return (
+      <div className="admin-card admin-visual-card">
+        <div className="admin-card-head">
+          <h2>About us</h2>
+          <span className="admin-hint" style={{ margin: 0 }}>
+            What you see is the real About page, with your unsaved changes.
+          </span>
+        </div>
+
+        <div className="admin-visual-toolbar">
+          <nav className="admin-visual-nav" aria-label="About page blocks">
+            {ABOUT_SECTIONS.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={`admin-visual-nav-item${aboutSection === s.key ? " active" : ""}`}
+                aria-current={aboutSection === s.key ? "true" : undefined}
+                onClick={() => selectAboutSection(s.key)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </nav>
+          <div className="admin-visual-tools">
+            {renderLangToggle(aboutLang, setAboutLang, "Preview language")}
+            {renderDeviceSeg()}
+          </div>
+        </div>
+
+        {renderPaneSwitch()}
+
+        <div className={`admin-visual-split pane-${mobilePane}`}>
+          {renderPreviewStage(sectionLabel)}
+          <div className="admin-visual-inspector">{renderAboutInspector()}</div>
         </div>
       </div>
     );
@@ -6014,20 +6358,34 @@ export default function AdminPanel() {
                 : "No texts match the search."}
             </p>
           )}
-          {groups.map((group) => (
-            <div key={group} style={{ marginBottom: 18 }}>
-              <label
-                className="admin-hint"
-                style={{
-                  display: "block",
-                  marginBottom: 8,
-                  fontWeight: 700,
-                  fontSize: 14,
-                  color: "#0d5b53",
-                }}
-              >
-                {UI_GROUP_LABELS[group] ?? humanizeUiPart(group)} ({byGroup.get(group)?.length ?? 0})
-              </label>
+          {groups.map((group, gi) => {
+            const gid = `uitext-${group}`;
+            // While searching, every group with matches opens so nothing
+            // hides behind a collapsed header; otherwise the first group
+            // starts open and the rest follow the toggle state.
+            const open = query
+              ? true
+              : (openBlocks[gid] ?? gi === 0);
+            return (
+              <div key={group} className="admin-disclosure" style={{ marginBottom: 10 }}>
+                <button
+                  type="button"
+                  className="admin-disclosure-head"
+                  aria-expanded={open}
+                  onClick={() =>
+                    setOpenBlocks((prev) => ({ ...prev, [gid]: !open }))
+                  }
+                >
+                  <span>
+                    {UI_GROUP_LABELS[group] ?? humanizeUiPart(group)} ({byGroup.get(group)?.length ?? 0})
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    style={{ transform: open ? "rotate(180deg)" : "none", flex: "none" }}
+                  />
+                </button>
+                {open && (
+                  <div className="admin-disclosure-body">
               {(byGroup.get(group) ?? [])
                 .slice()
                 .sort()
@@ -6095,8 +6453,11 @@ export default function AdminPanel() {
                     })}
                   </div>
                 ))}
-            </div>
-          ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     );
@@ -6165,12 +6526,26 @@ export default function AdminPanel() {
                 marginBottom: 12,
               }}
             >
-              <label
-                className="admin-hint"
-                style={{ display: "block", marginBottom: 8, fontWeight: 700, fontSize: 14, color: "#0d5b53" }}
-              >
-                {routeKey === "default" ? "Site default (every page)" : routeKey}
-              </label>
+              <div style={{ marginBottom: 8 }}>
+                <label
+                  className="admin-hint"
+                  style={{ display: "block", fontWeight: 700, fontSize: 14, color: "#0d5b53" }}
+                >
+                  {SEO_PAGE_NAMES[routeKey] ??
+                    (routeKey === "default"
+                      ? "Site default (every page)"
+                      : routeKey)}
+                </label>
+                <span
+                  style={{
+                    fontSize: 11,
+                    color: "#8a9794",
+                    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                  }}
+                >
+                  {routeKey}
+                </span>
+              </div>
               {(["pt", "en"] as const).map((locale) => {
                 const fields = seoFields(routeKey, locale);
                 if (!fields) return null;
@@ -6231,6 +6606,12 @@ export default function AdminPanel() {
                   </div>
                 );
               })}
+              {seoFields(routeKey, "en") === null &&
+                SEO_PT_ONLY_NOTES[routeKey] && (
+                  <p className="admin-hint" style={{ margin: "4px 0 0" }}>
+                    {SEO_PT_ONLY_NOTES[routeKey]}
+                  </p>
+                )}
             </div>
           ))}
 
@@ -6291,11 +6672,11 @@ export default function AdminPanel() {
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
 
-  /* ---------------- Live preview channel (Homepage tab) ---------------
+  /* ---------------- Live preview channel (visual tabs) -------------
    * The preview iframe announces itself ("ow-preview-ready") and
    * reports section clicks ("ow-preview-select"); the panel answers
-   * with the folded draft store, debounced, on every render while the
-   * Homepage tab is open. Origin-checked on both sides — the draft is
+   * with the folded draft store, debounced, on every render while a
+   * visual tab is open. Origin-checked on both sides — the draft is
    * unpublished content. */
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -6303,12 +6684,19 @@ export default function AdminPanel() {
       const d = e.data as { type?: string; section?: string } | null;
       if (!d || typeof d !== "object") return;
       if (d.type === "ow-preview-ready") setPreviewReady(true);
-      if (
-        d.type === "ow-preview-select" &&
-        typeof d.section === "string" &&
-        HOME_SECTIONS.some((s) => s.key === d.section)
-      ) {
-        setHomeSection(d.section as HomeSectionKey);
+      if (d.type === "ow-preview-select" && typeof d.section === "string") {
+        if (
+          tab === "intro" &&
+          HOME_SECTIONS.some((s) => s.key === d.section)
+        ) {
+          setHomeSection(d.section as HomeSectionKey);
+        }
+        if (
+          tab === "about" &&
+          ABOUT_SECTIONS.some((s) => s.key === d.section)
+        ) {
+          setAboutSection(d.section as AboutSectionKey);
+        }
       }
     };
     window.addEventListener("message", onMessage);
@@ -6316,7 +6704,8 @@ export default function AdminPanel() {
   }, []);
 
   useEffect(() => {
-    if (tab !== "intro" || !previewReady || loading) return;
+    const desc = previewDescriptor();
+    if (!desc || !previewReady || loading) return;
     if (previewTimer.current) window.clearTimeout(previewTimer.current);
     previewTimer.current = window.setTimeout(() => {
       const frame = previewFrameRef.current;
@@ -6325,8 +6714,8 @@ export default function AdminPanel() {
         {
           type: "ow-preview-store",
           content: buildDraftStore(),
-          locale: introLang,
-          section: homeSection,
+          locale: desc.locale,
+          target: desc.target,
         },
         window.location.origin
       );
@@ -6335,7 +6724,7 @@ export default function AdminPanel() {
 
   // Measure the preview stage so the device frame can be scaled to fit.
   useEffect(() => {
-    if (tab !== "intro") return;
+    if (!previewDescriptor()) return;
     const el = previewStageRef.current;
     if (!el) return;
     const measure = () => setStageWidth(el.clientWidth);
@@ -6345,16 +6734,65 @@ export default function AdminPanel() {
     return () => ro.disconnect();
   }, [tab, mobilePane]);
 
-  /** Navigator click: select the section and ask the preview to
-   *  scroll it into view (draft updates alone never scroll). */
-  function selectHomeSection(key: HomeSectionKey) {
-    setHomeSection(key);
+  /** Ask the preview to scroll an anchor into view (draft updates
+   *  alone never scroll). */
+  function postPreviewFocus(anchor: string) {
     const frame = previewFrameRef.current;
     if (frame?.contentWindow) {
       frame.contentWindow.postMessage(
-        { type: "ow-preview-focus", section: key },
+        { type: "ow-preview-focus", anchor },
         window.location.origin
       );
+    }
+  }
+
+  /** Navigator click: select the section and ask the preview to
+   *  scroll it into view. */
+  function selectHomeSection(key: HomeSectionKey) {
+    setHomeSection(key);
+    postPreviewFocus(key);
+  }
+
+  function selectAboutSection(key: AboutSectionKey) {
+    setAboutSection(key);
+    postPreviewFocus(key);
+  }
+
+  /** What the preview iframe should show for the current tab: the
+   *  target record/section plus the locale its editor is working in.
+   *  Null on tabs with no preview (dashboard, legal, branding…). */
+  function previewDescriptor(): { target: PreviewTarget; locale: "pt" | "en" } | null {
+    switch (tab) {
+      case "intro":
+        return { target: { kind: "home", section: homeSection }, locale: introLang };
+      case "services": {
+        const sel =
+          servicesDraft.find((s) => s.id === selectedServiceId) ?? servicesDraft[0];
+        return { target: { kind: "service", id: sel?.id ?? "" }, locale: serviceLang };
+      }
+      case "work": {
+        const sel = worksDraft.find((w) => w.id === selectedWorkId) ?? worksDraft[0];
+        return { target: { kind: "work", id: sel?.id ?? "" }, locale: workLang };
+      }
+      case "about":
+        return { target: { kind: "about", section: aboutSection }, locale: aboutLang };
+      case "pricing":
+        return { target: { kind: "pricing" }, locale: pricingLang };
+      case "blogs":
+        return {
+          target: { kind: "blog", id: draftBlog?.id ?? "", slug: draftBlog?.slug ?? "" },
+          locale: draftBlog?.lang === "pt" ? "pt" : "en",
+        };
+      case "testimonials":
+        return { target: { kind: "testimonial", id: draftTestimonial?.id ?? "" }, locale: "pt" };
+      case "clients":
+        return { target: { kind: "client", id: draftClient?.id ?? "" }, locale: "pt" };
+      case "faqs":
+        return { target: { kind: "faq", id: draftFaq?.id ?? "" }, locale: "pt" };
+      case "careers":
+        return { target: { kind: "career", id: draftCareer?.id ?? "" }, locale: "pt" };
+      default:
+        return null;
     }
   }
 

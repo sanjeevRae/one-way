@@ -13730,6 +13730,49 @@ span.admin-imgfield-thumb.empty {
   margin-top: 16px;
   align-items: start;
 }
+/* Phase 2: record editors (services, projects, pricing) give the fields
+   a wider column than the homepage's 400px. */
+.admin-visual-split--wide {
+  grid-template-columns: minmax(0, 1fr) 460px;
+}
+/* Compact single-item previews under the record tabs (blog, careers,
+   reviews, clients, questions). */
+.admin-visual-stage--compact {
+  margin-top: 18px;
+}
+/* Record list inside the inspector column. */
+.admin-insp-records {
+  border: 1px solid #eef1ef;
+  border-radius: 10px;
+  padding: 10px;
+  background: #fdfdfd;
+}
+.admin-insp-records .admin-md-list {
+  max-height: 216px;
+  overflow-y: auto;
+}
+/* Inside the preview iframe: label band between the index/card view and
+   the detail page view, plus the selected-record highlight. */
+.admin-preview-divider {
+  margin: 26px 0 0;
+  padding: 10px 16px;
+  background: #eef3f1;
+  border-top: 1px solid #d8e2de;
+  border-bottom: 1px solid #d8e2de;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #12544f;
+  text-align: center;
+}
+.admin-preview-highlight {
+  outline: 2px solid #12544f;
+  outline-offset: -2px;
+}
+.admin-preview-anchor {
+  scroll-margin-top: 8px;
+}
 .admin-visual-stage {
   position: relative;
   background: #e9edeb;
@@ -13847,7 +13890,8 @@ span.admin-imgfield-thumb.empty {
 }
 
 @media (max-width: 1100px) {
-  .admin-visual-split {
+  .admin-visual-split,
+  .admin-visual-split--wide {
     grid-template-columns: minmax(0, 1fr);
   }
   .admin-visual-paneswitch {
