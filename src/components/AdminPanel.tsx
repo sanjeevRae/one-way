@@ -3515,10 +3515,6 @@ export default function AdminPanel() {
                     }
                   />
                 </div>
-                <p className="admin-hint">
-                  Write in your writing language — the other language is filled
-                  in automatically when you save.
-                </p>
               </>
             )}
             {media}
@@ -6345,8 +6341,7 @@ export default function AdminPanel() {
           <p className="admin-hint">
             Every fixed label, heading and button text on the site: the
             menu, the footer, section headings, the contact form, the chat
-            and WhatsApp texts. Write in your writing language — the other
-            language is filled in automatically when you save. You never
+            and WhatsApp texts. You never
             need the technical code names — if support ever asks for one,
             tick the box below to reveal them.
           </p>
@@ -6534,8 +6529,7 @@ export default function AdminPanel() {
         <div className="admin-form">
           <p className="admin-hint">
             The browser-tab title, search-result description and social
-            share image of each page. Write in your writing language — the
-            other language is filled in automatically when you save. The
+            share image of each page. The
             share (Open Graph) title and description reuse the title and
             description — only the share image is separate.
           </p>
@@ -6863,7 +6857,7 @@ export default function AdminPanel() {
             className="admin-lang-toggle"
             role="tablist"
             aria-label="Writing language"
-            title="The language you write in. The other language is filled in automatically when you save."
+            title="The language you write in."
             style={{ alignItems: "center", gap: 8 }}
           >
             <span style={{ fontSize: 12, color: "var(--ink-2, #5c6672)", whiteSpace: "nowrap" }}>
