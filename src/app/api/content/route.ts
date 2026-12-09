@@ -94,6 +94,7 @@ export async function PUT(request: Request) {
     // untouched save path. Translation can never fail the save.
     let translatedCount = 0;
     let pendingCount = 0;
+    let skippedCount = 0;
     try {
       const prev = await loadContentStoreFresh();
       const summary = await completeWithTranslations(
@@ -103,6 +104,7 @@ export async function PUT(request: Request) {
       );
       translatedCount = summary.translatedCount;
       pendingCount = summary.pendingCount;
+      skippedCount = summary.skippedCount;
     } catch (error) {
       console.error(
         "[api/content] translation completion failed; saving as submitted:",
@@ -111,7 +113,7 @@ export async function PUT(request: Request) {
     }
 
     await saveContentStore(payload);
-    return NextResponse.json({ ok: true, translatedCount, pendingCount });
+    return NextResponse.json({ ok: true, translatedCount, pendingCount, skippedCount });
   } catch (error) {
     if (error instanceof ContentUnavailableError) {
       return NextResponse.json(

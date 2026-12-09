@@ -15,11 +15,17 @@
  *  - Translations are cached in translation_cache (SHA-256 of the
  *    source text + language pair); a text seen before is never
  *    re-sent to the provider.
- *  - On provider error / timeout / no API key, the source side saves,
- *    the other side keeps its previous stored value (or a copy of the
- *    source when it had none), and the pair is recorded in
- *    translation_pending. Pending rows retry at the start of the
- *    next save and are dropped when a newer edit supersedes them.
+ *  - On provider error / timeout, the source side saves, the other
+ *    side keeps its previous stored value (or a copy of the source
+ *    when it had none), and the owed text is recorded in
+ *    translation_pending — keyed by the source text + direction, so
+ *    one row serves every field that owes that same string. Pending
+ *    rows retry at the start of the next save and are dropped when a
+ *    newer edit supersedes them.
+ *  - When NO provider is configured, no pending rows are created at
+ *    all: the other side simply keeps its previous value / source
+ *    copy, and the skipped strings are only counted in the save
+ *    response. A queue that can never drain must not grow.
  *  - If the two tables do not exist yet (migration not run), every
  *    translation step silently skips and saves behave as before.
  *
@@ -44,8 +50,15 @@ export type Lang = "pt" | "en";
 
 const otherLang = (lang: Lang): Lang => (lang === "pt" ? "en" : "pt");
 
-/** Per-save cap on strings sent for translation; overflow goes pending. */
+/** Per-save cap on distinct strings sent for translation (protects
+ *  the one-time DeepL character budget); overflow goes pending. */
 const MAX_TRANSLATE_PER_SAVE = 50;
+/** Per-save ceiling on pending rows retried by the drain, and on the
+ *  rows scanned while classifying the queue. The drain works in
+ *  bounded batches, so a large backlog clears over a few saves
+ *  instead of being stranded behind a small read window. */
+const DRAIN_MAX_PER_SAVE = 200;
+const DRAIN_SCAN_LIMIT = 500;
 const PROVIDER_TIMEOUT_MS = 5000;
 
 /* ------------------------------------------------------------------ */
@@ -278,10 +291,11 @@ interface PendingRow {
   attempts: number;
 }
 
-async function pendingList(): Promise<PendingRow[]> {
+async function pendingList(limit = DRAIN_SCAN_LIMIT): Promise<PendingRow[]> {
+  const lim = Math.max(1, Math.min(1000, Math.floor(limit) || 100));
   try {
     const rows = await tQuery(
-      "SELECT pair_id, source_text, source_lang, target_lang, attempts FROM translation_pending ORDER BY created_at ASC LIMIT 100",
+      `SELECT pair_id, source_text, source_lang, target_lang, attempts FROM translation_pending ORDER BY created_at ASC LIMIT ${lim}`,
       []
     );
     return (rows as any[]).map((r) => ({
@@ -296,8 +310,18 @@ async function pendingList(): Promise<PendingRow[]> {
   }
 }
 
-async function pendingUpsert(
-  pairId: string,
+/** Pending rows are keyed by the owed TEXT + direction, not by the
+ *  field that owes it: the same string needed by many fields is one
+ *  row, one provider translation, applied to every waiting field.
+ *  The pair_id primary key (migration) makes the upsert itself the
+ *  dedupe — no schema change is needed. Legacy rows written before
+ *  this change carry a registry pair_id instead and are still
+ *  honoured by the drain. */
+function textPendingId(sourceText: string, from: Lang, to: Lang): string {
+  return `text:${hashSourceText(sourceText)}:${from}>${to}`;
+}
+
+async function pendingUpsertText(
   sourceText: string,
   from: Lang,
   to: Lang,
@@ -307,9 +331,9 @@ async function pendingUpsert(
     await tQuery(
       `INSERT INTO translation_pending (pair_id, source_text, source_lang, target_lang, attempts, last_error)
        VALUES (?, ?, ?, ?, 1, ?)
-       ON DUPLICATE KEY UPDATE source_text = VALUES(source_text), source_lang = VALUES(source_lang),
-         target_lang = VALUES(target_lang), attempts = attempts + 1, last_error = VALUES(last_error)`,
-      [pairId, sourceText, from, to, error.slice(0, 300)]
+       ON DUPLICATE KEY UPDATE source_text = VALUES(source_text),
+         attempts = attempts + 1, last_error = VALUES(last_error)`,
+      [textPendingId(sourceText, from, to), sourceText.trim(), from, to, error.slice(0, 300)]
     );
   } catch {
     // Missing tables: the pending record is simply not kept.
@@ -358,11 +382,23 @@ async function translationTablesAvailable(): Promise<boolean> {
   return ok;
 }
 
-/** How many translations are still owed. Never throws. */
+/** How many DISTINCT strings are still owed (source hash +
+ *  direction) — the honest count the admin pill shows. Rows written
+ *  by older code may repeat a string across several field pairs;
+ *  those count once. Never throws. */
 export async function countTranslationPending(): Promise<number> {
   try {
-    const rows = await tQuery("SELECT COUNT(*) AS c FROM translation_pending", []);
-    return Number((rows as any[])[0]?.c) || 0;
+    const rows = await tQuery(
+      "SELECT source_text, source_lang, target_lang FROM translation_pending LIMIT 5000",
+      []
+    );
+    const seen = new Set<string>();
+    for (const r of rows as any[]) {
+      const from = r.source_lang === "en" ? "en" : "pt";
+      const to = r.target_lang === "en" ? "en" : "pt";
+      seen.add(`${hashSourceText(String(r.source_text ?? ""))}|${from}|${to}`);
+    }
+    return seen.size;
   } catch {
     return 0;
   }
@@ -371,9 +407,34 @@ export async function countTranslationPending(): Promise<number> {
 /* ------------------------------------------------------------------ */
 /* Batch translation: cache-first, one provider call per direction.   */
 /* Returns one entry per input text; null = could not be translated.  */
+/* Duplicate texts (same trimmed string + direction) are translated   */
+/* ONCE and the result fanned out to every occurrence — a string      */
+/* owed by many fields must never be paid for many times.             */
 /* ------------------------------------------------------------------ */
 
 async function translateBatch(
+  items: { text: string; from: Lang; to: Lang }[]
+): Promise<(string | null)[]> {
+  if (items.length === 0) return [];
+  const uniqIndex = new Map<string, number>();
+  const uniq: { text: string; from: Lang; to: Lang }[] = [];
+  const itemUniq = new Array<number>(items.length);
+  items.forEach((item, i) => {
+    const key = `${hashSourceText(item.text)}|${item.from}|${item.to}`;
+    let u = uniqIndex.get(key);
+    if (u === undefined) {
+      u = uniq.length;
+      uniqIndex.set(key, u);
+      uniq.push(item);
+    }
+    itemUniq[i] = u;
+  });
+  if (uniq.length === items.length) return translateUnique(items);
+  const uniqResults = await translateUnique(uniq);
+  return items.map((_, i) => uniqResults[itemUniq[i]]);
+}
+
+async function translateUnique(
   items: { text: string; from: Lang; to: Lang }[]
 ): Promise<(string | null)[]> {
   const results: (string | null)[] = new Array(items.length).fill(null);
@@ -439,6 +500,32 @@ async function translateBatch(
 
 const hasLetters = (text: string) => /\p{L}/u.test(text);
 
+/** Comparison-only normalization: line endings unified, edges
+ *  trimmed. A difference that vanishes under this normalization is
+ *  not a content change and must never queue a translation. The
+ *  stored text itself is NEVER rewritten — this only decides
+ *  whether the pair counts as changed. */
+const normalizeForCompare = (text: string): string =>
+  text.replace(/\r\n?/g, "\n").trim();
+
+/** Builds a reindex-shield map for a positional family: normalized
+ *  source text → the other-language value that same text already
+ *  has somewhere in the previously stored family. A string that
+ *  merely moved index adopts its existing translation instead of
+ *  queueing a new one. */
+function familyAdoptionMap(
+  entries: Iterable<{ source: string; other: string }>
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const entry of entries) {
+    const other = entry.other ?? "";
+    if (!other) continue;
+    const key = normalizeForCompare(entry.source ?? "");
+    if (key && !map.has(key)) map.set(key, other);
+  }
+  return map;
+}
+
 interface PairAccess {
   /** The pair's current source text for `lang` in `store` (null when
    *  the pair no longer exists there). */
@@ -472,6 +559,11 @@ interface ScalarPair {
   /** Restore the stored other side when the writing side is
    *  unchanged (default true; off for whole-record sides). */
   restoreOther?: boolean;
+  /** Reindex shield for positional pairs: given the previously
+   *  stored store and the new source text, return an existing
+   *  other-side value for that same text elsewhere in the family,
+   *  or null. A hit is applied instead of queueing a translation. */
+  adoptFromPrev?: (prev: SiteContent, newText: string) => string | null;
 }
 
 function registerScalar(ctx: Ctx, pair: ScalarPair): void {
@@ -501,7 +593,10 @@ function processScalarPair(
   const newW = getW(payload) ?? "";
   const prevO = getO(prev) ?? "";
 
-  if (newW === prevW) {
+  if (
+    newW === prevW ||
+    normalizeForCompare(newW) === normalizeForCompare(prevW)
+  ) {
     // Writing side untouched: the other side is server-owned, so a
     // stale echo in the payload must not overwrite a newer stored
     // value (e.g. a translation written by the previous save).
@@ -519,7 +614,11 @@ function processScalarPair(
     setO(payload, "");
     return;
   }
-  if (newW === prevO) {
+  if (
+    newW === prevO ||
+    (prevO !== "" &&
+      normalizeForCompare(newW) === normalizeForCompare(prevO))
+  ) {
     // The "new" text is a verbatim copy of the other side (e.g. a
     // record materialised from the base copy): nothing to translate.
     return;
@@ -528,6 +627,13 @@ function processScalarPair(
     // Numbers, prices, stats: language-neutral, mirror the text.
     setO(payload, newW);
     return;
+  }
+  if (pair.adoptFromPrev) {
+    const adopted = pair.adoptFromPrev(prev, newW);
+    if (adopted !== null && adopted !== "") {
+      setO(payload, adopted);
+      return;
+    }
   }
   ctx.candidates.push({
     pairId: pair.id,
@@ -584,7 +690,10 @@ function processListPair(
     const w = newW[i];
     const pw = prevW[i];
     const po = prevO[i];
-    if (pw !== undefined && w === pw) {
+    if (
+      pw !== undefined &&
+      (w === pw || normalizeForCompare(w) === normalizeForCompare(pw))
+    ) {
       result[i] = po ?? w;
       continue;
     }
@@ -592,12 +701,30 @@ function processListPair(
       result[i] = "";
       continue;
     }
-    if (po !== undefined && w === po) {
+    if (
+      po !== undefined &&
+      (w === po || normalizeForCompare(w) === normalizeForCompare(po))
+    ) {
       result[i] = po;
       continue;
     }
     if (!hasLetters(w)) {
       result[i] = w;
+      continue;
+    }
+    // Reindex shield: the same source text exists elsewhere in the
+    // previously stored list with a translation — adopt it instead
+    // of queueing (covers reorders and insert/delete shifts).
+    const wNorm = normalizeForCompare(w);
+    let adopted: string | null = null;
+    for (let j = 0; j < prevW.length; j++) {
+      if (prevO[j] && normalizeForCompare(prevW[j] ?? "") === wNorm) {
+        adopted = prevO[j];
+        break;
+      }
+    }
+    if (adopted !== null) {
+      result[i] = adopted;
       continue;
     }
     result[i] = po !== undefined && po !== "" ? po : w;
@@ -739,6 +866,16 @@ function processPricingNames(
       getOther: (s) => findPkg(s)?.translations?.pt?.name ?? "",
       setOther: (s, v) => setPtName(findPkg(s), v),
     });
+    // Reindex shield for the package's plans: names are matched
+    // positionally, so a plan that moved index adopts the PT name
+    // its EN name already had on a sibling plan.
+    const prevPkg = findPkg(prev);
+    const planAdoption = familyAdoptionMap(
+      (prevPkg?.plans ?? []).map((plan) => ({
+        source: plan?.name ?? "",
+        other: plan?.translations?.pt?.name ?? "",
+      }))
+    );
     pkg.plans.forEach((_, j) => {
       const findPlan = (s: SiteContent) => findPkg(s)?.plans[j];
       processScalarPair(ctx, prev, payload, {
@@ -751,6 +888,8 @@ function processPricingNames(
         },
         getOther: (s) => findPlan(s)?.translations?.pt?.name ?? "",
         setOther: (s, v) => setPtName(findPlan(s), v),
+        adoptFromPrev: (_prevStore, newText) =>
+          planAdoption.get(normalizeForCompare(newText)) ?? null,
       });
     });
   });
@@ -876,7 +1015,13 @@ function processFeatureTexts(
       const srcPayText = srcPay.get(key) ?? null;
       const srcPrevText = srcPrev.get(key) ?? null;
       if (srcPayText === null) continue; // source gone — orphan entry stays
-      if (srcPayText === srcPrevText) continue; // source unchanged — authored PT stands
+      if (
+        srcPayText === srcPrevText ||
+        (srcPrevText !== null &&
+          normalizeForCompare(srcPayText) === normalizeForCompare(srcPrevText))
+      ) {
+        continue; // source unchanged — authored PT stands
+      }
       const ptPay = getPtFeatureText(payload, kind, key);
       if (ptPay !== "") continue; // PT already authored for this source
       if (!hasLetters(srcPayText)) {
@@ -1044,7 +1189,48 @@ function processService(
     }
   }
 
-  // Extras: positional per extra, per item.
+  // Extras: positional per extra, per item. Reindex shields: the
+  // same source text anywhere in the service's previously stored
+  // extras (same field / same item part) adopts its translation.
+  const prevEnExtras = prevSvc?.translations?.en?.extras ?? [];
+  const extrasScalarMaps = {
+    heading: familyAdoptionMap(
+      (prevSvc?.extras ?? []).map((ex, x) => ({
+        source: ex?.heading ?? "",
+        other: prevEnExtras[x]?.heading ?? "",
+      }))
+    ),
+    intro: familyAdoptionMap(
+      (prevSvc?.extras ?? []).map((ex, x) => ({
+        source: ex?.intro ?? "",
+        other: prevEnExtras[x]?.intro ?? "",
+      }))
+    ),
+    note: familyAdoptionMap(
+      (prevSvc?.extras ?? []).map((ex, x) => ({
+        source: ex?.note ?? "",
+        other: prevEnExtras[x]?.note ?? "",
+      }))
+    ),
+  };
+  const extrasItemMaps = {
+    title: familyAdoptionMap(
+      (prevSvc?.extras ?? []).flatMap((ex, x) =>
+        (ex?.items ?? []).map((item, j) => ({
+          source: item?.title ?? "",
+          other: prevEnExtras[x]?.items?.[j]?.title ?? "",
+        }))
+      )
+    ),
+    text: familyAdoptionMap(
+      (prevSvc?.extras ?? []).flatMap((ex, x) =>
+        (ex?.items ?? []).map((item, j) => ({
+          source: item?.text ?? "",
+          other: prevEnExtras[x]?.items?.[j]?.text ?? "",
+        }))
+      )
+    ),
+  };
   const payExtras = paySvc.extras ?? [];
   const prevExtrasCount = Math.max(
     prevSvc?.extras?.length ?? 0,
@@ -1068,6 +1254,8 @@ function processService(
             if (en.extras[x]) en.extras[x][field] = v;
           }
         },
+        adoptFromPrev: (_prevStore, newText) =>
+          extrasScalarMaps[field].get(normalizeForCompare(newText)) ?? null,
         };
       if (x < payExtras.length) processScalarPair(ctx, prev, payload, pair);
       else registerScalar(ctx, pair);
@@ -1096,6 +1284,8 @@ function processService(
               if (item) item[part] = v;
             }
           },
+          adoptFromPrev: (_prevStore, newText) =>
+            extrasItemMaps[part].get(normalizeForCompare(newText)) ?? null,
             };
         if (x < payExtras.length && j < (payExtras[x]?.items?.length ?? 0)) {
           processScalarPair(ctx, prev, payload, pair);
@@ -1161,7 +1351,8 @@ function processBlobPair(
   payload: SiteContent,
   pairId: string,
   blobKey: string,
-  getBase: (s: SiteContent) => string
+  getBase: (s: SiteContent) => string,
+  familyMap?: Map<string, string>
 ): void {
   processScalarPair({ ...ctx, writingLang: "pt" }, prev, payload, {
     id: pairId,
@@ -1170,6 +1361,10 @@ function processBlobPair(
     setBase: () => {},
     getOther: (s) => getBlob(s, blobKey),
     setOther: (s, v) => setBlob(s, blobKey, v),
+    adoptFromPrev: familyMap
+      ? (_prevStore, newText) =>
+          familyMap.get(normalizeForCompare(newText)) ?? null
+      : undefined,
   });
 }
 
@@ -1194,54 +1389,112 @@ function processBlob(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
 
   // Home process steps (positional).
   dropBlobFamily(payload, /^homeProcess\.\d+\./);
-  (payload.homeProcess ?? []).forEach((_, i) => {
-    for (const field of ["title", "text"] as const) {
+  for (const field of ["title", "text"] as const) {
+    const family = familyAdoptionMap(
+      (prev.homeProcess ?? []).map((step, i) => ({
+        source: step?.[field] ?? "",
+        other: getBlob(prev, `homeProcess.${i}.${field}`),
+      }))
+    );
+    (payload.homeProcess ?? []).forEach((_, i) => {
       processBlobPair(
         ctx, prev, payload,
         `blob:homeProcess.${i}.${field}`,
         `homeProcess.${i}.${field}`,
-        (s) => s.homeProcess?.[i]?.[field] ?? ""
+        (s) => s.homeProcess?.[i]?.[field] ?? "",
+        family
       );
-    }
-  });
+    });
+  }
 
   // FAQs (positional).
   dropBlobFamily(payload, /^faq\.\d+\./);
-  (payload.faqs ?? []).forEach((_, i) => {
-    for (const field of ["question", "answer"] as const) {
+  for (const field of ["question", "answer"] as const) {
+    const family = familyAdoptionMap(
+      (prev.faqs ?? []).map((faq, i) => ({
+        source: faq?.[field] ?? "",
+        other: getBlob(prev, `faq.${i}.${field}`),
+      }))
+    );
+    (payload.faqs ?? []).forEach((_, i) => {
       processBlobPair(
         ctx, prev, payload,
         `blob:faq.${i}.${field}`,
         `faq.${i}.${field}`,
-        (s) => s.faqs?.[i]?.[field] ?? ""
+        (s) => s.faqs?.[i]?.[field] ?? "",
+        family
       );
-    }
-  });
+    });
+  }
 
   // Works / case studies (positional, incl. nested lists and stats).
   dropBlobFamily(payload, /^works\.\d+\./);
+  const workScalarFields = [
+    "text",
+    "caseProblem",
+    "caseSolution",
+    "caseStatsCaption",
+    "caseResults",
+  ] as const;
+  const workScalarFamilies = new Map<string, Map<string, string>>();
+  for (const field of workScalarFields) {
+    workScalarFamilies.set(
+      field,
+      familyAdoptionMap(
+        (prev.works ?? []).map((work, i) => ({
+          source: work?.[field] ?? "",
+          other: getBlob(prev, `works.${i}.${field}`),
+        }))
+      )
+    );
+  }
+  const workListFields = ["tags", "caseClient", "caseDeliverables"] as const;
+  const workListFamilies = new Map<string, Map<string, string>>();
+  for (const field of workListFields) {
+    workListFamilies.set(
+      field,
+      familyAdoptionMap(
+        (prev.works ?? []).flatMap((work, i) =>
+          (work?.[field] ?? []).map((item, j) => ({
+            source: item ?? "",
+            other: getBlob(prev, `works.${i}.${field}.${j}`),
+          }))
+        )
+      )
+    );
+  }
+  const workStatFamilies = new Map<string, Map<string, string>>();
+  for (const part of ["value", "label"] as const) {
+    workStatFamilies.set(
+      part,
+      familyAdoptionMap(
+        (prev.works ?? []).flatMap((work, i) =>
+          (work?.caseStats ?? []).map((stat, j) => ({
+            source: stat?.[part] ?? "",
+            other: getBlob(prev, `works.${i}.caseStats.${j}.${part}`),
+          }))
+        )
+      )
+    );
+  }
   (payload.works ?? []).forEach((work, i) => {
-    for (const field of [
-      "text",
-      "caseProblem",
-      "caseSolution",
-      "caseStatsCaption",
-      "caseResults",
-    ] as const) {
+    for (const field of workScalarFields) {
       processBlobPair(
         ctx, prev, payload,
         `blob:works.${i}.${field}`,
         `works.${i}.${field}`,
-        (s) => s.works?.[i]?.[field] ?? ""
+        (s) => s.works?.[i]?.[field] ?? "",
+        workScalarFamilies.get(field)
       );
     }
-    for (const field of ["tags", "caseClient", "caseDeliverables"] as const) {
+    for (const field of workListFields) {
       (work[field] ?? []).forEach((_, j) => {
         processBlobPair(
           ctx, prev, payload,
           `blob:works.${i}.${field}.${j}`,
           `works.${i}.${field}.${j}`,
-          (s) => s.works?.[i]?.[field]?.[j] ?? ""
+          (s) => s.works?.[i]?.[field]?.[j] ?? "",
+          workListFamilies.get(field)
         );
       });
     }
@@ -1251,7 +1504,8 @@ function processBlob(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
           ctx, prev, payload,
           `blob:works.${i}.caseStats.${j}.${part}`,
           `works.${i}.caseStats.${j}.${part}`,
-          (s) => s.works?.[i]?.caseStats?.[j]?.[part] ?? ""
+          (s) => s.works?.[i]?.caseStats?.[j]?.[part] ?? "",
+          workStatFamilies.get(part)
         );
       }
     });
@@ -1269,6 +1523,20 @@ function processBlob(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
       }
     }
   }
+  const aboutValueFamilies = {
+    title: familyAdoptionMap(
+      (prev.about?.values ?? []).map((value, i) => ({
+        source: value?.title ?? "",
+        other: prev.ui?.en?.[`about.value.${i}.title`] ?? "",
+      }))
+    ),
+    text: familyAdoptionMap(
+      (prev.about?.values ?? []).map((value, i) => ({
+        source: value?.text ?? "",
+        other: prev.ui?.en?.[`about.value.${i}.text`] ?? "",
+      }))
+    ),
+  };
   for (let i = 0; i < valueCount; i++) {
     for (const part of ["title", "text"] as const) {
       const key = `about.value.${i}.${part}`;
@@ -1284,6 +1552,8 @@ function processBlob(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
           if (v === "") delete s.ui.en[key];
           else s.ui.en[key] = v;
         },
+        adoptFromPrev: (_prevStore, newText) =>
+          aboutValueFamilies[part].get(normalizeForCompare(newText)) ?? null,
       });
     }
   }
@@ -1293,55 +1563,120 @@ function processBlob(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
 
 async function resolveCandidates(
   ctx: Ctx
-): Promise<{ translated: number; pending: number }> {
+): Promise<{ translated: number; pending: number; skipped: number }> {
   let translated = 0;
   let pending = 0;
-  let candidates = ctx.candidates;
-  if (candidates.length > MAX_TRANSLATE_PER_SAVE) {
-    const overflow = candidates.slice(MAX_TRANSLATE_PER_SAVE);
-    candidates = candidates.slice(0, MAX_TRANSLATE_PER_SAVE);
-    for (const c of overflow) {
-      c.applyFallback();
-      await pendingUpsert(c.pairId, c.sourceText, c.from, c.to, "per-save cap reached");
-      pending++;
-    }
+  let skipped = 0;
+  if (ctx.candidates.length === 0) return { translated, pending, skipped };
+  const provider = getTranslateProvider();
+
+  // Group by distinct string + direction: one provider translation
+  // serves every pair that owes that string, and the per-save cap
+  // counts distinct strings, not fields.
+  const groups = new Map<string, Candidate[]>();
+  for (const c of ctx.candidates) {
+    const key = `${hashSourceText(c.sourceText)}|${c.from}|${c.to}`;
+    const list = groups.get(key) ?? [];
+    list.push(c);
+    groups.set(key, list);
   }
-  const results = await translateBatch(
-    candidates.map((c) => ({ text: c.sourceText, from: c.from, to: c.to }))
-  );
-  for (let i = 0; i < candidates.length; i++) {
-    const c = candidates[i];
-    const value = results[i];
-    if (value !== null) {
-      c.apply(value);
-      translated++;
-    } else {
-      c.applyFallback();
-      await pendingUpsert(
-        c.pairId,
-        c.sourceText,
-        c.from,
-        c.to,
-        getTranslateProvider() ? "provider error or timeout" : "no translation API key configured"
+  const groupList = [...groups.values()];
+  const attempted = groupList.slice(0, MAX_TRANSLATE_PER_SAVE);
+  const overflow = groupList.slice(MAX_TRANSLATE_PER_SAVE);
+
+  const failGroup = async (group: Candidate[], capped: boolean) => {
+    for (const c of group) c.applyFallback();
+    if (provider) {
+      const head = group[0];
+      await pendingUpsertText(
+        head.sourceText,
+        head.from,
+        head.to,
+        capped ? "per-save cap reached" : "provider error or timeout"
       );
       pending++;
+    } else {
+      // No provider configured: queueing a row here would create a
+      // backlog that can never drain and would poison the pending
+      // count. The other side keeps its fallback value; the string
+      // is only reported as skipped in the save summary.
+      skipped++;
+    }
+  };
+
+  for (const group of overflow) await failGroup(group, true);
+
+  if (attempted.length > 0) {
+    const results = await translateBatch(
+      attempted.map((g) => ({
+        text: g[0].sourceText,
+        from: g[0].from,
+        to: g[0].to,
+      }))
+    );
+    for (let i = 0; i < attempted.length; i++) {
+      const value = results[i];
+      if (value !== null) {
+        for (const c of attempted[i]) c.apply(value);
+        translated++;
+      } else {
+        await failGroup(attempted[i], false);
+      }
     }
   }
-  return { translated, pending };
+  return { translated, pending, skipped };
 }
 
 /** Retries owed translations against the CURRENT stored store: a row
- *  whose source text no longer matches the pair's stored source was
- *  superseded by a newer edit and is dropped, never applied. */
+ *  whose source text no longer matches any pair's stored source was
+ *  superseded by a newer edit and is dropped, never applied.
+ *
+ *  Rows are either legacy pair-keyed rows (one field pair each) or
+ *  text-keyed rows (pair_id "text:<hash>:<from>><to>"), which apply
+ *  to EVERY registered pair whose current source is that string.
+ *  The drain scans a wide window of the queue, classifies rows for
+ *  free (stale rows are deleted without provider work), and then
+ *  translates up to DRAIN_MAX_PER_SAVE jobs in bounded batches —
+ *  one provider call per direction per batch, cache hits resolving
+ *  rows without any provider call. When no provider is configured,
+ *  cache hits still resolve rows, but misses are left untouched
+ *  (no attempt bump, no new rows) for a future save with a key. */
 async function drainPending(
   ctx: Ctx,
   prev: SiteContent,
   payload: SiteContent
 ): Promise<number> {
-  const rows = await pendingList();
+  const rows = await pendingList(DRAIN_SCAN_LIMIT);
   if (rows.length === 0) return 0;
-  const jobs: { row: PendingRow; access: PairAccess }[] = [];
+  const provider = getTranslateProvider();
+
+  interface Job {
+    row: PendingRow;
+    accesses: PairAccess[];
+  }
+  const jobs: Job[] = [];
   for (const row of rows) {
+    if (row.pair_id.startsWith("text:")) {
+      const hash = hashSourceText(row.source_text);
+      const accesses: PairAccess[] = [];
+      for (const access of ctx.index.values()) {
+        let current: string | null = null;
+        try {
+          current = access.sourceIn(prev, row.source_lang);
+        } catch {
+          current = null;
+        }
+        if (current !== null && hashSourceText(current) === hash) {
+          accesses.push(access);
+        }
+      }
+      if (accesses.length === 0) {
+        await pendingDelete(row.pair_id);
+        continue;
+      }
+      if (jobs.length < DRAIN_MAX_PER_SAVE) jobs.push({ row, accesses });
+      continue;
+    }
     const access = ctx.index.get(row.pair_id);
     if (!access) {
       await pendingDelete(row.pair_id);
@@ -1360,25 +1695,40 @@ async function drainPending(
       await pendingDelete(row.pair_id);
       continue;
     }
-    jobs.push({ row, access });
+    if (jobs.length < DRAIN_MAX_PER_SAVE) {
+      jobs.push({ row, accesses: [access] });
+    }
   }
   if (jobs.length === 0) return 0;
-  const results = await translateBatch(
-    jobs.map((j) => ({
-      text: j.row.source_text,
-      from: j.row.source_lang,
-      to: j.row.target_lang,
-    }))
-  );
+
   let drained = 0;
-  for (let i = 0; i < jobs.length; i++) {
-    const value = results[i];
-    if (value !== null) {
-      jobs[i].access.writeTarget(payload, jobs[i].row.target_lang, value);
-      await pendingDelete(jobs[i].row.pair_id);
-      drained++;
-    } else {
-      await pendingBump(jobs[i].row.pair_id, "provider unavailable on retry");
+  const BATCH = MAX_TRANSLATE_PER_SAVE;
+  for (let start = 0; start < jobs.length; start += BATCH) {
+    const batch = jobs.slice(start, start + BATCH);
+    const results = await translateBatch(
+      batch.map((j) => ({
+        text: j.row.source_text,
+        from: j.row.source_lang,
+        to: j.row.target_lang,
+      }))
+    );
+    for (let i = 0; i < batch.length; i++) {
+      const value = results[i];
+      if (value !== null) {
+        for (const access of batch[i].accesses) {
+          try {
+            access.writeTarget(payload, batch[i].row.target_lang, value);
+          } catch {
+            // A single pair failing to accept a drained value must
+            // not fail the save; the row is still resolved below.
+          }
+        }
+        await pendingDelete(batch[i].row.pair_id);
+        drained++;
+      } else if (provider) {
+        await pendingBump(batch[i].row.pair_id, "provider unavailable on retry");
+      }
+      // No provider: leave the row exactly as it is.
     }
   }
   return drained;
@@ -1389,6 +1739,11 @@ async function drainPending(
 export interface TranslationSummary {
   translatedCount: number;
   pendingCount: number;
+  /** Distinct strings that changed but were not translated because
+   *  no provider is configured. They were NOT queued (a keyless
+   *  queue could never drain); the count is reported so the save
+   *  stays honest about what was skipped. */
+  skippedCount: number;
 }
 
 /**
@@ -1408,9 +1763,10 @@ export async function completeWithTranslations(
     index: new Map(),
   };
   let translated = 0;
+  let skipped = 0;
   try {
     if (!(await translationTablesAvailable())) {
-      return { translatedCount: 0, pendingCount: 0 };
+      return { translatedCount: 0, pendingCount: 0, skippedCount: 0 };
     }
     const groups: [string, (c: Ctx, p: SiteContent, n: SiteContent) => void][] = [
       ["hero", processHero],
@@ -1431,11 +1787,13 @@ export async function completeWithTranslations(
     translated += await drainPending(ctx, prev, payload);
     const resolved = await resolveCandidates(ctx);
     translated += resolved.translated;
+    skipped = resolved.skipped;
   } catch (error) {
     console.error("[translate] completion failed; saving untranslated:", error);
   }
   return {
     translatedCount: translated,
     pendingCount: await countTranslationPending(),
+    skippedCount: skipped,
   };
 }
