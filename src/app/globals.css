@@ -13829,6 +13829,55 @@ span.admin-imgfield-thumb.empty {
   text-transform: uppercase;
   color: #5b6460;
 }
+/* WS1: the status row inside every preview stage — applied-locale
+   badge (the iframe's own echo), no-English count, marker switch. */
+.admin-visual-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 2px 10px;
+  min-height: 24px;
+}
+.admin-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #12544f;
+  background: #e7f0ed;
+  border: 1px solid #c9dcd6;
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.admin-preview-badge.is-stale {
+  color: #7a4b12;
+  background: #fdf0dd;
+  border-color: #e8cf9f;
+}
+.admin-preview-fallback-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #7a4b12;
+}
+.admin-preview-markers-btn {
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7a4b12;
+  background: transparent;
+  border: 1px solid #d8b26a;
+  border-radius: 999px;
+  padding: 2px 9px;
+  cursor: pointer;
+}
+.admin-preview-markers-btn:hover {
+  background: #fdf0dd;
+}
 .admin-visual-framebox {
   margin: 0 auto;
   overflow: hidden;
@@ -14006,6 +14055,24 @@ span.admin-imgfield-thumb.empty {
   padding: 4px 9px;
   border-radius: 999px;
   pointer-events: none;
+}
+/* WS1: no-English fallback markers — added as DOM nodes by
+   AdminPreview inside the preview document only; the classes never
+   appear in public markup. The dashed outline marks the section
+   whose fields are showing Portuguese, the pill says why. When a
+   wrap also carries the "Hidden on the site" veil, the fallback
+   pill drops below it instead of covering it. */
+.ow-fallback-mark {
+  position: relative;
+  outline: 2px dashed rgba(217, 119, 6, 0.65);
+  outline-offset: -2px;
+}
+.admin-preview-veil--fallback {
+  background: #b45309;
+}
+.admin-preview-wrap:has(> .admin-preview-veil:not(.admin-preview-veil--fallback))
+  .admin-preview-veil--fallback {
+  top: 42px;
 }
 .admin-preview-empty {
   display: flex;

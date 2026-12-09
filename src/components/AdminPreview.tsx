@@ -20,7 +20,7 @@ import BlogIndex from "@/components/sections/BlogIndex";
 import SmoothToc from "@/components/SmoothToc";
 import { renderRich } from "@/components/ContentRenderer";
 import type { SiteContent } from "@/lib/content";
-import { t, tr, type Locale } from "@/lib/i18n";
+import { setFallbackListener, t, tr, type Locale } from "@/lib/i18n";
 import { formatDate } from "@/lib/format";
 import { primeContent } from "@/lib/prime";
 
@@ -93,6 +93,8 @@ interface StoreMessage {
   content: SiteContent;
   locale: Locale;
   target: PreviewTarget;
+  /** Whether the no-English fallback markers are shown (panel toggle). */
+  markers?: boolean;
 }
 
 interface FocusMessage {
@@ -109,9 +111,19 @@ function isStoreMessage(data: unknown): data is StoreMessage {
     typeof d.content === "object" &&
     (d.locale === "pt" || d.locale === "en") &&
     !!d.target &&
-    typeof d.target === "object"
+    typeof d.target === "object" &&
+    (d.markers === undefined || typeof d.markers === "boolean")
   );
 }
+
+/**
+ * EN→PT fallback fields seen during the current render pass. The
+ * resolvers in i18n.ts report into this sink (via setFallbackListener)
+ * while the sections render; a post-commit effect reads it to post
+ * the count to the panel and to veil the affected sections. It is
+ * cleared at the top of every render, before any section runs.
+ */
+const fallbackSink = new Set<string>();
 
 function isFocusMessage(data: unknown): data is FocusMessage {
   if (!data || typeof data !== "object") return false;
@@ -131,6 +143,7 @@ function EmptyNote({ title, children }: { title: string; children: ReactNode }) 
 export default function AdminPreview() {
   const [store, setStore] = useState<SiteContent | null>(null);
   const [locale, setLocale] = useState<Locale>("pt");
+  const [markers, setMarkers] = useState(true);
   const [target, setTarget] = useState<PreviewTarget>({ kind: "home", section: "hero" });
   const wraps = useRef<Partial<Record<PreviewSectionKey, HTMLDivElement | null>>>({});
   const caseWrap = useRef<HTMLDivElement | null>(null);
@@ -146,6 +159,7 @@ export default function AdminPreview() {
       if (isStoreMessage(event.data)) {
         setStore(event.data.content);
         setLocale(event.data.locale);
+        setMarkers(event.data.markers !== false);
         setTarget(event.data.target);
       } else if (isFocusMessage(event.data)) {
         focusWanted.current = event.data.anchor;
@@ -153,7 +167,10 @@ export default function AdminPreview() {
     };
     window.addEventListener("message", onMessage);
     window.parent.postMessage({ type: "ow-preview-ready" }, window.location.origin);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      setFallbackListener(null);
+    };
   }, []);
 
   /* After each render: scroll a requested focus anchor into view and
@@ -201,6 +218,106 @@ export default function AdminPreview() {
     if (el) el.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [store, target]);
 
+  /* After each commit: tell the panel which locale this frame
+   * ACTUALLY applied (the badge by the preview reads this echo, not
+   * the requested locale, so a stale or stuck frame cannot pretend
+   * it switched), report how many rendered fields are showing
+   * Portuguese fallback in an English preview, and veil the sections
+   * those fields live in. The fallback fields come from the resolver
+   * signal collected in fallbackSink during the render — never from
+   * guessing at the rendered text. Preview-only: the veils are DOM
+   * nodes added inside this document and removed again on the next
+   * commit; no public component or page is involved. */
+  useEffect(() => {
+    if (!store) return;
+    const origin = window.location.origin;
+    window.parent.postMessage({ type: "ow-preview-applied", locale }, origin);
+    const keys = locale === "en" ? Array.from(fallbackSink) : [];
+    window.parent.postMessage(
+      { type: "ow-preview-fallbacks", count: keys.length },
+      origin
+    );
+
+    const root = document.getElementById("admin-preview-root");
+    if (!root) return;
+    root
+      .querySelectorAll(".admin-preview-veil--fallback")
+      .forEach((el) => el.remove());
+    root
+      .querySelectorAll(".ow-fallback-mark")
+      .forEach((el) => el.classList.remove("ow-fallback-mark"));
+    if (locale !== "en" || !markers || keys.length === 0) return;
+
+    const applyVeil = (el: Element | null, count: number) => {
+      if (!el || count <= 0) return;
+      el.classList.add("ow-fallback-mark");
+      const veil = document.createElement("span");
+      veil.className = "admin-preview-veil admin-preview-veil--fallback";
+      veil.textContent =
+        count === 1
+          ? "No English text yet — showing Portuguese"
+          : `${count} fields have no English yet — showing Portuguese`;
+      el.appendChild(veil);
+    };
+    const FOUNDER_KEYS = [
+      "founderGreeting",
+      "founderHelp",
+      "founderHighlight",
+      "founderBridge",
+      "founderRole",
+      "founderStory",
+    ];
+    if (target.kind === "home") {
+      const perSection = new Map<PreviewSectionKey, number>();
+      const bump = (key: PreviewSectionKey) =>
+        perSection.set(key, (perSection.get(key) ?? 0) + 1);
+      for (const key of keys) {
+        if (
+          key === "heroKicker" ||
+          key === "heroHeading" ||
+          key === "heroOutcome"
+        ) {
+          bump("hero");
+        } else if (key.startsWith("serviceLabel:")) {
+          bump("services");
+        } else if (FOUNDER_KEYS.includes(key)) {
+          bump("founder");
+        } else if (key === "nameTitle" || key === "nameText") {
+          bump("name");
+        } else if (key.startsWith("homeProcess.")) {
+          bump("process");
+        } else if (key.startsWith("faq.")) {
+          bump("faq");
+        }
+        // works.* (the client strip's featured-case text) has no
+        // section wrap of its own — it is counted above, not veiled.
+      }
+      perSection.forEach((count, key) => applyVeil(wraps.current[key] ?? null, count));
+    } else if (target.kind === "about") {
+      const perAnchor = new Map<AboutSectionKey, number>();
+      const bump = (key: AboutSectionKey) =>
+        perAnchor.set(key, (perAnchor.get(key) ?? 0) + 1);
+      for (const key of keys) {
+        if (key === "whoWeAre") bump("who");
+        else if (key === "bridgeText") bump("bridge");
+        else if (FOUNDER_KEYS.includes(key)) bump("founder");
+        else if (key.startsWith("about.value.")) bump("values");
+      }
+      perAnchor.forEach((count, key) =>
+        applyVeil(root.querySelector(ABOUT_ANCHORS[key]), count)
+      );
+    } else if (target.kind === "work") {
+      const count = keys.filter((k) => k.startsWith("works.")).length;
+      applyVeil(caseWrap.current, count);
+    } else if (target.kind === "faq") {
+      const count = keys.filter((k) => k.startsWith("faq.")).length;
+      applyVeil(root.querySelector("main"), count);
+    } else if (target.kind === "client") {
+      const count = keys.filter((k) => k.startsWith("works.")).length;
+      applyVeil(root.querySelector("main"), count);
+    }
+  }, [store, locale, target, markers]);
+
   /* The root layout injects the site's chat-widget script into every
    * document, this one included. Inside the preview its floating
    * launcher would cover the sections and eat clicks, so any element
@@ -246,6 +363,13 @@ export default function AdminPreview() {
   // the sections read them synchronously, and a stale prime would lag
   // the preview one edit behind.
   primeContent(store);
+
+  // Arm the resolver fallback signal for THIS render pass: cleared
+  // before any section runs, read by the post-commit effect above.
+  fallbackSink.clear();
+  setFallbackListener((field) => {
+    fallbackSink.add(field);
+  });
 
   /* Section links must never navigate the preview away from the
    * editor's draft, whatever target is on show. */

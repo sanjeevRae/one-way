@@ -668,15 +668,13 @@ export default function AdminPanel() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
-  const [serviceLang, setServiceLang] = useState<"pt" | "en">("pt");
-  const [introLang, setIntroLang] = useState<"pt" | "en">("pt");
   /* ---- Phase 3: single-language editing + auto-translate ----
    * One global writing language: every bilingual field edits the
    * writing-language side of the draft (the other side is filled in
    * by the server's translation completion at save time). Persisted
-   * in localStorage; default Português. serviceLang / introLang /
-   * aboutLang / workLang / pricingLang now steer ONLY the preview
-   * panes, never which fields are shown. */
+   * in localStorage; default Português. The separate previewLang
+   * (below) steers ONLY the preview panes, never which fields are
+   * shown. */
   const [writingLang, setWritingLangState] = useState<"pt" | "en">("pt");
   useEffect(() => {
     try {
@@ -694,6 +692,38 @@ export default function AdminPanel() {
       // storage unavailable — the choice lasts for this session only
     }
   }
+  /* ---- WS1: ONE preview language for the whole admin ----
+   * A single previewLang steers every visual editor's preview pane —
+   * the five visual tabs and the compact tabs alike — and persists
+   * across tabs and reloads, exactly like the writing language. It
+   * is fully independent of the writing language: changing one never
+   * touches the other. */
+  const [previewLang, setPreviewLangState] = useState<"pt" | "en">("pt");
+  useEffect(() => {
+    try {
+      const v = window.localStorage.getItem("oneway-preview-lang");
+      if (v === "en" || v === "pt") setPreviewLangState(v);
+    } catch {
+      // storage unavailable — keep the default
+    }
+  }, []);
+  function setPreviewLang(v: "pt" | "en") {
+    setPreviewLangState(v);
+    try {
+      window.localStorage.setItem("oneway-preview-lang", v);
+    } catch {
+      // storage unavailable — the choice lasts for this session only
+    }
+  }
+  /* What the preview iframe last reported it ACTUALLY applied, how
+   * many rendered fields are showing Portuguese fallback in an
+   * English preview, and whether those fallback markers are visible.
+   * All three are reported by AdminPreview (the applied echo and the
+   * resolver fallback count), so the badge by the preview tells the
+   * truth even when a frame is stale or stuck. */
+  const [appliedLocale, setAppliedLocale] = useState<"pt" | "en" | null>(null);
+  const [fallbackCount, setFallbackCount] = useState(0);
+  const [showFallbackMarkers, setShowFallbackMarkers] = useState(true);
   const [translationPending, setTranslationPending] = useState(0);
   const [saveNote, setSaveNote] = useState("");
   const lastSaveSummary = useRef<{ translatedCount: number; pendingCount: number }>({
@@ -707,15 +737,12 @@ export default function AdminPanel() {
   const [mobilePane, setMobilePane] = useState<"edit" | "preview">("preview");
   const [expandedStep, setExpandedStep] = useState<number | null>(0);
   const [stageWidth, setStageWidth] = useState(0);
-  /* ---- Visual editor Phase 2: per-tab preview state. The language
-   * states for About / Projects / Pricing steer the PREVIEW only —
-   * those tabs edit the Portuguese base copy (plus stored
-   * translations), and the toggle exists so the English rendering of
-   * the same draft can be checked beside the fields. ---- */
+  /* ---- Visual editor Phase 2: per-tab preview state. The shared
+   * previewLang (above) steers every tab's PREVIEW only — the tabs
+   * edit the Portuguese base copy (plus stored translations), and
+   * the toggle exists so the English rendering of the same draft can
+   * be checked beside the fields. ---- */
   const [aboutSection, setAboutSection] = useState<AboutSectionKey>("who");
-  const [aboutLang, setAboutLang] = useState<"pt" | "en">("pt");
-  const [workLang, setWorkLang] = useState<"pt" | "en">("pt");
-  const [pricingLang, setPricingLang] = useState<"pt" | "en">("pt");
   const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
   const previewStageRef = useRef<HTMLDivElement | null>(null);
   const previewTimer = useRef<number | null>(null);
@@ -3963,6 +3990,57 @@ export default function AdminPanel() {
     );
   }
 
+  /** The status row inside every preview stage: the applied-locale
+   *  badge (driven by the iframe's own echo, NOT by the requested
+   *  language — a stale frame shows its true language and a "not
+   *  switched yet" warning), the count of fields showing Portuguese
+   *  fallback in an English preview, and the switch that hides the
+   *  in-preview markers. Compact stages also carry the shared PT|EN
+   *  toggle, because those tabs have no toolbar of their own. */
+  function renderPreviewStatus(withToggle: boolean) {
+    return (
+      <div className="admin-visual-status">
+        {appliedLocale ? (
+          <span
+            className={`admin-preview-badge${
+              appliedLocale !== previewLang ? " is-stale" : ""
+            }`}
+          >
+            Preview: {appliedLocale === "en" ? "English" : "Português"}
+            {appliedLocale !== previewLang && " — not switched yet"}
+          </span>
+        ) : (
+          <span className="admin-preview-badge">Preview: …</span>
+        )}
+        {withToggle &&
+          renderLangToggle(previewLang, setPreviewLang, "Preview language")}
+        {appliedLocale === "en" && fallbackCount > 0 && (
+          <span className="admin-preview-fallback-note">
+            {fallbackCount === 1
+              ? "1 field has no English yet"
+              : `${fallbackCount} fields have no English yet`}
+            <button
+              type="button"
+              className="admin-preview-markers-btn"
+              aria-pressed={showFallbackMarkers}
+              onClick={() => setShowFallbackMarkers((v) => !v)}
+            >
+              {showFallbackMarkers ? "Hide markers" : "Show markers"}
+            </button>
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  /** A fresh iframe starts from no applied locale and no fallback
+   *  report — the badge must not quote the previous frame. */
+  function onPreviewFrameLoad() {
+    setPreviewReady(false);
+    setAppliedLocale(null);
+    setFallbackCount(0);
+  }
+
   /** The preview stage: the real page in an iframe at true device
    *  width, scaled to fit its pane. Only one stage is mounted at a
    *  time — the refs are shared by every visual tab. */
@@ -3975,6 +4053,7 @@ export default function AdminPanel() {
         <span className="admin-visual-chip">
           {chip} · {previewDevice === "desktop" ? "Desktop" : "Mobile"}
         </span>
+        {renderPreviewStatus(false)}
         <div
           className="admin-visual-framebox"
           style={{
@@ -3986,7 +4065,7 @@ export default function AdminPanel() {
             ref={previewFrameRef}
             src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/preview`}
             title="Live preview"
-            onLoad={() => setPreviewReady(false)}
+            onLoad={onPreviewFrameLoad}
             style={{
               width: deviceWidth,
               height: frameHeight,
@@ -4013,6 +4092,7 @@ export default function AdminPanel() {
     return (
       <div className="admin-visual-stage admin-visual-stage--compact" ref={previewStageRef}>
         <span className="admin-visual-chip">{chip}</span>
+        {renderPreviewStatus(true)}
         <div
           className="admin-visual-framebox"
           style={{
@@ -4024,7 +4104,7 @@ export default function AdminPanel() {
             ref={previewFrameRef}
             src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/preview`}
             title="Live preview"
-            onLoad={() => setPreviewReady(false)}
+            onLoad={onPreviewFrameLoad}
             style={{
               width: deviceWidth,
               height: frameHeight,
@@ -4068,7 +4148,7 @@ export default function AdminPanel() {
             ))}
           </nav>
           <div className="admin-visual-tools">
-            {renderLangToggle(introLang, setIntroLang, "Preview language")}
+            {renderLangToggle(previewLang, setPreviewLang, "Preview language")}
             {renderDeviceSeg()}
           </div>
         </div>
@@ -4850,7 +4930,7 @@ export default function AdminPanel() {
             Pick a service on the right — the preview follows it.
           </span>
           <div className="admin-visual-tools">
-            {renderLangToggle(serviceLang, setServiceLang, "Preview language")}
+            {renderLangToggle(previewLang, setPreviewLang, "Preview language")}
             {renderDeviceSeg()}
           </div>
         </div>
@@ -5159,7 +5239,7 @@ export default function AdminPanel() {
             Pick a project on the right — the preview follows it.
           </span>
           <div className="admin-visual-tools">
-            {renderLangToggle(workLang, setWorkLang, "Preview language")}
+            {renderLangToggle(previewLang, setPreviewLang, "Preview language")}
             {renderDeviceSeg()}
           </div>
         </div>
@@ -5678,7 +5758,7 @@ export default function AdminPanel() {
             Pick a package on the right — the preview follows it.
           </span>
           <div className="admin-visual-tools">
-            {renderLangToggle(pricingLang, setPricingLang, "Preview language")}
+            {renderLangToggle(previewLang, setPreviewLang, "Preview language")}
             {renderDeviceSeg()}
           </div>
         </div>
@@ -6446,7 +6526,7 @@ export default function AdminPanel() {
             ))}
           </nav>
           <div className="admin-visual-tools">
-            {renderLangToggle(aboutLang, setAboutLang, "Preview language")}
+            {renderLangToggle(previewLang, setPreviewLang, "Preview language")}
             {renderDeviceSeg()}
           </div>
         </div>
@@ -6883,17 +6963,33 @@ export default function AdminPanel() {
   }, [dirty]);
 
   /* ---------------- Live preview channel (visual tabs) -------------
-   * The preview iframe announces itself ("ow-preview-ready") and
-   * reports section clicks ("ow-preview-select"); the panel answers
-   * with the folded draft store, debounced, on every render while a
-   * visual tab is open. Origin-checked on both sides — the draft is
-   * unpublished content. */
+   * The preview iframe announces itself ("ow-preview-ready"), reports
+   * section clicks ("ow-preview-select"), echoes the locale it
+   * actually applied ("ow-preview-applied") and reports its count of
+   * Portuguese-fallback fields ("ow-preview-fallbacks"); the panel
+   * answers with the folded draft store, debounced, on every render
+   * while a visual tab is open. Origin-checked on both sides — the
+   * draft is unpublished content. */
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
-      const d = e.data as { type?: string; section?: string } | null;
+      const d = e.data as {
+        type?: string;
+        section?: string;
+        locale?: string;
+        count?: unknown;
+      } | null;
       if (!d || typeof d !== "object") return;
       if (d.type === "ow-preview-ready") setPreviewReady(true);
+      if (
+        d.type === "ow-preview-applied" &&
+        (d.locale === "pt" || d.locale === "en")
+      ) {
+        setAppliedLocale(d.locale);
+      }
+      if (d.type === "ow-preview-fallbacks" && typeof d.count === "number") {
+        setFallbackCount(d.count);
+      }
       if (d.type === "ow-preview-select" && typeof d.section === "string") {
         if (
           tab === "intro" &&
@@ -6926,6 +7022,7 @@ export default function AdminPanel() {
           content: buildDraftStore(),
           locale: desc.locale,
           target: desc.target,
+          markers: showFallbackMarkers,
         },
         window.location.origin
       );
@@ -6969,38 +7066,40 @@ export default function AdminPanel() {
   }
 
   /** What the preview iframe should show for the current tab: the
-   *  target record/section plus the locale its editor is working in.
+   *  target record/section plus the ONE shared preview language.
    *  Null on tabs with no preview (dashboard, legal, branding…). */
   function previewDescriptor(): { target: PreviewTarget; locale: "pt" | "en" } | null {
     switch (tab) {
       case "intro":
-        return { target: { kind: "home", section: homeSection }, locale: introLang };
+        return { target: { kind: "home", section: homeSection }, locale: previewLang };
       case "services": {
         const sel =
           servicesDraft.find((s) => s.id === selectedServiceId) ?? servicesDraft[0];
-        return { target: { kind: "service", id: sel?.id ?? "" }, locale: serviceLang };
+        return { target: { kind: "service", id: sel?.id ?? "" }, locale: previewLang };
       }
       case "work": {
         const sel = worksDraft.find((w) => w.id === selectedWorkId) ?? worksDraft[0];
-        return { target: { kind: "work", id: sel?.id ?? "" }, locale: workLang };
+        return { target: { kind: "work", id: sel?.id ?? "" }, locale: previewLang };
       }
       case "about":
-        return { target: { kind: "about", section: aboutSection }, locale: aboutLang };
+        return { target: { kind: "about", section: aboutSection }, locale: previewLang };
       case "pricing":
-        return { target: { kind: "pricing" }, locale: pricingLang };
+        return { target: { kind: "pricing" }, locale: previewLang };
       case "blogs":
+        // The shared preview language steers the index chrome; the
+        // article body always renders the post's own stored language.
         return {
           target: { kind: "blog", id: draftBlog?.id ?? "", slug: draftBlog?.slug ?? "" },
-          locale: draftBlog?.lang === "pt" ? "pt" : "en",
+          locale: previewLang,
         };
       case "testimonials":
-        return { target: { kind: "testimonial", id: draftTestimonial?.id ?? "" }, locale: "pt" };
+        return { target: { kind: "testimonial", id: draftTestimonial?.id ?? "" }, locale: previewLang };
       case "clients":
-        return { target: { kind: "client", id: draftClient?.id ?? "" }, locale: "pt" };
+        return { target: { kind: "client", id: draftClient?.id ?? "" }, locale: previewLang };
       case "faqs":
-        return { target: { kind: "faq", id: draftFaq?.id ?? "" }, locale: "pt" };
+        return { target: { kind: "faq", id: draftFaq?.id ?? "" }, locale: previewLang };
       case "careers":
-        return { target: { kind: "career", id: draftCareer?.id ?? "" }, locale: "pt" };
+        return { target: { kind: "career", id: draftCareer?.id ?? "" }, locale: previewLang };
       default:
         return null;
     }

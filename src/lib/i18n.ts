@@ -275,6 +275,29 @@ export interface Translations {
   en?: Record<string, string>;
 }
 
+/* ------------------------------------------------------------------ */
+/* Preview-only fallback signal                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Optional observer for EN→PT fallbacks, installed ONLY by the admin
+ * preview document (AdminPreview) so it can mark the strings that are
+ * being shown in Portuguese because no English text is stored. The
+ * public site never installs it, and every resolver below returns
+ * exactly the same value whether it is installed or not — this is a
+ * pure side channel, never a behaviour change.
+ */
+type FallbackListener = (field: string) => void;
+let fallbackListener: FallbackListener | null = null;
+
+export function setFallbackListener(listener: FallbackListener | null): void {
+  fallbackListener = listener;
+}
+
+function noteFallback(field: string): void {
+  if (fallbackListener) fallbackListener(field);
+}
+
 /**
  * Reads a CMS string in the requested locale: the EN translation when it
  * exists and is non-empty, otherwise the PT base value.
@@ -290,6 +313,7 @@ export function tr(
     if (typeof translated === "string" && translated.trim() !== "") {
       return translated;
     }
+    if (baseValue.trim() !== "") noteFallback(field);
   }
   return baseValue;
 }
@@ -534,6 +558,9 @@ export function serviceLabel(
       const registered = serviceI18n.get(service.slug)?.labelEn;
       if (registered?.trim()) return registered;
     }
+    if (service.label.trim() !== "") {
+      noteFallback(`serviceLabel:${service.slug ?? service.label}`);
+    }
   }
   return service.label;
 }
@@ -585,6 +612,9 @@ export function valueEn(
   void ptTitle; // kept for call-site compatibility; lookup is positional
   if (index === undefined) return undefined;
   const title = uiText("en", `about.value.${index}.title`);
-  if (title === undefined) return undefined;
+  if (title === undefined) {
+    noteFallback(`about.value.${index}`);
+    return undefined;
+  }
   return { title, text: uiText("en", `about.value.${index}.text`) ?? "" };
 }
