@@ -42,3 +42,6 @@ next-env.d.ts
 
 #Vscode
 .vscode
+# runtime files on the server (restart marker, admin uploads)
+/tmp/
+/public/uploads/
