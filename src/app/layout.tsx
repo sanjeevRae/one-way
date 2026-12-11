@@ -58,6 +58,15 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: "pt_BR",
       type: "website",
     },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
+    icons: {
+      icon: "/icon.png",
+      apple: "/icon.png",
+    },
   };
 }
 

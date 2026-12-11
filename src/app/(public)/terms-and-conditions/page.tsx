@@ -3,7 +3,14 @@ import { renderRich } from "@/components/ContentRenderer";
 import SmoothToc from "@/components/SmoothToc";
 import { getContentStore } from "@/lib/db";
 import { primeContent } from "@/lib/prime";
+import JsonLd from "@/components/JsonLd";
 import { t } from "@/lib/i18n";
+import { pathFor } from "@/lib/routes";
+import {
+  pageMetadata,
+  breadcrumbSchema,
+  ogImageFor,
+} from "@/lib/seo";
 
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
@@ -15,9 +22,14 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getContentStore();
   const seo = content.pageSeo?.terms?.pt;
-  return {
+  return pageMetadata({
+    locale: "pt",
+    routeKey: "terms",
     title: seo?.title?.trim() || "",
-  };
+    description: seo?.description?.trim() || "",
+    image: ogImageFor(content, "terms", "pt"),
+    singleUrl: true,
+  });
 }
 
 export default async function TermsPage() {
@@ -28,6 +40,15 @@ export default async function TermsPage() {
 
   return (
     <main className="content-main">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t("pt", "crumb.home"), path: pathFor("home", "pt") ?? "/" },
+          {
+            name: terms.title,
+            path: pathFor("terms", "pt") ?? "/",
+          },
+        ])}
+      />
       <div className="legal-layout">
         <aside className="legal-toc">
           <SmoothToc items={toc} title={t("pt", "legal.tocTitle")} />

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import PricingView from "@/components/sections/PricingView";
 import { getContentStore } from "@/lib/db";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, ogImageFor } from "@/lib/seo";
 
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: seo?.title?.trim() || "",
     description:
       seo?.description?.trim() || "",
-    ...(seo?.ogImage?.trim() ? { image: seo.ogImage.trim() } : {}),
+    image: ogImageFor(content, "precos", "pt"),
   });
 }
 

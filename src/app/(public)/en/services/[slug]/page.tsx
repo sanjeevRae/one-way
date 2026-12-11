@@ -5,7 +5,7 @@ import ServicePage from "@/components/sections/ServicePage";
 import SetLang from "@/components/SetLang";
 import { serviceEnByEnSlug, servicePtSlug } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
-import { pageMetadata, SITE_NAME } from "@/lib/seo";
+import { pageMetadata, ogImageFor, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +33,7 @@ export async function generateMetadata({
     twinSlug: servicePtSlug(slug),
     title: `${en.pageTitle || service.label} | ${SITE_NAME}`,
     description: en.summary?.trim() || "",
+    image: ogImageFor(content, "service", "en"),
   });
 }
 

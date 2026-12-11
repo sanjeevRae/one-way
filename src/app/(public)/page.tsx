@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import { getContentStore } from "@/lib/db";
 import HomeSections from "@/components/sections/HomeSections";
 import JsonLd from "@/components/JsonLd";
-import { plainText, pageMetadata, organizationSchema } from "@/lib/seo";
+import {
+  plainText,
+  pageMetadata,
+  organizationSchema,
+  websiteSchema,
+  homeFaqSchema,
+  ogImageFor,
+} from "@/lib/seo";
 import { t, tr } from "@/lib/i18n";
 
 // The homepage renders the live CMS content on the server, so the first
@@ -24,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     routeKey: "home",
     title: `One Way Nepal — ${heading}`,
     description: outcome,
+    image: ogImageFor(content, "home", locale),
   });
 }
 
@@ -32,6 +40,10 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={organizationSchema(content)} />
+      <JsonLd data={websiteSchema(content, "pt")} />
+      {homeFaqSchema(content, "pt") && (
+        <JsonLd data={homeFaqSchema(content, "pt")!} />
+      )}
       <HomeSections content={content} locale="pt" />
     </>
   );

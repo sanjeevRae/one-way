@@ -3,7 +3,15 @@ import { headers } from "next/headers";
 import { renderRich } from "@/components/ContentRenderer";
 import { getContentStore } from "@/lib/db";
 import { primeContent } from "@/lib/prime";
+import JsonLd from "@/components/JsonLd";
 import { t, type Locale } from "@/lib/i18n";
+import { pathFor } from "@/lib/routes";
+import {
+  pageMetadata,
+  breadcrumbSchema,
+  jobPostingSchema,
+  ogImageFor,
+} from "@/lib/seo";
 
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
@@ -23,11 +31,14 @@ export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
   const locale: Locale = requestHeaders.get("x-locale") === "en" ? "en" : "pt";
   const seo = content.pageSeo?.careers?.[locale];
-  return {
+  return pageMetadata({
+    locale,
+    routeKey: "careers",
     title: seo?.title?.trim() || "",
-    description:
-      seo?.description?.trim() || "",
-  };
+    description: seo?.description?.trim() || "",
+    image: ogImageFor(content, "careers", locale),
+    singleUrl: true,
+  });
 }
 
 export default async function CareersPage() {
@@ -40,6 +51,15 @@ export default async function CareersPage() {
 
   return (
     <main className="content-main">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
+          { name: t(locale, "nav.careers"), path: pathFor("careers", "pt") ?? "/careers" },
+        ])}
+      />
+      {careers.map((job) => (
+        <JsonLd key={job.id} data={jobPostingSchema(job, content)} />
+      ))}
       <section className="page-hero">
         <span className="page-kicker">{t(locale, "careers.kicker")}</span>
         <h1>{t(locale, "careers.heading")}</h1>

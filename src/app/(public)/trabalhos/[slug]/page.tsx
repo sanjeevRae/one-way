@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getContentStore } from "@/lib/db";
 import CaseStudy from "@/components/sections/CaseStudy";
-import { pageMetadata, SITE_NAME } from "@/lib/seo";
+import { pageMetadata, ogImageFor, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export async function generateMetadata({
     description:
       work.text?.trim() || work.caseProblem?.trim() || "",
     type: "article",
-    ...(work.image ? { image: work.image } : {}),
+    image: work.image || ogImageFor(content, "case", "pt"),
   });
 }
 

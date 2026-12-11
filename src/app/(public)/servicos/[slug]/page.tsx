@@ -4,7 +4,7 @@ import { getContentStore } from "@/lib/db";
 import ServicePage from "@/components/sections/ServicePage";
 import { serviceEn, serviceEnSlug, serviceOneLiner } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
-import { pageMetadata, SITE_NAME } from "@/lib/seo";
+import { pageMetadata, ogImageFor, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +30,7 @@ export async function generateMetadata({
       "",
     // EN service pages exist only for the core slugs with full EN copy;
     // their hreflang alternate uses the EN slug (design, not design-grafico).
+    image: ogImageFor(content, "service", locale),
     excludeEnTwin: !serviceEn(slug),
     twinSlug: serviceEnSlug(slug),
   });

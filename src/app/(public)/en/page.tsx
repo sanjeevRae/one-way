@@ -3,7 +3,14 @@ import { getContentStore } from "@/lib/db";
 import HomeSections from "@/components/sections/HomeSections";
 import JsonLd from "@/components/JsonLd";
 import SetLang from "@/components/SetLang";
-import { plainText, pageMetadata, organizationSchema } from "@/lib/seo";
+import {
+  plainText,
+  pageMetadata,
+  organizationSchema,
+  websiteSchema,
+  homeFaqSchema,
+  ogImageFor,
+} from "@/lib/seo";
 import { t, tr } from "@/lib/i18n";
 
 // English home: the same sections as /, with chrome and CMS strings
@@ -24,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     routeKey: "home",
     title: `One Way Nepal — ${heading}`,
     description: outcome,
+    image: ogImageFor(content, "home", locale),
   });
 }
 
@@ -33,6 +41,10 @@ export default async function EnglishHomePage() {
     <>
       <SetLang lang="en" />
       <JsonLd data={organizationSchema(content)} />
+      <JsonLd data={websiteSchema(content, "en")} />
+      {homeFaqSchema(content, "en") && (
+        <JsonLd data={homeFaqSchema(content, "en")!} />
+      )}
       <HomeSections content={content} locale="en" />
     </>
   );

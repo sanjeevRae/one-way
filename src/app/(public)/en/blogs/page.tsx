@@ -2,7 +2,15 @@ import type { Metadata } from "next";
 import { getContentStore } from "@/lib/db";
 import BlogIndex from "@/components/sections/BlogIndex";
 import SetLang from "@/components/SetLang";
-import { pageMetadata } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
+import { t } from "@/lib/i18n";
+import { pathFor } from "@/lib/routes";
+import {
+  pageMetadata,
+  breadcrumbSchema,
+  itemListSchema,
+  ogImageFor,
+} from "@/lib/seo";
 
 // EN twin of /blogs (the route table and the header's Blog link have
 // always pointed here). Posts keep their own language — the existing
@@ -19,15 +27,31 @@ export async function generateMetadata(): Promise<Metadata> {
     routeKey: "blogs",
     title: seo?.title?.trim() || "",
     description: seo?.description?.trim() || "",
-    ...(seo?.ogImage?.trim() ? { image: seo.ogImage.trim() } : {}),
+    image: ogImageFor(content, "blogs", "en"),
   });
 }
 
 export default async function EnglishBlogsPage() {
   const content = await getContentStore();
+  const locale = "en" as const;
+  const posts = itemListSchema(
+    (content.blogs ?? [])
+      .filter((b) => b.slug)
+      .map((b) => ({
+        name: b.title,
+        path: pathFor("blogPost", "pt", { slug: b.slug }) ?? "",
+      }))
+  );
   return (
     <>
       <SetLang lang="en" />
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/en" },
+          { name: t(locale, "nav.blog"), path: pathFor("blogs", locale) ?? "/en/blogs" },
+        ])}
+      />
+      {posts && <JsonLd data={posts} />}
       <BlogIndex content={content} locale="en" />
     </>
   );

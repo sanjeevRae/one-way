@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getContentStore } from "@/lib/db";
 import AboutSections from "@/components/sections/AboutSections";
 import { t, tr } from "@/lib/i18n";
-import { pageMetadata, plainText, SITE_NAME } from "@/lib/seo";
+import { pageMetadata, plainText, ogImageFor, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     routeKey: "sobre",
     title: `${t(locale, "sobre.heading")} | ${SITE_NAME}`,
     description,
+    image: ogImageFor(content, "sobre", locale),
   });
 }
 

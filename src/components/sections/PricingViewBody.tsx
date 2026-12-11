@@ -11,7 +11,7 @@ import {
 import { t, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
-import { breadcrumbSchema } from "@/lib/seo";
+import { breadcrumbSchema, pricingSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 
 /**
@@ -63,6 +63,9 @@ export function PricingViewBody({
           },
         ])}
       />
+      {pricingSchema(pricingPackages, locale) && (
+        <JsonLd data={pricingSchema(pricingPackages, locale)!} />
+      )}
       <PageHead
         eyebrow={t(locale, "precos.kicker")}
         title={t(locale, "precos.heading")}

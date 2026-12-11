@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PricingView from "@/components/sections/PricingView";
 import SetLang from "@/components/SetLang";
 import { getContentStore } from "@/lib/db";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, ogImageFor } from "@/lib/seo";
 
 // EN twin of /precos: English page chrome, package data as stored.
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
     routeKey: "precos",
     title: seo?.title?.trim() || "",
     description: seo?.description?.trim() || "",
-    ...(seo?.ogImage?.trim() ? { image: seo.ogImage.trim() } : {}),
+    image: ogImageFor(content, "precos", "en"),
   });
 }
 

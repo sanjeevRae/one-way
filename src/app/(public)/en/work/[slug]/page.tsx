@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getContentStore } from "@/lib/db";
 import CaseStudy, { localizeWork } from "@/components/sections/CaseStudy";
 import SetLang from "@/components/SetLang";
-import { pageMetadata, SITE_NAME } from "@/lib/seo";
+import { pageMetadata, ogImageFor, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export async function generateMetadata({
       localized.caseProblem?.trim() ||
       "",
     type: "article",
-    ...(work.image ? { image: work.image } : {}),
+    image: work.image || ogImageFor(content, "case", "en"),
   });
 }
 

@@ -4,7 +4,16 @@ import { renderRich } from "@/components/ContentRenderer";
 import SmoothToc from "@/components/SmoothToc";
 import { getContentStore } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { pageMetadata, SITE_NAME } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
+import { t } from "@/lib/i18n";
+import { pathFor } from "@/lib/routes";
+import {
+  pageMetadata,
+  articleSchema,
+  breadcrumbSchema,
+  ogImageFor,
+  SITE_NAME,
+} from "@/lib/seo";
 
 // Server-render per request so admin edits in MySQL show live (CMS behavior).
 export const dynamic = "force-dynamic";
@@ -35,7 +44,9 @@ export async function generateMetadata({
     description: blog.excerpt,
     type: "article",
     ...(blog.date ? { publishedTime: blog.date } : {}),
-    ...(blog.image ? { image: blog.image } : {}),
+    image:
+      blog.image ||
+      ogImageFor(content, "blogPost", blog.lang === "pt" ? "pt" : "en"),
   });
 }
 
@@ -48,8 +59,20 @@ export default async function BlogDetailPage({ params }: BlogDetailProps) {
 
   const { toc, html } = renderRich(blog.content);
 
+  const locale = blog.lang === "pt" ? ("pt" as const) : ("en" as const);
   return (
     <main className="content-main">
+      <JsonLd data={articleSchema(blog, content)} />
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: t(locale, "crumb.home"), path: pathFor("home", locale) ?? "/" },
+          { name: t(locale, "nav.blog"), path: pathFor("blogs", locale) ?? "/blogs" },
+          {
+            name: blog.title,
+            path: pathFor("blogPost", "pt", { slug: blog.slug }) ?? "/blogs",
+          },
+        ])}
+      />
       <article className="article-page">
         <time dateTime={blog.date}>{formatDate(blog.date)}</time>
         <h1>{blog.title}</h1>
