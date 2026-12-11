@@ -559,6 +559,13 @@ interface ScalarPair {
   /** Restore the stored other side when the writing side is
    *  unchanged (default true; off for whole-record sides). */
   restoreOther?: boolean;
+  /** Fixed source language for pairs whose editor only ever edits
+   *  one side (PT-only SEO rows, the blob families): that side is
+   *  always the source and is translated to the other language,
+   *  regardless of the panel's global writing language. Without
+   *  this, an edit to the non-writing side looks like a stale echo
+   *  and the server-owned-other-side rule silently discards it. */
+  sourceLang?: Lang;
   /** Reindex shield for positional pairs: given the previously
    *  stored store and the new source text, return an existing
    *  other-side value for that same text elsewhere in the family,
@@ -584,7 +591,8 @@ function processScalarPair(
   pair: ScalarPair
 ): void {
   registerScalar(ctx, pair);
-  const wIsBase = ctx.writingLang === pair.baseLang;
+  const writingLang = pair.sourceLang ?? ctx.writingLang;
+  const wIsBase = writingLang === pair.baseLang;
   const getW = wIsBase ? pair.getBase : pair.getOther;
   const setW = wIsBase ? pair.setBase : pair.setOther;
   const getO = wIsBase ? pair.getOther : pair.getBase;
@@ -638,8 +646,8 @@ function processScalarPair(
   ctx.candidates.push({
     pairId: pair.id,
     sourceText: newW,
-    from: ctx.writingLang,
-    to: otherLang(ctx.writingLang),
+    from: writingLang,
+    to: otherLang(writingLang),
     apply: (v) => setO(payload, v),
     applyFallback: () => setO(payload, prevO !== "" ? prevO : newW),
   });
@@ -806,6 +814,13 @@ function processUi(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
 
 const SEO_NO_DESCRIPTION = new Set(["blogPost", "privacy", "terms"]);
 
+/** SEO rows whose editor only ever edits the Portuguese side (no EN
+ *  block in the panel — must match seoFields in AdminPanel): PT is
+ *  always the source, EN is auto-filled on save. The default row's
+ *  EN description feeds llms.txt and the EN meta fallback, so it
+ *  must track PT edits even when the writing language is English. */
+const SEO_PT_SOURCE = new Set(["default", "blogPost", "privacy", "terms"]);
+
 function processSeo(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
   const routes = new Set([
     ...Object.keys(prev.pageSeo ?? {}),
@@ -819,6 +834,7 @@ function processSeo(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
       processScalarPair(ctx, prev, payload, {
         id: `seo:${route}:${field}`,
         baseLang: "pt",
+        sourceLang: SEO_PT_SOURCE.has(route) ? "pt" : undefined,
         getBase: (s) => s.pageSeo?.[route]?.pt?.[field] ?? "",
         setBase: (s, v) => setSeoField(s, route, "pt", field, v),
         getOther: (s) => s.pageSeo?.[route]?.en?.[field] ?? "",
@@ -1354,9 +1370,10 @@ function processBlobPair(
   getBase: (s: SiteContent) => string,
   familyMap?: Map<string, string>
 ): void {
-  processScalarPair({ ...ctx, writingLang: "pt" }, prev, payload, {
+  processScalarPair(ctx, prev, payload, {
     id: pairId,
     baseLang: "pt",
+    sourceLang: "pt",
     getBase,
     setBase: () => {},
     getOther: (s) => getBlob(s, blobKey),
@@ -1540,9 +1557,10 @@ function processBlob(ctx: Ctx, prev: SiteContent, payload: SiteContent): void {
   for (let i = 0; i < valueCount; i++) {
     for (const part of ["title", "text"] as const) {
       const key = `about.value.${i}.${part}`;
-      processScalarPair({ ...ctx, writingLang: "pt" }, prev, payload, {
+      processScalarPair(ctx, prev, payload, {
         id: `blob:aboutvalue.${i}.${part}`,
         baseLang: "pt",
+        sourceLang: "pt",
         getBase: (s) => s.about?.values?.[i]?.[part] ?? "",
         setBase: () => {},
         getOther: (s) => s.ui?.en?.[key] ?? "",

@@ -585,14 +585,16 @@ const SEO_PAGE_NAMES: Record<string, string> = {
   terms: "Terms & Conditions",
 };
 
-// Pages whose English block is absent because the page itself has no
-// English version (seoFields returns null for them) — shown as one short
-// note instead of a silently missing block.
+// Rows with no English editor block (seoFields returns null for them):
+// the Portuguese side is always edited and the English side is filled
+// by auto-translate on save — shown as one short note instead of a
+// silently missing block.
 const SEO_PT_ONLY_NOTES: Record<string, string> = {
   blogPost: "This page exists in Portuguese only.",
   privacy: "This page exists in Portuguese only.",
   terms: "This page exists in Portuguese only.",
-  default: "This row is used in Portuguese only.",
+  default:
+    "Write in Portuguese; the English version is translated automatically on save.",
 };
 
 export default function AdminPanel() {
@@ -7342,7 +7344,7 @@ export default function AdminPanel() {
               type="button"
               role="tab"
               aria-selected={writingLang === "pt"}
-              className={writingLang === "pt" ? "on" : ""}
+              className={writingLang === "pt" ? "active" : ""}
               onClick={() => setWritingLang("pt")}
             >
               Português
@@ -7351,7 +7353,7 @@ export default function AdminPanel() {
               type="button"
               role="tab"
               aria-selected={writingLang === "en"}
-              className={writingLang === "en" ? "on" : ""}
+              className={writingLang === "en" ? "active" : ""}
               onClick={() => setWritingLang("en")}
             >
               English
