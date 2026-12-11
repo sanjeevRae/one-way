@@ -14124,3 +14124,154 @@ span.admin-imgfield-thumb.empty {
   transform: none !important;
   transition: none !important;
 }
+
+/* ==========================================================================
+   404 — deep-teal stage in the name band's language: gold compass
+   cropped at the right edge, oversized Poppins Light numerals with a
+   gold italic zero, one heading, one sentence, gold WhatsApp pill
+   (the footer CTA pattern) plus quiet exit links. No motion.
+   ========================================================================== */
+
+.ow-404 {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background: var(--teal-dark);
+  color: #f7f4ec;
+  padding-block: clamp(72px, 10vw, 128px);
+}
+
+/* The name band's teal glow, pooled behind the compass. */
+.ow-404::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    60% 90% at 78% 50%,
+    rgba(0, 121, 103, 0.55),
+    rgba(0, 121, 103, 0) 70%
+  );
+  pointer-events: none;
+}
+
+.ow-404-compass {
+  position: absolute;
+  top: 50%;
+  right: -160px;
+  transform: translateY(-50%);
+  color: var(--color-gold);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.ow-404-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.ow-404-code {
+  margin: 0;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 300;
+  font-size: clamp(120px, 18vw, 220px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.ow-404-code span {
+  color: var(--color-gold);
+  font-style: italic;
+}
+
+.ow-404-rule {
+  display: block;
+  width: 40px;
+  height: 1px;
+  background: var(--color-gold);
+  margin: 28px 0 24px;
+}
+
+.ow-404-title {
+  margin: 0;
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 300;
+  font-size: clamp(36px, 4.5vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.ow-404-lede {
+  margin: 16px 0 0;
+  max-width: 520px;
+  font-size: 18px;
+  line-height: 1.67;
+  color: rgba(247, 244, 236, 0.82);
+}
+
+.ow-404-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px 36px;
+  margin-top: 40px;
+}
+
+/* The footer's gold pill, on the WhatsApp button's dark variant. */
+.ow-404 .ow-404-cta {
+  background: var(--color-gold-hi);
+  border-color: transparent;
+  color: var(--color-abyssal);
+  font-family: var(--font-poppins), "Poppins", var(--font-inter), sans-serif;
+  font-weight: 600;
+}
+
+.ow-404 .ow-404-cta:hover {
+  background: var(--color-gold);
+  border-color: transparent;
+}
+
+.ow-404-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+
+.ow-404-links a {
+  color: #f7f4ec;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(247, 244, 236, 0.4);
+}
+
+.ow-404-links a:hover {
+  color: var(--color-gold-hi);
+  text-decoration-color: var(--color-gold-hi);
+}
+
+.ow-404 a:focus-visible {
+  outline: 2px solid var(--color-mint);
+  outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .ow-404-compass {
+    right: -380px;
+    opacity: 0.25;
+  }
+
+  .ow-404-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-404 .ow-404-cta {
+    transition: none;
+  }
+}
