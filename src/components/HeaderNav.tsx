@@ -16,6 +16,7 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { serviceMenuImage, setServiceImageOverrides } from "@/lib/serviceImages";
+import { focalStyle, setImageFocal, type ImageFocalMap } from "@/lib/imageFocal";
 import { pathFor, twinPath } from "@/lib/routes";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import LocaleSwitchLink from "@/components/LocaleSwitchLink";
@@ -41,6 +42,7 @@ interface HeaderNavProps {
   ui: Record<string, Record<string, string>>;
   /** The site_settings map, for the img_* slot lookups. */
   imageSettings: Record<string, string>;
+  imageFocal: ImageFocalMap;
   services: HeaderService[];
 }
 
@@ -51,6 +53,7 @@ export default function HeaderNav({
   siteName,
   ui,
   imageSettings,
+  imageFocal,
   services,
 }: HeaderNavProps) {
   /* Prime the DB-first lookups for the browser: the server render was
@@ -58,6 +61,7 @@ export default function HeaderNav({
    * empty — the props carry the same store data across. */
   setUiStrings(ui);
   setServiceImageOverrides(imageSettings);
+  setImageFocal(imageFocal);
   mergeServiceI18n(
     services.map((s) => ({ slug: s.slug, enSlug: s.enSlug, labelEn: s.labelEn }))
   );
@@ -411,6 +415,7 @@ export default function HeaderNav({
                     loading="lazy"
                     decoding="async"
                     className={i === activeIndex ? "is-active" : ""}
+                    style={focalStyle(photo)}
                   />
                 ) : null;
               })}
@@ -455,6 +460,7 @@ export default function HeaderNav({
                   loading="lazy"
                   decoding="async"
                   className={i === activeSlide ? "is-active" : ""}
+                  style={focalStyle(src)}
                 />
               ))}
               <div className="site-services-dots" aria-hidden="true">

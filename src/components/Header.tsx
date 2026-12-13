@@ -42,6 +42,7 @@ export default async function Header() {
       siteName={siteName}
       ui={content.ui}
       imageSettings={settings}
+      imageFocal={content.imageFocal ?? {}}
       services={services}
     />
   );

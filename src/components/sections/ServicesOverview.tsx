@@ -17,6 +17,7 @@ import {
 import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { serviceAudienceImage, serviceImage } from "@/lib/serviceImages";
+import { focalPosition, focalStyle } from "@/lib/imageFocal";
 
 /**
  * The services in two layouts over the same graded photo panels.
@@ -94,6 +95,7 @@ export default function ServicesOverview({
         {image && (
           <Image
             src={image}
+            style={focalStyle(image)}
             alt=""
             fill
             unoptimized
@@ -265,6 +267,7 @@ export default function ServicesOverview({
     summary: summaryFor(service),
     href: hrefFor(service.slug ?? ""),
     image: serviceImage(service.slug),
+    objectPosition: focalPosition(serviceImage(service.slug)),
     learnMore: t(locale, "services.learnMore"),
   }));
 

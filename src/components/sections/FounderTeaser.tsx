@@ -5,6 +5,7 @@ import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import { focalStyle } from "@/lib/imageFocal";
 
 /**
  * Wrap the first occurrence of `phrase` in `text` in the gold
@@ -62,6 +63,7 @@ export default function FounderTeaser({
       <div className="ow-founder-photo" data-reveal="fade">
         <Image
           src={about.founderPhoto}
+          style={focalStyle(about.founderPhoto)}
           alt={greetingText}
           width={1152}
           height={1440}

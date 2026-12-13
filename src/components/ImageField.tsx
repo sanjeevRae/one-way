@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, ImagePlus, Search, Upload, X } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Check, Crosshair, ImagePlus, Search, Upload, X } from "lucide-react";
+import type { ImageFocalMap, ImageFocalPoint } from "@/lib/imageFocal";
 
 /**
  * The one image control for the whole admin (Visual Editor Phase 1).
@@ -146,6 +147,199 @@ function ArmButton({
   );
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Focal point (which part of the image stays visible when cropped)   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The panel provides the draft focal map (path -> point) plus its
+ * setter; every ImageField reads it from context so the ~18 call
+ * sites need no extra props. Writes land in the panel's draft state,
+ * so the existing save bar / dirty tracking / discard own them —
+ * there is no instant-save side channel. Without a provider the
+ * adjust affordance simply does not render.
+ */
+export const ImageFocalContext = createContext<{
+  focal: ImageFocalMap;
+  setFocal: (path: string, point: ImageFocalPoint | null) => void;
+} | null>(null);
+
+const clampPct = (n: number) => Math.min(100, Math.max(0, Math.round(n * 10) / 10));
+
+function FocalPointModal({
+  path,
+  initial,
+  hasStored,
+  onDone,
+  onClear,
+  onClose,
+}: {
+  path: string;
+  initial: ImageFocalPoint;
+  hasStored: boolean;
+  onDone: (point: ImageFocalPoint) => void;
+  onClear: () => void;
+  onClose: () => void;
+}) {
+  const [point, setPoint] = useState<ImageFocalPoint>(initial);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  function pointFromEvent(e: React.PointerEvent): ImageFocalPoint | null {
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return null;
+    return {
+      x: clampPct(((e.clientX - rect.left) / rect.width) * 100),
+      y: clampPct(((e.clientY - rect.top) / rect.height) * 100),
+    };
+  }
+
+  const position = `${point.x}% ${point.y}%`;
+
+  return (
+    <div
+      className="admin-picker-backdrop"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="admin-picker admin-focal" role="dialog" aria-modal="true" aria-label="Adjust image position">
+        <div className="admin-picker-head">
+          <strong>Adjust position</strong>
+          <button type="button" className="admin-btn" onClick={onClose} aria-label="Close position editor">
+            <X size={14} /> Close
+          </button>
+        </div>
+        <div className="admin-focal-body">
+          <div
+            ref={stageRef}
+            className="admin-focal-stage"
+            data-testid="focal-stage"
+            onPointerDown={(e) => {
+              const p = pointFromEvent(e);
+              if (!p) return;
+              dragging.current = true;
+              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+              setPoint(p);
+            }}
+            onPointerMove={(e) => {
+              if (!dragging.current) return;
+              const p = pointFromEvent(e);
+              if (p) setPoint(p);
+            }}
+            onPointerUp={() => {
+              dragging.current = false;
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={path} alt="" draggable={false} />
+            <button
+              type="button"
+              className="admin-focal-marker"
+              data-testid="focal-marker"
+              style={{ left: `${point.x}%`, top: `${point.y}%` }}
+              aria-label={`Focal point ${Math.round(point.x)} percent across, ${Math.round(point.y)} percent down. Arrow keys nudge.`}
+              onKeyDown={(e) => {
+                const step = e.shiftKey ? 10 : 1;
+                const moves: Record<string, ImageFocalPoint> = {
+                  ArrowLeft: { x: clampPct(point.x - step), y: point.y },
+                  ArrowRight: { x: clampPct(point.x + step), y: point.y },
+                  ArrowUp: { x: point.x, y: clampPct(point.y - step) },
+                  ArrowDown: { x: point.x, y: clampPct(point.y + step) },
+                };
+                const next = moves[e.key];
+                if (next) {
+                  e.preventDefault();
+                  setPoint(next);
+                }
+              }}
+            >
+              <Crosshair size={18} />
+            </button>
+          </div>
+          <div className="admin-focal-previews" aria-hidden="true">
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={path} alt="" className="admin-focal-preview-wide" style={{ objectPosition: position }} />
+              <figcaption>Wide crop</figcaption>
+            </figure>
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={path} alt="" className="admin-focal-preview-tall" style={{ objectPosition: position }} />
+              <figcaption>Tall crop</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div className="admin-picker-foot">
+          <span className="admin-picker-count">
+            {Math.round(point.x)}% across · {Math.round(point.y)}% down
+          </span>
+          <span className="admin-picker-foot-actions">
+            {hasStored && (
+              <button type="button" className="admin-btn" onClick={onClear}>
+                Use default
+              </button>
+            )}
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={() => setPoint({ x: 50, y: 50 })}
+            >
+              Reset to centre
+            </button>
+            <button type="button" className="admin-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              data-testid="focal-done"
+              onClick={() => onDone(point)}
+            >
+              <Check size={14} /> Done
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Shared adjust wiring for single + gallery fields. */
+function useFocalAdjust(enabled: boolean) {
+  const ctx = useContext(ImageFocalContext);
+  const [adjustPath, setAdjustPath] = useState<string | null>(null);
+  const available = enabled && ctx !== null;
+  const modal =
+    available && adjustPath ? (
+      <FocalPointModal
+        path={adjustPath}
+        initial={ctx.focal[adjustPath] ?? { x: 50, y: 50 }}
+        hasStored={Boolean(ctx.focal[adjustPath])}
+        onDone={(point) => {
+          ctx.setFocal(adjustPath, point);
+          setAdjustPath(null);
+        }}
+        onClear={() => {
+          ctx.setFocal(adjustPath, null);
+          setAdjustPath(null);
+        }}
+        onClose={() => setAdjustPath(null)}
+      />
+    ) : null;
+  return { ctx, available, adjustPath, setAdjustPath, modal };
+}
+
 /* ------------------------------------------------------------------ */
 /* Picker modal                                                        */
 /* ------------------------------------------------------------------ */
@@ -158,13 +352,16 @@ function ImagePickerModal({
   onPickMany,
   onClose,
   onError,
+  onAdjustCurrent,
 }: {
   multiple: boolean;
   /** Single mode: the field's current value (marked in the grid). */
   current: string;
   /** Multi mode: values already chosen, in order. */
   initialSelected: string[];
-  onPick: (path: string) => void;
+  onPick: (path: string, source?: "library" | "upload") => void;
+  /** Opens the focal editor for the currently chosen image. */
+  onAdjustCurrent?: () => void;
   onPickMany: (paths: string[]) => void;
   onClose: () => void;
   onError?: (message: string) => void;
@@ -235,7 +432,7 @@ function ImagePickerModal({
         setSelected((prev) => (prev.includes(path) ? prev : [...prev, path]));
         setTab("library");
       } else {
-        onPick(path);
+        onPick(path, "upload");
         onClose();
       }
     } catch (error) {
@@ -335,7 +532,7 @@ function ImagePickerModal({
                       type="button"
                       className={`admin-picker-tile${isCurrent || isSelected ? " selected" : ""}`}
                       data-path={img.path}
-                      onClick={() => (multiple ? toggle(img.path) : (onPick(img.path), onClose()))}
+                      onClick={() => (multiple ? toggle(img.path) : (onPick(img.path, "library"), onClose()))}
                       aria-pressed={multiple ? isSelected : undefined}
                       title={img.path}
                     >
@@ -362,6 +559,24 @@ function ImagePickerModal({
                 })
               )}
             </div>
+
+            {!multiple && current && onAdjustCurrent && (
+              <div className="admin-picker-foot">
+                <span className="admin-picker-count">{friendlyName(current)}</span>
+                <span className="admin-picker-foot-actions">
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    onClick={() => {
+                      onClose();
+                      onAdjustCurrent();
+                    }}
+                  >
+                    <Crosshair size={14} /> Adjust position
+                  </button>
+                </span>
+              </div>
+            )}
 
             {multiple && (
               <div className="admin-picker-foot">
@@ -448,6 +663,7 @@ export function ImageField({
   thumb = "rect",
   compact = false,
   clearLabel = "Clear",
+  focal = true,
   onError,
 }: {
   value: string;
@@ -458,11 +674,15 @@ export function ImageField({
   thumb?: "rect" | "round" | "contain";
   compact?: boolean;
   clearLabel?: string;
+  /** False for images that are never cover-cropped (logos, share images). */
+  focal?: boolean;
   onError?: (message: string) => void;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pathOpen, setPathOpen] = useState(false);
   const current = value ?? "";
+  const focalAdjust = useFocalAdjust(focal && thumb !== "contain");
+  const storedPoint = focalAdjust.ctx?.focal[current];
 
   return (
     <div className={`admin-imgfield${compact ? " compact" : ""}`}>
@@ -473,6 +693,11 @@ export function ImageField({
             src={current}
             alt=""
             className={`admin-imgfield-thumb thumb-${thumb}`}
+            style={
+              storedPoint
+                ? { objectPosition: `${storedPoint.x}% ${storedPoint.y}%` }
+                : undefined
+            }
             loading="lazy"
           />
         ) : (
@@ -492,6 +717,16 @@ export function ImageField({
             >
               <ImagePlus size={14} /> Choose image
             </button>
+            {current && focalAdjust.available && (
+              <button
+                type="button"
+                className="admin-btn"
+                data-testid="focal-adjust"
+                onClick={() => focalAdjust.setAdjustPath(current)}
+              >
+                <Crosshair size={14} /> Adjust position
+              </button>
+            )}
             {current && (
               <ArmButton onConfirm={() => onChange("")} prompt="Remove?">
                 {clearLabel}
@@ -519,15 +754,29 @@ export function ImageField({
         />
       )}
       {hint && <p className="admin-hint">{hint}</p>}
+      {focalAdjust.modal}
       {pickerOpen && (
         <ImagePickerModal
           multiple={false}
           current={current}
           initialSelected={[]}
-          onPick={onChange}
+          onPick={(path, source) => {
+            onChange(path);
+            // A fresh upload goes straight to position adjustment so
+            // the crop is chosen while the image is in hand; library
+            // picks keep their stored point untouched.
+            if (source === "upload" && focalAdjust.available) {
+              focalAdjust.setAdjustPath(path);
+            }
+          }}
           onPickMany={() => {}}
           onClose={() => setPickerOpen(false)}
           onError={onError}
+          onAdjustCurrent={
+            focalAdjust.available
+              ? () => focalAdjust.setAdjustPath(current)
+              : undefined
+          }
         />
       )}
     </div>
@@ -549,6 +798,7 @@ export function ImageGalleryField({
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const list = values ?? [];
+  const focalAdjust = useFocalAdjust(true);
   return (
     <div className="admin-gallery">
       {list.length > 0 ? (
@@ -556,8 +806,29 @@ export function ImageGalleryField({
           {list.map((path, i) => (
             <figure key={`${path}-${i}`} className="admin-gallery-item">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={path} alt="" loading="lazy" />
+              <img
+                src={path}
+                alt=""
+                loading="lazy"
+                style={
+                  focalAdjust.ctx?.focal[path]
+                    ? {
+                        objectPosition: `${focalAdjust.ctx.focal[path].x}% ${focalAdjust.ctx.focal[path].y}%`,
+                      }
+                    : undefined
+                }
+              />
               <figcaption title={path}>{friendlyName(path)}</figcaption>
+              {focalAdjust.available && (
+                <button
+                  type="button"
+                  className="admin-gallery-adjust"
+                  onClick={() => focalAdjust.setAdjustPath(path)}
+                  aria-label={`Adjust position of ${friendlyName(path)}`}
+                >
+                  <Crosshair size={12} /> Adjust
+                </button>
+              )}
               <ArmButton
                 onConfirm={() => onChange(list.filter((_, j) => j !== i))}
                 prompt="Remove?"
@@ -590,6 +861,7 @@ export function ImageGalleryField({
           onError={onError}
         />
       )}
+      {focalAdjust.modal}
     </div>
   );
 }

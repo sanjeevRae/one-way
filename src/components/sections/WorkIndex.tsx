@@ -8,6 +8,7 @@ import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
+import { focalStyle } from "@/lib/imageFocal";
 
 /**
  * /trabalhos index, shared by PT and the EN twin. Sparse layout rules:
@@ -55,6 +56,7 @@ export default function WorkIndex({
                     <div className="ow-work-media">
                       <Image
                         src={media}
+                        style={focalStyle(media)}
                         alt={work.title}
                         width={880}
                         height={587}

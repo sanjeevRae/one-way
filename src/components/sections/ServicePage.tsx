@@ -22,6 +22,7 @@ import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema, serviceSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
+import { focalStyle } from "@/lib/imageFocal";
 
 /** Display copy for one service page, already resolved for the locale. */
 export interface ServiceDisplay {
@@ -168,6 +169,7 @@ export default function ServicePage({
           photo ? (
             <Image
               src={photo}
+              style={focalStyle(photo)}
               alt={display.pageTitle || service.label}
               width={880}
               height={1100}
@@ -223,6 +225,7 @@ export default function ServicePage({
                 <div className="ow-audience-media" data-reveal="fade">
                   <Image
                     src={display.audienceImage}
+                    style={focalStyle(display.audienceImage)}
                     alt={display.audienceTitle || display.pageTitle}
                     width={880}
                     height={880}
@@ -288,6 +291,7 @@ export default function ServicePage({
                 <div className="ow-extra-media" data-reveal="fade">
                   <Image
                     src={extra.image}
+                    style={focalStyle(extra.image)}
                     alt={extra.heading}
                     width={880}
                     height={880}
@@ -343,6 +347,7 @@ export default function ServicePage({
               <div className="ow-workstyle-media" data-reveal="fade">
                 <Image
                   src={display.workImage}
+                  style={focalStyle(display.workImage)}
                   alt={t(locale, "service.workWithUs")}
                   width={1440}
                   height={620}
@@ -370,6 +375,7 @@ export default function ServicePage({
                 <div className="ow-related-media">
                   <Image
                     src={relatedMedia}
+                    style={focalStyle(relatedMedia)}
                     alt={related.title}
                     width={520}
                     height={347}

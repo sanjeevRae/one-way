@@ -5,6 +5,7 @@ import { renderAccents } from "./accents";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, whatsAppMessage, type Locale } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
+import { focalStyle } from "@/lib/imageFocal";
 
 /**
  * Homepage hero, V5: a full-bleed studio photograph in its NATURAL
@@ -47,6 +48,7 @@ export default function Hero({
         {heroDesktop && (
           <Image
             src={heroDesktop}
+            style={focalStyle(heroDesktop)}
             alt=""
             fill
             priority
@@ -62,6 +64,7 @@ export default function Hero({
         {heroMobile && (
           <Image
             src={heroMobile}
+            style={focalStyle(heroMobile)}
             alt=""
             fill
             priority

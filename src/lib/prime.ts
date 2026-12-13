@@ -19,6 +19,7 @@ import type { SiteContent } from "./content";
 import { setServiceI18n, setUiStrings } from "./i18n";
 import { setPricingFeatureTexts } from "./pricing";
 import { setServiceImageOverrides } from "./serviceImages";
+import { setImageFocal } from "./imageFocal";
 
 export function primeContent(content: SiteContent | null | undefined): void {
   if (!content) return;
@@ -26,4 +27,5 @@ export function primeContent(content: SiteContent | null | undefined): void {
   setServiceI18n(content.services ?? []);
   setPricingFeatureTexts(content.pricingFeatureTexts);
   setServiceImageOverrides(content.siteSettings);
+  setImageFocal(content.imageFocal);
 }

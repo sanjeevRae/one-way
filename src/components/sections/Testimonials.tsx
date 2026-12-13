@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { SiteContent } from "@/lib/content";
 import { t, type Locale } from "@/lib/i18n";
+import { focalStyle } from "@/lib/imageFocal";
 
 /**
  * Real testimonials only — the section exists solely when the CMS
@@ -35,6 +36,7 @@ export default function Testimonials({
         {item.image && (
           <Image
             src={item.image}
+            style={focalStyle(item.image)}
             alt={item.name}
             width={52}
             height={52}

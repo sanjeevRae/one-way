@@ -9,6 +9,7 @@ import { serviceEnSlug, serviceLabel, t, tr, type Locale } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema } from "@/lib/seo";
+import { focalStyle } from "@/lib/imageFocal";
 
 /**
  * Returns the work with every case field read in the requested locale.
@@ -222,6 +223,7 @@ export default function CaseStudy({
               <div className="ow-case-media" data-reveal="fade">
                 <Image
                   src={leadPhoto}
+                  style={focalStyle(leadPhoto)}
                   alt={work.title}
                   width={1440}
                   height={960}
@@ -260,6 +262,7 @@ export default function CaseStudy({
               <figure className="ow-case-break" data-reveal="fade">
                 <Image
                   src={breakImage}
+                  style={focalStyle(breakImage)}
                   alt={work.title}
                   width={1600}
                   height={686}
@@ -330,6 +333,7 @@ export default function CaseStudy({
                     <Image
                       key={`${src}-${i}`}
                       src={src}
+                      style={focalStyle(src)}
                       alt={`${work.title} — ${i + 1}`}
                       width={880}
                       height={560}

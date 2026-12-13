@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format";
 import JsonLd from "@/components/JsonLd";
 import { t } from "@/lib/i18n";
 import { pathFor } from "@/lib/routes";
+import { focalStyle } from "@/lib/imageFocal";
 import {
   pageMetadata,
   articleSchema,
@@ -79,7 +80,7 @@ export default async function BlogDetailPage({ params }: BlogDetailProps) {
         {blog.excerpt && <p className="article-excerpt">{blog.excerpt}</p>}
         {blog.image && (
           <div className="article-image">
-            <img src={blog.image} alt={blog.title} loading="lazy" decoding="async" />
+            <img src={blog.image} alt={blog.title} loading="lazy" decoding="async" style={focalStyle(blog.image)} />
           </div>
         )}
         <div className="article-with-toc">

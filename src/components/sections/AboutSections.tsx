@@ -9,6 +9,7 @@ import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import Link from "next/link";
+import { focalStyle } from "@/lib/imageFocal";
 
 /**
  * /sobre body, shared by the PT page and its EN twin. Order: the
@@ -90,6 +91,7 @@ export default function AboutSections({
             <figure className="ow-about-figure" data-reveal="fade">
               <Image
                 src={aboutPhoto}
+                style={focalStyle(aboutPhoto)}
                 alt={t(locale, "sobre.photoAlt")}
                 width={1440}
                 height={960}
@@ -114,6 +116,7 @@ export default function AboutSections({
             <div className="ow-founder-photo" data-reveal="fade">
               <Image
                 src={about.founderPhoto}
+                style={focalStyle(about.founderPhoto)}
                 alt={fGreeting}
                 width={480}
                 height={560}

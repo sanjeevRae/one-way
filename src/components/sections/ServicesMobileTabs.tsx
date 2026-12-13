@@ -10,6 +10,7 @@ export interface MobileServiceItem {
   summary: string;
   href: string | null;
   image?: string;
+  objectPosition?: string;
   learnMore: string;
 }
 
@@ -130,6 +131,7 @@ export default function ServicesMobileTabs({
                     fill
                     unoptimized
                     className="ow-service-panel-img"
+                    style={item.objectPosition ? { objectPosition: item.objectPosition } : undefined}
                   />
                 )}
                 <span className="ow-service-panel-wash" aria-hidden="true" />

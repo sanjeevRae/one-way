@@ -24,6 +24,7 @@ import { setFallbackListener, t, tr, type Locale } from "@/lib/i18n";
 import { formatDate } from "@/lib/format";
 import { primeContent } from "@/lib/prime";
 import { deriveServiceSlug } from "@/lib/sections";
+import { focalStyle } from "@/lib/imageFocal";
 
 /**
  * The iframe side of the admin visual editor (Phase 1: Homepage;
@@ -792,7 +793,7 @@ function BlogArticle({ store, postId }: { store: SiteContent; postId: string }) 
         {blog.excerpt && <p className="article-excerpt">{blog.excerpt}</p>}
         {blog.image && (
           <div className="article-image">
-            <img src={blog.image} alt={blog.title} loading="lazy" decoding="async" />
+            <img src={blog.image} alt={blog.title} loading="lazy" decoding="async" style={focalStyle(blog.image)} />
           </div>
         )}
         <div className="article-with-toc">

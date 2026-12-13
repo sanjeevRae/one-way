@@ -5,7 +5,17 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pencil, Plus, Save, Trash2, X, ChevronDown, Menu } from "lucide-react";
 import MarkdownEditor from "@/components/MarkdownEditor";
-import { ImageField, ImageGalleryField, TintField } from "@/components/ImageField";
+import {
+  ImageField,
+  ImageGalleryField,
+  ImageFocalContext,
+  TintField,
+} from "@/components/ImageField";
+import {
+  normalizeImageFocal,
+  type ImageFocalMap,
+  type ImageFocalPoint,
+} from "@/lib/imageFocal";
 import { FAQ_ICONS, FAQ_ICON_NAMES } from "@/components/sections/faqIcons";
 import type { AboutSectionKey, PreviewTarget } from "@/components/AdminPreview";
 import type {
@@ -127,6 +137,7 @@ const EMPTY_CONTENT: SiteContent = {
   pageSeo: {},
   pricingFeatureTexts: {},
   siteSettings: {},
+  imageFocal: {},
   contentVersion: 0,
 };
 
@@ -236,6 +247,7 @@ type DraftsBundle = {
   seo: SiteContent["pageSeo"];
   privacy: { title: string; content: string };
   terms: { title: string; content: string };
+  focal: ImageFocalMap;
 };
 
 /** ui_strings keys no public page ever reads (checked against every
@@ -661,6 +673,7 @@ export default function AdminPanel() {
   const [uiShowKeys, setUiShowKeys] = useState(false);
   const [pageSeoDraft, setPageSeoDraft] = useState<SiteContent["pageSeo"]>({});
   const [siteSettingsDraft, setSiteSettingsDraft] = useState<Record<string, string>>({});
+  const [imageFocalDraft, setImageFocalDraft] = useState<ImageFocalMap>({});
   const [pricingFeatureTextsDraft, setPricingFeatureTextsDraft] =
     useState<SiteContent["pricingFeatureTexts"]>({});
   const [featureTextNew, setFeatureTextNew] = useState<
@@ -820,6 +833,7 @@ export default function AdminPanel() {
           socialTiktok: typeof clean.socialTiktok === "string" ? clean.socialTiktok : "",
           sectionVisibility: normalizeSectionVisibility(clean.sectionVisibility),
           socialVisibility: normalizeSocialVisibility(clean.socialVisibility),
+          imageFocal: normalizeImageFocal(clean.imageFocal),
         });
         if (_backend) setBackend(_backend.backend);
         setHeroLogoDraft(typeof clean.heroLogo === "string" ? clean.heroLogo : "");
@@ -997,6 +1011,7 @@ export default function AdminPanel() {
             ? clean.pricingFeatureTexts
             : {}
         );
+        setImageFocalDraft(normalizeImageFocal(clean.imageFocal));
         setPrivacyDraft({
           title: d.privacyPolicy.title,
           content: d.privacyPolicy.content,
@@ -1262,6 +1277,19 @@ export default function AdminPanel() {
   }
 
   /* ---------------- Branding (hero logo) ---------------- */
+
+  function applyFocal(base: SiteContent): SiteContent {
+    return { ...base, imageFocal: imageFocalDraft };
+  }
+
+  function setFocalPoint(path: string, point: ImageFocalPoint | null) {
+    setImageFocalDraft((prev) => {
+      const next = { ...prev };
+      if (point) next[path] = point;
+      else delete next[path];
+      return next;
+    });
+  }
 
   function applyBranding(base: SiteContent): SiteContent {
     return {
@@ -2411,6 +2439,7 @@ export default function AdminPanel() {
       seo: pageSeoDraft,
       privacy: privacyDraft,
       terms: termsDraft,
+      focal: imageFocalDraft,
     };
   }
 
@@ -2473,6 +2502,7 @@ export default function AdminPanel() {
     next = applyPageSeo(next);
     next = applyLegal("privacy", next);
     next = applyLegal("terms", next);
+    next = applyFocal(next);
     return next;
   }
 
@@ -2522,6 +2552,7 @@ export default function AdminPanel() {
     setPageSeoDraft(b.seo);
     setPrivacyDraft(b.privacy);
     setTermsDraft(b.terms);
+    setImageFocalDraft(b.focal ?? {});
   }
 
   /* -------- Record editors (blog, careers, reviews, FAQs, clients) ------ */
@@ -2652,6 +2683,7 @@ export default function AdminPanel() {
     if (sliceDirty("seo")) next = applyPageSeo(next);
     if (sliceDirty("privacy")) next = applyLegal("privacy", next);
     if (sliceDirty("terms")) next = applyLegal("terms", next);
+    if (sliceDirty("focal")) next = applyFocal(next);
 
     const ok = await persist(next);
     if (!ok) {
@@ -5797,6 +5829,7 @@ export default function AdminPanel() {
                   <div className="admin-field" data-ow-field="pricingHero">
                     <label>Top banner image</label>
                     <ImageField
+                      focal={false}
                       value={pricingHeroDraft}
                       onChange={setPricingHeroDraft}
                       hint="Optional, full-width. Leave empty to hide the banner completely. A wide image (1920×600 or similar) looks best."
@@ -5912,6 +5945,7 @@ export default function AdminPanel() {
       <div className="admin-field" key={key} data-ow-field={`settings:${key}`}>
         <label>{label}</label>
         <ImageField
+          focal={!/logo|compass/.test(key)}
           value={value}
           onChange={(path) => updateSiteSetting(key, path)}
           emptyText="Not set — the built-in image is used"
@@ -6893,6 +6927,7 @@ export default function AdminPanel() {
                         <label>Share image (optional)</label>
                         <ImageField
                           compact
+                          focal={false}
                           value={entry.ogImage}
                           onChange={(path) =>
                             updatePageSeo(routeKey, locale, { ogImage: path })
@@ -7311,6 +7346,9 @@ export default function AdminPanel() {
       : saveNote || "All changes saved";
 
   return (
+    <ImageFocalContext.Provider
+      value={{ focal: imageFocalDraft, setFocal: setFocalPoint }}
+    >
     <div className="admin-page">
       <header className="admin-header">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -7476,5 +7514,6 @@ export default function AdminPanel() {
         </div>
       )}
     </div>
+    </ImageFocalContext.Provider>
   );
 }

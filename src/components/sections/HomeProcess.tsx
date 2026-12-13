@@ -4,6 +4,7 @@ import ScrollSpy from "@/components/ScrollSpy";
 import type { SiteContent } from "@/lib/content";
 import { t, tr, type Locale } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
+import { focalStyle } from "@/lib/imageFocal";
 
 /**
  * The generic 4-step process on the homepage, V5: the owner's
@@ -125,6 +126,7 @@ export default function HomeProcess({
                     <span className="ow-process-photo">
                       <Image
                         src={step.image.trim()}
+                        style={focalStyle(step.image.trim())}
                         alt=""
                         fill
                         sizes="(max-width: 900px) 100vw, 58vw"

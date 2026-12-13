@@ -37,6 +37,7 @@ import { normalizeProcessSteps } from "./sections";
 import { DEFAULT_SERVICES_MORE } from "./sections";
 import { validateAndNormalizeBranding } from "./site";
 import { CANONICAL_PRICING_PLANS } from "./pricing-canonical";
+import { normalizeImageFocal, type ImageFocalMap } from "./imageFocal";
 
 /**
  * Raised when the content store cannot be produced at all: the
@@ -414,6 +415,13 @@ async function loadContentStoreUncached(): Promise<{
     const pageSeoRows = await queryOrEmpty(
       pool,
       "SELECT route_key, locale, title, description, og_image FROM page_seo"
+    );
+    /* Focal points (focal-migration-2026-12-13.sql). Guarded like the
+       Phase 1 reads: before the migration the map is empty and every
+       image keeps its stylesheet position. */
+    const imageFocalRows = await queryOrEmpty(
+      pool,
+      "SELECT image_path, focal_x, focal_y FROM image_focal"
     );
 
     // The content_version counter needs its own handling (not queryOrEmpty):
@@ -817,6 +825,14 @@ async function loadContentStoreUncached(): Promise<{
       pageSeo,
       pricingFeatureTexts,
       siteSettings,
+      imageFocal: normalizeImageFocal(
+        Object.fromEntries(
+          imageFocalRows.map((row) => [
+            String(row.image_path ?? ""),
+            { x: Number(row.focal_x), y: Number(row.focal_y) },
+          ])
+        )
+      ),
       contentVersion: loadedVersion ?? 0,
       },
       version: loadedVersion,
@@ -1777,6 +1793,35 @@ export async function saveContentStore(
           "[db] pricing_feature_texts unavailable, skipping feature text save:",
           error
         );
+      }
+    }
+
+    /* Focal points (image_focal, focal-migration-2026-12-13.sql).
+       Full replace of the validated map, guarded like the other
+       migration-window tables: before the migration runs the save
+       simply skips focal points and never fails. A payload without
+       the field (older client) leaves stored rows untouched. */
+    if (content.imageFocal && typeof content.imageFocal === "object") {
+      // Probe first (faq-icon pattern): a missing table skips cleanly,
+      // while a real write error after the probe rolls the save back
+      // instead of committing a half-replaced map.
+      let focalTableReady = true;
+      try {
+        await conn.query("SELECT image_path FROM image_focal LIMIT 1");
+      } catch {
+        focalTableReady = false;
+        console.warn("[db] image_focal unavailable, skipping focal save");
+      }
+      if (focalTableReady) {
+        const focal: ImageFocalMap = normalizeImageFocal(content.imageFocal);
+        await conn.query("DELETE FROM image_focal");
+        for (const [imagePath, point] of Object.entries(focal)) {
+          if (imagePath.length > 500) continue;
+          await conn.query(
+            "INSERT INTO image_focal (image_path, focal_x, focal_y) VALUES (?, ?, ?)",
+            [imagePath, point.x, point.y]
+          );
+        }
       }
     }
 

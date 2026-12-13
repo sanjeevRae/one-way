@@ -425,6 +425,15 @@ CREATE TABLE IF NOT EXISTS translation_pending (
   PRIMARY KEY (pair_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Image focal points (focal-migration-2026-12-13.sql): one row per
+-- image the admin positioned; x/y percentages feed object-position.
+CREATE TABLE IF NOT EXISTS image_focal (
+  image_path VARCHAR(500) NOT NULL,
+  focal_x DECIMAL(5,1) NOT NULL DEFAULT 50.0,
+  focal_y DECIMAL(5,1) NOT NULL DEFAULT 50.0,
+  PRIMARY KEY (image_path)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ===========================================================================
 -- MIGRATION for EXISTING databases (rework Slice B, additive only)
 -- Run once on a database created from an older version of this file.

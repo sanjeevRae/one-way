@@ -94,6 +94,7 @@ export interface Faq {
   icon: string;
 }
 
+import type { ImageFocalMap } from "./imageFocal";
 import type { IntroStat } from "./intro";
 import {
   DEFAULT_SERVICES_MORE,
@@ -211,6 +212,12 @@ export interface SiteContent {
    */
   siteSettings: Record<string, string>;
   /**
+   * Focal points by image path (image_focal table): which part of a
+   * cover-cropped image stays visible. Absent path = stylesheet
+   * default position. Empty until the focal migration runs.
+   */
+  imageFocal: ImageFocalMap;
+  /**
    * The content_meta.content_version counter at load time (0 when the
    * database has no counter yet). The Phase 2 cache revalidates against
    * this value; every admin save increments it.
@@ -275,6 +282,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   pageSeo: {},
   pricingFeatureTexts: {},
   siteSettings: {},
+  imageFocal: {},
   contentVersion: 0,
 };
 
