@@ -414,7 +414,7 @@ export function jobPostingSchema(job: Career, content: SiteContent) {
  * along as the offer description so nothing is restated differently.
  */
 export function pricingSchema(
-  cards: Array<{ title: string; priceLine: string }>,
+  cards: Array<{ title: string; priceLine: string; description?: string }>,
   locale: Locale
 ): Record<string, unknown> | null {
   const offers: Array<Record<string, unknown>> = [];
@@ -426,7 +426,13 @@ export function pricingSchema(
       "@type": "Offer",
       name: card.title,
       url,
-      ...(priceText ? { description: priceText } : {}),
+      ...(card.description?.trim() || priceText
+        ? {
+            description: [card.description?.trim(), priceText]
+              .filter(Boolean)
+              .join(" — "),
+          }
+        : {}),
       ...(match
         ? {
             price: match[1].replace(/,/g, ""),

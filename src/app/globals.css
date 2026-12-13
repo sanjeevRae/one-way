@@ -14729,3 +14729,100 @@ mark.hl {
     align-items: flex-start;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Pricing card content + mobile 2x2 + full banner (2026-12-13)       */
+/* Cards carry a short description and included items; on phones the  */
+/* four cards form a 2x2 grid (never a single stack) and the banner   */
+/* illustration shows whole at its natural aspect, uncropped.         */
+/* ------------------------------------------------------------------ */
+
+.pricing-card-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-muted-ink, #52605c);
+}
+
+.pricing-card-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--foreground, #17302c);
+}
+
+.pricing-card-items li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.pricing-card-items li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.52em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-gold, #d9a93b);
+}
+
+@media (max-width: 767px) {
+  /* Banner: the whole illustration, full width, natural aspect. */
+  .pricing-hero {
+    aspect-ratio: auto;
+  }
+
+  .pricing-hero img {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none;
+    object-fit: contain;
+    object-position: center;
+  }
+}
+
+@media (max-width: 560px) {
+  /* 2x2 grid with compact, readable card typography. */
+  .pricing-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .pricing-card {
+    padding: 16px 14px;
+    gap: 10px;
+  }
+
+  .pricing-card-title {
+    font-size: 16.5px;
+  }
+
+  .pricing-card-desc {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .pricing-card-items {
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .pricing-card-items li {
+    padding-left: 14px;
+  }
+
+  .pricing-card-items li::before {
+    width: 6px;
+    height: 6px;
+  }
+
+  .pricing-card-price {
+    font-size: 17px;
+  }
+}

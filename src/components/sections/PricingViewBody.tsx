@@ -1,7 +1,12 @@
 import Image from "next/image";
 import PageHead from "@/components/sections/PageHead";
 import type { SiteContent } from "@/lib/content";
-import { pricingPackageName, pricingPlanName } from "@/lib/pricing";
+import {
+  pricingPackageDescription,
+  pricingPackageItems,
+  pricingPackageName,
+  pricingPlanName,
+} from "@/lib/pricing";
 import { t, type Locale } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
@@ -40,6 +45,8 @@ export function PricingViewBody({
     return {
       id: pkg.id,
       title: pricingPackageName(pkg, locale),
+      description: pricingPackageDescription(pkg, locale),
+      items: pricingPackageItems(pkg, locale),
       priceLine: plan ? pricingPlanName(plan, locale) : "",
     };
   });
@@ -94,6 +101,16 @@ export function PricingViewBody({
           {cards.map((card) => (
             <article className="pricing-card" key={card.id}>
               <h2 className="pricing-card-title">{card.title}</h2>
+              {card.description && (
+                <p className="pricing-card-desc">{card.description}</p>
+              )}
+              {card.items.length > 0 && (
+                <ul className="pricing-card-items">
+                  {card.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              )}
               {card.priceLine && (
                 <p className="pricing-card-price">{card.priceLine}</p>
               )}

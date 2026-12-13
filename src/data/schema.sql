@@ -256,9 +256,11 @@ WHERE NOT EXISTS (SELECT 1 FROM works);
 -- When pricing_packages is empty the site falls back to built-in defaults.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS pricing_packages (
-  id         INT AUTO_INCREMENT PRIMARY KEY,
-  name       VARCHAR(200) NOT NULL,
-  sort_order INT NOT NULL DEFAULT 0
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(200) NOT NULL,
+  description TEXT,                               -- card description (EN base)
+  items       TEXT,                               -- included items, one per line (EN base)
+  sort_order  INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS pricing_plans (
@@ -362,10 +364,12 @@ CREATE TABLE IF NOT EXISTS service_translations (
 -- text (today produced by code dictionaries in src/lib/pricing.ts)
 -- becomes per-row names plus a shared feature vocabulary table.
 CREATE TABLE IF NOT EXISTS pricing_package_translations (
-  id         INT AUTO_INCREMENT PRIMARY KEY,
-  package_id INT        NOT NULL,                    -- pricing_packages.id
-  locale     VARCHAR(5) NOT NULL,                    -- 'pt'
-  name       VARCHAR(200) NOT NULL,
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  package_id  INT        NOT NULL,                    -- pricing_packages.id
+  locale      VARCHAR(5) NOT NULL,                    -- 'pt'
+  name        VARCHAR(200) NOT NULL,
+  description TEXT,                                   -- card description in this locale
+  items       TEXT,                                   -- included items, one per line
   UNIQUE KEY uq_pricing_package_locale (package_id, locale)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

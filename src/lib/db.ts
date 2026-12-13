@@ -401,9 +401,11 @@ async function loadContentStoreUncached(): Promise<{
       pool,
       "SELECT * FROM service_translations"
     );
+    /* SELECT * so the description/items columns (pricing-card-content
+     * migration) are read when present and simply absent before it. */
     const pricingPackageTranslationRows = await queryOrEmpty(
       pool,
-      "SELECT package_id, locale, name FROM pricing_package_translations"
+      "SELECT * FROM pricing_package_translations"
     );
     const pricingPlanTranslationRows = await queryOrEmpty(
       pool,
@@ -490,14 +492,18 @@ async function loadContentStoreUncached(): Promise<{
 
     const packageTranslationsById = new Map<
       number,
-      Record<string, { name: string }>
+      Record<string, { name: string; description: string; items: string }>
     >();
     for (const row of pricingPackageTranslationRows) {
       const packageId = Number(row.package_id);
       const locale = String(row.locale ?? "");
       if (!packageId || !locale) continue;
       const byLocale = packageTranslationsById.get(packageId) ?? {};
-      byLocale[locale] = { name: String(row.name ?? "") };
+      byLocale[locale] = {
+        name: String(row.name ?? ""),
+        description: String(row.description ?? ""),
+        items: String(row.items ?? ""),
+      };
       packageTranslationsById.set(packageId, byLocale);
     }
 
@@ -738,6 +744,8 @@ async function loadContentStoreUncached(): Promise<{
       pricingPackages = (pricingPackageRows as any[]).map((row) => ({
         id: String(row.id),
         name: String(row.name ?? ""),
+        description: String(row.description ?? ""),
+        items: String(row.items ?? ""),
         translations: packageTranslationsById.get(Number(row.id)),
         plans: plansByPackage.get(Number(row.id)) ?? [],
       }));
@@ -1021,6 +1029,34 @@ async function faqIconColumnAvailable(pool: any): Promise<boolean> {
     ok = false;
   }
   faqIconColumnProbe = { ok, at: Date.now() };
+  return ok;
+}
+
+/* The pricing card description/items columns arrive with
+ * pricing-card-content-2026-12-13.sql. Same probe pattern: until the
+ * file runs, saves write the card title/price exactly as before and
+ * simply leave the new text out. */
+let pricingCardColumnsProbe: { ok: boolean; at: number } | null = null;
+
+async function pricingCardColumnsAvailable(pool: any): Promise<boolean> {
+  if (
+    pricingCardColumnsProbe &&
+    Date.now() - pricingCardColumnsProbe.at < 30_000
+  ) {
+    return pricingCardColumnsProbe.ok;
+  }
+  let ok = true;
+  try {
+    await pool.query(
+      "SELECT description, items FROM pricing_packages LIMIT 1"
+    );
+    await pool.query(
+      "SELECT description, items FROM pricing_package_translations LIMIT 1"
+    );
+  } catch {
+    ok = false;
+  }
+  pricingCardColumnsProbe = { ok, at: Date.now() };
   return ok;
 }
 
@@ -1565,9 +1601,10 @@ export async function saveContentStore(
        by stored name, plans by package name + position — and write them
        back against the new ids (payload values win when present).
        Guarded: the tables may not exist on a pre-migration database. */
+    const pricingCardColumns = await pricingCardColumnsAvailable(pool);
     const storedPackageTranslations = new Map<
       string,
-      Record<string, { name: string }>
+      Record<string, { name: string; description: string; items: string }>
     >();
     const storedPlanTranslations = new Map<
       string,
@@ -1575,12 +1612,18 @@ export async function saveContentStore(
     >();
     try {
       const [pkgRows] = await conn.query(
-        "SELECT pk.name AS pkg_name, t.locale, t.name FROM pricing_package_translations t JOIN pricing_packages pk ON pk.id = t.package_id"
+        pricingCardColumns
+          ? "SELECT pk.name AS pkg_name, t.locale, t.name, t.description, t.items FROM pricing_package_translations t JOIN pricing_packages pk ON pk.id = t.package_id"
+          : "SELECT pk.name AS pkg_name, t.locale, t.name FROM pricing_package_translations t JOIN pricing_packages pk ON pk.id = t.package_id"
       );
       for (const row of pkgRows as any[]) {
         const byLocale =
           storedPackageTranslations.get(String(row.pkg_name ?? "")) ?? {};
-        byLocale[String(row.locale ?? "")] = { name: String(row.name ?? "") };
+        byLocale[String(row.locale ?? "")] = {
+          name: String(row.name ?? ""),
+          description: String(row.description ?? ""),
+          items: String(row.items ?? ""),
+        };
         storedPackageTranslations.set(String(row.pkg_name ?? ""), byLocale);
       }
       const [planRows] = await conn.query(
@@ -1605,10 +1648,20 @@ export async function saveContentStore(
     const newPlanIds: number[][] = [];
     for (let i = 0; i < content.pricingPackages.length; i++) {
       const pkg = content.pricingPackages[i];
-      const [pkgResult]: any = await conn.query(
-        "INSERT INTO pricing_packages (name, sort_order) VALUES (?, ?)",
-        [String(pkg.name ?? ""), i]
-      );
+      const [pkgResult]: any = pricingCardColumns
+        ? await conn.query(
+            "INSERT INTO pricing_packages (name, description, items, sort_order) VALUES (?, ?, ?, ?)",
+            [
+              String(pkg.name ?? ""),
+              String(pkg.description ?? ""),
+              String(pkg.items ?? ""),
+              i,
+            ]
+          )
+        : await conn.query(
+            "INSERT INTO pricing_packages (name, sort_order) VALUES (?, ?)",
+            [String(pkg.name ?? ""), i]
+          );
       const packageId = Number(pkgResult?.insertId) || 0;
       newPackageIds.push(packageId);
       newPlanIds.push([]);
@@ -1648,10 +1701,23 @@ export async function saveContentStore(
             storedPackageTranslations.get(String(pkg.name ?? ""));
           if (pkgByLocale) {
             for (const [locale, tr] of Object.entries(pkgByLocale)) {
-              await conn.query(
-                "INSERT INTO pricing_package_translations (package_id, locale, name) VALUES (?, ?, ?)",
-                [packageId, locale, String(tr.name ?? "")]
-              );
+              if (pricingCardColumns) {
+                await conn.query(
+                  "INSERT INTO pricing_package_translations (package_id, locale, name, description, items) VALUES (?, ?, ?, ?, ?)",
+                  [
+                    packageId,
+                    locale,
+                    String(tr.name ?? ""),
+                    String(tr.description ?? ""),
+                    String(tr.items ?? ""),
+                  ]
+                );
+              } else {
+                await conn.query(
+                  "INSERT INTO pricing_package_translations (package_id, locale, name) VALUES (?, ?, ?)",
+                  [packageId, locale, String(tr.name ?? "")]
+                );
+              }
             }
           }
           for (let j = 0; j < pkg.plans.length; j++) {

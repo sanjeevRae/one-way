@@ -1484,6 +1484,16 @@ function stampPricing(
       recordId: pkg.id,
       field: "name",
     });
+    stamp(card.querySelector(".pricing-card-desc"), {
+      tab: "pricing",
+      recordId: pkg.id,
+      field: "description",
+    });
+    stamp(card.querySelector(".pricing-card-items"), {
+      tab: "pricing",
+      recordId: pkg.id,
+      field: "items",
+    });
     stamp(card.querySelector(".pricing-card-price"), {
       tab: "pricing",
       recordId: pkg.id,

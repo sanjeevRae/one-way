@@ -880,8 +880,23 @@ function processPricingNames(
         if (p) p.name = v;
       },
       getOther: (s) => findPkg(s)?.translations?.pt?.name ?? "",
-      setOther: (s, v) => setPtName(findPkg(s), v),
+      setOther: (s, v) => setPtPackageField(findPkg(s), "name", v),
     });
+    // Card description + included items (one per line) pair the same
+    // way: English base row, Portuguese translation row.
+    for (const field of ["description", "items"] as const) {
+      processScalarPair(ctx, prev, payload, {
+        id: `pkg${field}:${pkg.id}`,
+        baseLang: "en",
+        getBase: (s) => findPkg(s)?.[field] ?? "",
+        setBase: (s, v) => {
+          const p = findPkg(s);
+          if (p) p[field] = v;
+        },
+        getOther: (s) => findPkg(s)?.translations?.pt?.[field] ?? "",
+        setOther: (s, v) => setPtPackageField(findPkg(s), field, v),
+      });
+    }
     // Reindex shield for the package's plans: names are matched
     // positionally, so a plan that moved index adopts the PT name
     // its EN name already had on a sibling plan.
@@ -920,6 +935,33 @@ function setPtName(
   if (v === "") delete translations.pt;
   else translations.pt = { name: v };
   row.translations =
+    Object.keys(translations).length > 0 ? translations : undefined;
+}
+
+/* Package PT text has three fields (title, description, items) in one
+ * translation row, so setting one must preserve the others; the row
+ * is dropped only when all three are empty. */
+function setPtPackageField(
+  pkg:
+    | {
+        translations?: Record<
+          string,
+          { name: string; description?: string; items?: string }
+        >;
+      }
+    | undefined,
+  field: "name" | "description" | "items",
+  v: string
+): void {
+  if (!pkg) return;
+  const translations = { ...(pkg.translations ?? {}) };
+  const pt: { name: string; description?: string; items?: string } = {
+    ...(translations.pt ?? { name: "" }),
+  };
+  pt[field] = v;
+  if (!pt.name && !pt.description && !pt.items) delete translations.pt;
+  else translations.pt = pt;
+  pkg.translations =
     Object.keys(translations).length > 0 ? translations : undefined;
 }
 

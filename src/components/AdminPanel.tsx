@@ -553,12 +553,20 @@ function toPricingDraft(packages: unknown): PricingPackage[] {
     return {
       id: typeof pkg.id === "string" ? pkg.id : `pkg${i + 1}`,
       name: String(pkg.name ?? ""),
+      description: String(pkg.description ?? ""),
+      items: String(pkg.items ?? ""),
       translations:
         pkg.translations && typeof pkg.translations === "object"
           ? Object.fromEntries(
               Object.entries(pkg.translations).map(([loc, tr]) => [
                 loc,
-                { name: String((tr as { name?: unknown })?.name ?? "") },
+                {
+                  name: String((tr as { name?: unknown })?.name ?? ""),
+                  description: String(
+                    (tr as { description?: unknown })?.description ?? ""
+                  ),
+                  items: String((tr as { items?: unknown })?.items ?? ""),
+                },
               ])
             )
           : undefined,
@@ -2174,12 +2182,18 @@ export default function AdminPanel() {
       pricingPackages: pricingDraft.map((p) => ({
         id: p.id,
         name: p.name.trim(),
-        // Per-locale package names (pricing_package_translations).
+        description: (p.description ?? "").trim(),
+        items: (p.items ?? "").trim(),
+        // Per-locale card text (pricing_package_translations).
         translations: p.translations
           ? Object.fromEntries(
               Object.entries(p.translations).map(([locale, tr]) => [
                 locale,
-                { name: tr.name.trim() },
+                {
+                  name: tr.name.trim(),
+                  description: (tr.description ?? "").trim(),
+                  items: (tr.items ?? "").trim(),
+                },
               ])
             )
           : undefined,
@@ -5339,6 +5353,52 @@ export default function AdminPanel() {
         : (pt ?? "") !== ""
           ? (pt ?? "")
           : en;
+    /* One card text field (title/description/items): edits land on the
+     * writing-language side, preserving the other PT fields. */
+    const cardField = (
+      field: "name" | "description" | "items",
+      label: string,
+      placeholder: string,
+      multiline: boolean
+    ) => {
+      const en = String(pkg[field] ?? "");
+      const pt = pkg.translations?.pt?.[field];
+      const onChange = (value: string) =>
+        writingLang === "en"
+          ? updatePricingPackage(pkg.id, { [field]: value })
+          : updatePricingPackage(pkg.id, {
+              translations: {
+                ...(pkg.translations ?? {}),
+                pt: { name: "", ...(pkg.translations?.pt ?? {}), [field]: value },
+              },
+            });
+      return (
+        <div
+          className="admin-field"
+          data-ow-field={field}
+          style={{ marginTop: 12 }}
+        >
+          <label>{label}</label>
+          {multiline ? (
+            <textarea
+              className="admin-input"
+              rows={field === "items" ? 5 : 3}
+              value={boundValue(en, pt)}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder={placeholder}
+            />
+          ) : (
+            <input
+              className="admin-input"
+              value={boundValue(en, pt)}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder={placeholder}
+              style={{ fontWeight: 600 }}
+            />
+          )}
+        </div>
+      );
+    };
     return (
       <div>
         <div className="admin-md-detail-head">
@@ -5350,25 +5410,19 @@ export default function AdminPanel() {
             <Trash2 size={14} /> Delete card
           </ConfirmDeleteButton>
         </div>
-        <div className="admin-field" data-ow-field="name">
-          <label>Card title</label>
-          <input
-            className="admin-input"
-            value={boundValue(pkg.name, pkg.translations?.pt?.name)}
-            onChange={(e) =>
-              writingLang === "en"
-                ? updatePricingPackage(pkg.id, { name: e.target.value })
-                : updatePricingPackage(pkg.id, {
-                    translations: {
-                      ...(pkg.translations ?? {}),
-                      pt: { name: e.target.value },
-                    },
-                  })
-            }
-            placeholder="e.g. Landing page"
-            style={{ fontWeight: 600 }}
-          />
-        </div>
+        {cardField("name", "Card title", "e.g. Landing page", false)}
+        {cardField(
+          "description",
+          "Description",
+          "One short sentence about this service",
+          true
+        )}
+        {cardField(
+          "items",
+          "Included items (one per line)",
+          "Design personalizado e responsivo\nBotão de WhatsApp",
+          true
+        )}
         <div
           className="admin-field"
           data-ow-field="plans.0.name"

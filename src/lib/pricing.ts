@@ -11,12 +11,24 @@ export interface PricingPlan {
   translations?: Record<string, { name: string }>;
 }
 
+export interface PricingPackageTranslation {
+  name: string;
+  /** Card description in this locale (pricing_package_translations). */
+  description?: string;
+  /** Included items in this locale, one per line. */
+  items?: string;
+}
+
 export interface PricingPackage {
   id: string;
   name: string;
+  /** Card description, English base row (pricing_packages.description). */
+  description?: string;
+  /** Included items, English base, one per line (pricing_packages.items). */
+  items?: string;
   plans: PricingPlan[];
-  /** Per-locale names from pricing_package_translations, keyed by locale. */
-  translations?: Record<string, { name: string }>;
+  /** Per-locale card text from pricing_package_translations, keyed by locale. */
+  translations?: Record<string, PricingPackageTranslation>;
 }
 
 /* Package names are stored in English in the CMS rows and render as
@@ -32,6 +44,31 @@ export function pricingPackageName(
   const fromDb = pkg.translations?.[locale]?.name;
   if (fromDb?.trim()) return fromDb;
   return pkg.name;
+}
+
+/* Card description and included items follow the same rule as the
+ * title: English base row, Portuguese from the translation row, and
+ * an empty translation falls back to the stored English text. Items
+ * are stored one per line; the renderer gets a clean string list. */
+export function pricingPackageDescription(
+  pkg: PricingPackage,
+  locale: "pt" | "en"
+): string {
+  const fromDb = pkg.translations?.[locale]?.description;
+  if (fromDb?.trim()) return fromDb.trim();
+  return (pkg.description ?? "").trim();
+}
+
+export function pricingPackageItems(
+  pkg: PricingPackage,
+  locale: "pt" | "en"
+): string[] {
+  const fromDb = pkg.translations?.[locale]?.items;
+  const raw = fromDb?.trim() ? fromDb : pkg.items ?? "";
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 /* Plan tier names follow the same rule, via pricing_plan_translations.
