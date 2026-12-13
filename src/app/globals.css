@@ -14826,3 +14826,139 @@ mark.hl {
     font-size: 17px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Round 22 — founder taller + top padding, pricing price smaller,    */
+/* pricing mobile polish (2026-12-13, owner screenshots).             */
+/* Founder: the split panel gains real height and white air above it  */
+/* on desktop; the mobile stack grows proportionally (more top        */
+/* padding, taller photo) with no dead space. Pricing: the price      */
+/* line steps down on every width; phones get a full polish pass —    */
+/* tighter heading/banner rhythm, equal 2x2 cards with the price      */
+/* pinned on a hairline, calmer note, full-width CTA tap target.      */
+/* Desktop pricing is unchanged apart from the price-line size.       */
+/* ------------------------------------------------------------------ */
+
+@media (min-width: 768px) {
+  .ow-founder.ow-founder-bleed {
+    /* White air above the panel, then a taller panel: the photo cell
+       stretches with the row (cover + stored focal point respected)
+       and the copy stays vertically centred against it. */
+    padding-top: clamp(56px, 6vw, 88px);
+    min-height: clamp(640px, 52vw, 760px);
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-copy {
+    padding-block: clamp(96px, 9vw, 128px);
+  }
+}
+
+@media (max-width: 767px) {
+  .ow-founder.ow-founder-bleed {
+    padding: 88px 24px 72px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-photo {
+    aspect-ratio: 4 / 3;
+    max-height: 280px;
+  }
+}
+
+/* Price line: one step down everywhere (was clamp(21px, 2vw, 28px)
+   desktop / 17px on phones). Still bold abyssal, still the anchor
+   after the title — just no longer shouting over the card. */
+.pricing-card-price {
+  font-size: clamp(18px, 1.6vw, 22px);
+}
+
+/* --- Pricing mobile polish ------------------------------------------ */
+
+@media (max-width: 767px) {
+  /* Heading/intro rhythm: the shared page head sits closer to the
+     banner instead of floating above a double gap. */
+  .ow-pricing-main .ow-page-head {
+    padding-bottom: 20px;
+  }
+
+  .ow-pricing-inner {
+    padding: 4px 16px 56px;
+  }
+
+  .pricing-hero {
+    margin-bottom: 18px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .pricing-hero img {
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .pricing-cards {
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .pricing-card {
+    height: 100%;
+    padding: 18px 16px 16px;
+    gap: 10px;
+    border-radius: 12px;
+  }
+
+  .pricing-cards .pricing-card-title {
+    font-size: 17px;
+    line-height: 1.3;
+    /* Two-line titles across the row keep descriptions aligned. */
+    min-height: 2.6em;
+  }
+
+  .pricing-card-desc {
+    font-size: 13px;
+  }
+
+  .pricing-card-items {
+    font-size: 12.5px;
+    gap: 7px;
+  }
+
+  /* Price pinned to the card foot on a hairline, three lines reserved
+     (the monthly card's price wraps to three) so both cards in a row
+     start their price at the same height. */
+  .pricing-card-price {
+    font-size: 15px;
+    line-height: 1.35;
+    min-height: calc(4.05em + 12px);
+    display: flex;
+    align-items: flex-end;
+    border-top: 1px solid var(--color-hairline);
+    padding-top: 12px;
+  }
+
+  .pricing-usd-note {
+    margin-top: 18px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .pricing-cta-band {
+    margin-top: 24px;
+    padding: 26px 22px;
+    gap: 18px;
+    border-radius: 16px;
+  }
+
+  .pricing-cta-text {
+    font-size: 21px;
+    line-height: 1.4;
+  }
+
+  .pricing-cta-btn {
+    width: 100%;
+    min-height: 54px;
+    justify-content: center;
+    font-size: 16px;
+  }
+}
