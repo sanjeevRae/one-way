@@ -14374,3 +14374,258 @@ span.admin-imgfield-thumb.empty {
   cursor: pointer;
   text-decoration: underline;
 }
+
+/* ------------------------------------------------------------------ */
+/* Round 21 — mobile founder stack, header pill, hero crop            */
+/* (2026-12-13, owner screenshots + ChatGPT/Gemini synthesis).        */
+/* Founder: the placeholder X is gone and a real landscape photo is   */
+/* in, so the bleed panel stops containing/padding the image and     */
+/* cover-fills it (stored focal point still overrides inline). On     */
+/* mobile the 40/60 side-by-side dies: single column, greeting,      */
+/* full-width 3:2 photo, paragraphs, link — no dead space at any     */
+/* image aspect. Header: the WhatsApp CTA leaves the mobile bar      */
+/* entirely (hero/drawer/footer cover it), so no invisible box       */
+/* shoves the language pill to centre and nothing jumps on scroll;   */
+/* the pill shrinks to a quiet teal segmented control beside the     */
+/* burger. Desktop header and split panel are unchanged in shape.    */
+/* ------------------------------------------------------------------ */
+
+.ow-founder.ow-founder-bleed .ow-founder-photo .ow-founder-img {
+  object-fit: cover;
+  /* Faces sit in the upper third of most portraits; the admin focal
+     point (inline style) overrides this default when set. */
+  object-position: 50% 20%;
+  padding: 0;
+}
+
+/* The hand-drawn gold stroke sat high enough to strike through
+   descenders on wrapped lines; a shallower band anchored lower
+   keeps it beneath the words. */
+mark.hl {
+  background-size: 100% 0.34em;
+  background-position: 0 calc(100% + 0.05em);
+}
+
+@media (max-width: 767px) {
+  .ow-founder.ow-founder-bleed {
+    display: flex;
+    flex-direction: column;
+    padding: 64px 24px;
+    background: #fff;
+  }
+
+  /* Copy dissolves into the column so the greeting can lead, the
+     photo follow, then the paragraphs and link in reading order. */
+  .ow-founder.ow-founder-bleed .ow-founder-copy {
+    display: contents;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-greeting {
+    order: 1;
+    font-size: 30px;
+    line-height: 1.2;
+    gap: 12px;
+    margin: 0 0 20px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-dash {
+    width: 40px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-photo {
+    order: 2;
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    max-height: 250px;
+    border-radius: 14px;
+    overflow: hidden;
+    margin: 0;
+    background: var(--color-stone);
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-photo .ow-founder-img {
+    border-radius: 14px;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-help {
+    order: 3;
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 20px 0 0;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-bridge {
+    order: 4;
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 14px 0 0;
+  }
+
+  .ow-founder.ow-founder-bleed .ow-founder-action {
+    order: 5;
+    margin: 24px 0 0;
+  }
+}
+
+/* --- Mobile header: brand left, pill + burger right ---------------- */
+
+@media (max-width: 1023.98px) {
+  /* No header CTA on mobile at all: the hero pill, drawer CTA and
+     footer CTA cover it, and the bar stops reserving invisible
+     space for a button that only appears after scrolling. */
+  .site-header-cta {
+    display: none;
+  }
+
+  .site-header-bar {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+
+  .site-header-actions {
+    gap: 10px;
+  }
+
+  /* Freed width lets the wordmark sit on one line again. */
+  .site-brand {
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .site-brand > span:last-child {
+    max-width: none;
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+
+  .site-brand-mark img {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Compact segmented pill: ~76x36 visual, deep-teal active segment,
+     muted inactive, translucent track. The inactive link's hit area
+     stretches 7px above and below so the tap target stays 44px tall. */
+  .site-lang-mobile {
+    height: 36px;
+    padding: 3px;
+    gap: 2px;
+    font-size: 11.5px;
+    background: rgba(7, 91, 82, 0.1);
+    color: rgba(20, 32, 29, 0.62);
+  }
+
+  .site-lang-mobile .site-lang-seg {
+    min-width: 34px;
+    /* Base segment colour is white (for the old black shell);
+       inherit the track's muted ink / soft white instead. */
+    color: inherit;
+  }
+
+  .site-lang-mobile .site-lang-seg a {
+    position: relative;
+    padding: 0 8px;
+  }
+
+  .site-lang-mobile .site-lang-seg a::after {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
+  }
+
+  .site-lang-mobile .site-lang-seg a:hover {
+    background: rgba(7, 91, 82, 0.12);
+  }
+
+  .site-lang-mobile .site-lang-seg.is-active {
+    padding: 0 8px;
+    background: var(--teal-dark);
+    color: #fff;
+  }
+
+  /* Over the hero photo the track goes translucent dark with blur,
+     inactive labels lift to soft white; active stays deep teal. */
+  .site-header.is-over-hero .site-lang-mobile {
+    background: rgba(6, 42, 38, 0.45);
+    color: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .site-header.is-over-hero .site-lang-mobile .site-lang-seg a:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .site-burger {
+    border-radius: 12px;
+  }
+
+  /* Drawer pill matches the header pill's size and colours. */
+  .site-drawer-foot .site-lang-switch {
+    align-items: stretch;
+    height: 36px;
+    padding: 3px;
+    gap: 2px;
+    font-size: 11.5px;
+    background: rgba(7, 91, 82, 0.1);
+    color: rgba(20, 32, 29, 0.62);
+  }
+
+  .site-drawer-foot .site-lang-seg {
+    display: flex;
+    align-items: stretch;
+    min-width: 34px;
+    color: inherit;
+  }
+
+  .site-drawer-foot .site-lang-seg a {
+    position: relative;
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .site-drawer-foot .site-lang-seg a::after {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
+  }
+
+  .site-drawer-foot .site-lang-seg.is-active {
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    background: var(--teal-dark);
+    color: #fff;
+  }
+}
+
+@media (max-width: 400px) {
+  .site-header-bar {
+    padding-inline: 14px;
+  }
+
+  .site-brand-mark img {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* --- Mobile hero: people up, CTA clear of the chat widget ---------- */
+
+@media (max-width: 767px) {
+  /* The portrait photo's people sit in its lower half; biasing the
+     crop down trades blank wall for subject. A stored focal point
+     (inline style) overrides this default. */
+  .ow-hero-img-mobile {
+    object-position: 50% 68%;
+  }
+
+  /* The external chat widget floats bottom-right (~64px circle);
+     the hero pill ends clear of it instead of sliding underneath. */
+  .ow-hero-cta {
+    max-width: min(340px, calc(100% - 76px));
+  }
+}
