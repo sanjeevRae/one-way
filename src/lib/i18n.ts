@@ -153,6 +153,8 @@ export type UiKey =
   | "precos.different"
   | "precos.showAllFeatures"
   | "precos.showLessFeatures"
+  | "precos.usdNote"
+  | "precos.ctaText"
   | "chat.botName"
   | "chat.visitor"
   | "chat.bot"

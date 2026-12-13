@@ -1,14 +1,8 @@
 import Image from "next/image";
-import PricingSelector from "@/components/PricingSelector";
 import PageHead from "@/components/sections/PageHead";
 import type { SiteContent } from "@/lib/content";
-import {
-  pricingFeatureLabel,
-  pricingFeatureValue,
-  pricingPackageName,
-  pricingPlanName,
-} from "@/lib/pricing";
-import { t, whatsAppMessage, type Locale } from "@/lib/i18n";
+import { pricingPackageName, pricingPlanName } from "@/lib/pricing";
+import { t, type Locale } from "@/lib/i18n";
 import { primeContent } from "@/lib/prime";
 import { pathFor } from "@/lib/routes";
 import { breadcrumbSchema, pricingSchema } from "@/lib/seo";
@@ -20,6 +14,16 @@ import JsonLd from "@/components/JsonLd";
  * preview can render the very same markup from the admin's unsaved
  * draft store; the public page goes through PricingView, which
  * self-fetches the store and delegates here.
+ *
+ * Model (2026-12-13 redesign): each pricing package is one simple
+ * card. The package name is the card title (English base row,
+ * Portuguese from pricing_package_translations) and the package's
+ * single plan name is the price line (same translation pairing via
+ * pricing_plan_translations), e.g. "from US$ 300" / "a partir de
+ * US$ 300". Tiers and feature checklists are gone; the USD note and
+ * the closing CTA sentence are ui_strings (precos.usdNote /
+ * precos.ctaText) and the CTA number is the pricing_cta_whatsapp
+ * site setting, so all of it stays editable in the admin.
  */
 export function PricingViewBody({
   locale,
@@ -30,27 +34,26 @@ export function PricingViewBody({
 }) {
   primeContent(store);
   const pricingHero = store.pricingHero;
-  const pricingNoteHeading = store.pricingNoteHeading;
-  const pricingNoteText = store.pricingNoteText;
-  const pricingNoteContact = store.pricingNoteContact;
-  const phone = store.contactPhone?.trim() || "";
 
-  /* Stored package names, plan tier names and feature strings are
-   * English (CMS rows); the PT page shows them localised from the
-   * stored translation rows / feature texts
-   * (pricing_*_translations, pricing_feature_texts). */
-  let pricingPackages = store.pricingPackages.map((pkg) => ({
-    ...pkg,
-    name: pricingPackageName(pkg, locale),
-    plans: pkg.plans.map((plan) => ({
-      ...plan,
-      name: pricingPlanName(plan, locale),
-      features: plan.features.map((feature) => ({
-        label: pricingFeatureLabel(feature.label, locale),
-        value: pricingFeatureValue(feature.value, locale),
-      })),
-    })),
-  }));
+  const cards = (store.pricingPackages ?? []).map((pkg) => {
+    const plan = pkg.plans?.[0];
+    return {
+      id: pkg.id,
+      title: pricingPackageName(pkg, locale),
+      priceLine: plan ? pricingPlanName(plan, locale) : "",
+    };
+  });
+
+  /* Missing ui_strings rows render as the key itself (see i18n t());
+   * before the pricing SQL runs those keys do not exist yet, so the
+   * note and CTA band simply stay hidden instead of showing raw keys. */
+  const usdNote = t(locale, "precos.usdNote");
+  const ctaText = t(locale, "precos.ctaText");
+  const ctaDigits = (
+    store.siteSettings?.pricing_cta_whatsapp ||
+    store.contactPhone ||
+    ""
+  ).replace(/\D/g, "");
 
   return (
     <main className="ow-pricing-main">
@@ -63,8 +66,8 @@ export function PricingViewBody({
           },
         ])}
       />
-      {pricingSchema(pricingPackages, locale) && (
-        <JsonLd data={pricingSchema(pricingPackages, locale)!} />
+      {pricingSchema(cards, locale) && (
+        <JsonLd data={pricingSchema(cards, locale)!} />
       )}
       <PageHead
         eyebrow={t(locale, "precos.kicker")}
@@ -87,23 +90,34 @@ export function PricingViewBody({
           </div>
         )}
 
-        <PricingSelector
-          packages={pricingPackages}
-          phone={phone}
-          message={whatsAppMessage(locale, "precos")}
-          ctaLabel={t(locale, "cta.contact")}
-          showAllLabel={t(locale, "precos.showAllFeatures")}
-          showLessLabel={t(locale, "precos.showLessFeatures")}
-        />
+        <div className="pricing-cards">
+          {cards.map((card) => (
+            <article className="pricing-card" key={card.id}>
+              <h2 className="pricing-card-title">{card.title}</h2>
+              {card.priceLine && (
+                <p className="pricing-card-price">{card.priceLine}</p>
+              )}
+            </article>
+          ))}
+        </div>
 
-        <section className="pricing-note" data-reveal>
-          <h2>{pricingNoteHeading}</h2>
-          <p>{pricingNoteText}</p>
-          <p>
-            {t(locale, "precos.different")}{" "}
-            <a href={`mailto:${pricingNoteContact}`}>{pricingNoteContact}</a>
-          </p>
-        </section>
+        {usdNote !== "precos.usdNote" && (
+          <p className="pricing-usd-note">{usdNote}</p>
+        )}
+
+        {ctaText !== "precos.ctaText" && ctaDigits && (
+          <section className="pricing-cta-band" data-reveal>
+            <p className="pricing-cta-text">{ctaText}</p>
+            <a
+              className="pricing-cta-btn"
+              href={`https://wa.me/${ctaDigits}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t(locale, "cta.contact")}
+            </a>
+          </section>
+        )}
       </div>
     </main>
   );

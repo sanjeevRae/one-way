@@ -657,11 +657,6 @@ export default function AdminPanel() {
   const [pricingNoteHeadingDraft, setPricingNoteHeadingDraft] = useState("");
   const [pricingNoteTextDraft, setPricingNoteTextDraft] = useState("");
   const [pricingNoteContactDraft, setPricingNoteContactDraft] = useState("");
-  /* Pricing "?" repair (POST /api/admin/repair-pricing): two-step arm,
-     in-flight flag, and the one-line result shown under the card head. */
-  const [pricingRepairArmed, setPricingRepairArmed] = useState(false);
-  const [pricingRepairBusy, setPricingRepairBusy] = useState(false);
-  const [pricingRepairNote, setPricingRepairNote] = useState<string | null>(null);
   const [privacyDraft, setPrivacyDraft] = useState({ title: "", content: "" });
   const [termsDraft, setTermsDraft] = useState({ title: "", content: "" });
   /* CMS conversion Phase 4: drafts for the database structures the older
@@ -2283,11 +2278,10 @@ export default function AdminPanel() {
       {
         id,
         name: "",
-        plans: [
-          { name: "ECONOMIC", price: "", features: [] },
-          { name: "BUDGET", price: "", features: [] },
-          { name: "STANDARD", price: "", features: [] },
-        ],
+        // One plan row carries the card's price line in its name
+        // (it has the PT/EN translation pairing); price/features
+        // stay empty in the USD-cards model.
+        plans: [{ name: "", price: "", features: [] }],
       },
     ]);
     setExpandedPackage(id); // open it straight away for editing
@@ -5329,414 +5323,85 @@ export default function AdminPanel() {
   }
 
   /** The detail pane for one pricing package: names + its plans. */
+  /* One pricing card (2026-12-13 USD redesign): title + price line.
+   * The price line lives in the package's single plan name so it
+   * keeps the existing PT/EN translation pairing and save path. */
   function renderPricingPackageDetail(pkg: PricingPackage) {
+    const plan = pkg.plans[0] ?? { name: "", price: "", features: [] };
+    const boundValue = (
+      en: string,
+      pt: string | undefined
+    ): string =>
+      writingLang === "en"
+        ? en !== ""
+          ? en
+          : (pt ?? "")
+        : (pt ?? "") !== ""
+          ? (pt ?? "")
+          : en;
     return (
       <div>
         <div className="admin-md-detail-head">
-          <strong>{pkg.name || "Untitled package"}</strong>
+          <strong>{pkg.name || "Untitled card"}</strong>
           <ConfirmDeleteButton
             onConfirm={() => removePricingPackage(pkg.id)}
-            ariaLabel={`Remove package ${pkg.name || ""}`}
+            ariaLabel={`Remove card ${pkg.name || ""}`}
           >
-            <Trash2 size={14} /> Delete package
+            <Trash2 size={14} /> Delete card
           </ConfirmDeleteButton>
         </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "flex-end" }}>
-          <div className="admin-field" style={{ flex: 1 }} data-ow-field="name">
-            <label>Package name</label>
-            <input
-              className="admin-input"
-              value={
+        <div className="admin-field" data-ow-field="name">
+          <label>Card title</label>
+          <input
+            className="admin-input"
+            value={boundValue(pkg.name, pkg.translations?.pt?.name)}
+            onChange={(e) =>
+              writingLang === "en"
+                ? updatePricingPackage(pkg.id, { name: e.target.value })
+                : updatePricingPackage(pkg.id, {
+                    translations: {
+                      ...(pkg.translations ?? {}),
+                      pt: { name: e.target.value },
+                    },
+                  })
+            }
+            placeholder="e.g. Landing page"
+            style={{ fontWeight: 600 }}
+          />
+        </div>
+        <div
+          className="admin-field"
+          data-ow-field="plans.0.name"
+          style={{ marginTop: 12 }}
+        >
+          <label>Price line</label>
+          <input
+            className="admin-input"
+            value={boundValue(plan.name, plan.translations?.pt?.name)}
+            onChange={(e) => {
+              const patch =
                 writingLang === "en"
-                  ? pkg.name !== ""
-                    ? pkg.name
-                    : (pkg.translations?.pt?.name ?? "")
-                  : (pkg.translations?.pt?.name ?? "") !== ""
-                    ? (pkg.translations?.pt?.name ?? "")
-                    : pkg.name
-              }
-              onChange={(e) =>
-                writingLang === "en"
-                  ? updatePricingPackage(pkg.id, { name: e.target.value })
-                  : updatePricingPackage(pkg.id, {
+                  ? { name: e.target.value }
+                  : {
                       translations: {
-                        ...(pkg.translations ?? {}),
+                        ...(plan.translations ?? {}),
                         pt: { name: e.target.value },
                       },
-                    })
+                    };
+              if (pkg.plans.length === 0) {
+                updatePricingPackage(pkg.id, {
+                  plans: [{ name: "", price: "", features: [], ...patch }],
+                });
+              } else {
+                updatePricingPlan(pkg.id, 0, patch);
               }
-              placeholder="e.g. BUSINESS PACKAGE"
-              style={{ fontWeight: 700, textTransform: "uppercase" }}
-            />
-          </div>
-          <span className="admin-hint" style={{ flex: "none", margin: 0 }}>
-            {pkg.plans.length} plans
-          </span>
-        </div>
-        {pkg.plans.map((plan, planIndex) => (
-          <div
-            key={planIndex}
-            style={{
-              border: "1px solid #eef1ef",
-              borderRadius: 8,
-              padding: 12,
-              marginBottom: 12,
-              background: "#fdfdfd",
             }}
-          >
-            <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-              <div className="admin-field" style={{ width: 170 }} data-ow-field={`plans.${planIndex}.name`}>
-                <label>Plan name</label>
-                <input
-                  className="admin-input"
-                  style={{ fontWeight: 600 }}
-                  value={
-                    writingLang === "en"
-                      ? plan.name !== ""
-                        ? plan.name
-                        : (plan.translations?.pt?.name ?? "")
-                      : (plan.translations?.pt?.name ?? "") !== ""
-                        ? (plan.translations?.pt?.name ?? "")
-                        : plan.name
-                  }
-                  onChange={(e) =>
-                    writingLang === "en"
-                      ? updatePricingPlan(pkg.id, planIndex, { name: e.target.value })
-                      : updatePricingPlan(pkg.id, planIndex, {
-                          translations: {
-                            ...(plan.translations ?? {}),
-                            pt: { name: e.target.value },
-                          },
-                        })
-                  }
-                  placeholder="e.g. ECONOMIC"
-                />
-              </div>
-              <div className="admin-field" style={{ flex: 1 }} data-ow-field={`plans.${planIndex}.price`}>
-                <label>Price</label>
-                <input
-                  className="admin-input"
-                  value={plan.price}
-                  onChange={(e) =>
-                    updatePricingPlan(pkg.id, planIndex, { price: e.target.value })
-                  }
-                  placeholder="e.g. Rs. 40,000"
-                />
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gap: 6 }}>
-              {plan.features.map((feature, fi) => {
-                // The site renders the exact stored tokens ✅ / ❌ as a
-                // tick / cross and anything else as literal text, so the
-                // value is edited through a three-way dropdown; any
-                // other string (including empty) is a custom value.
-                const valueMode =
-                  feature.value.trim() === "✅"
-                    ? "included"
-                    : feature.value.trim() === "❌"
-                      ? "excluded"
-                      : "custom";
-                return (
-                <div key={fi} style={{ display: "grid", gap: 6 }}>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "minmax(0, 1fr) 148px auto",
-                      gap: 6,
-                      alignItems: "center",
-                    }}
-                  >
-                    <input
-                      className="admin-input"
-                      data-ow-field={`plans.${planIndex}.features.${fi}.label`}
-                      value={feature.label}
-                      onChange={(e) =>
-                        updatePricingFeature(pkg.id, planIndex, fi, {
-                          label: e.target.value,
-                        })
-                      }
-                      placeholder="Feature (e.g. Hosting)"
-                      aria-label="Feature name"
-                    />
-                    <select
-                      className="admin-input"
-                      data-ow-field={`plans.${planIndex}.features.${fi}.value`}
-                      value={valueMode}
-                      onChange={(e) => {
-                        const mode = e.target.value;
-                        if (mode === "included") {
-                          updatePricingFeature(pkg.id, planIndex, fi, {
-                            value: "✅",
-                          });
-                        } else if (mode === "excluded") {
-                          updatePricingFeature(pkg.id, planIndex, fi, {
-                            value: "❌",
-                          });
-                        } else if (valueMode !== "custom") {
-                          updatePricingFeature(pkg.id, planIndex, fi, {
-                            value: "",
-                          });
-                        }
-                      }}
-                      aria-label="Feature value type"
-                    >
-                      <option value="included">✓ Included</option>
-                      <option value="excluded">✗ Not included</option>
-                      <option value="custom">Custom value…</option>
-                    </select>
-                    <ConfirmDeleteButton
-                      onConfirm={() => removePricingFeature(pkg.id, planIndex, fi)}
-                      ariaLabel={`Remove ${feature.label || "feature"}`}
-                    >
-                      <Trash2 size={13} />
-                    </ConfirmDeleteButton>
-                  </div>
-                  {valueMode === "custom" && (
-                    <input
-                      className="admin-input"
-                      value={feature.value}
-                      onChange={(e) =>
-                        updatePricingFeature(pkg.id, planIndex, fi, {
-                          value: e.target.value,
-                        })
-                      }
-                      placeholder="Custom value (e.g. 5, 1 GB)"
-                      aria-label="Feature value"
-                    />
-                  )}
-                </div>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              className="admin-btn"
-              style={{ marginTop: 10 }}
-              onClick={() => addPricingFeature(pkg.id, planIndex)}
-            >
-              <Plus size={13} /> Add feature
-            </button>
-          </div>
-        ))}
-
-        <p className="admin-hint" style={{ marginTop: 0 }}>
-          Left box = feature name · right box = ✓ Included, ✗ Not
-          included, or a custom value such as &quot;4 GB&quot;.
-        </p>
+            placeholder="e.g. from US$ 300"
+            style={{ fontWeight: 600 }}
+          />
+        </div>
       </div>
     );
-  }
-
-  /** The shared vocabulary for pricing tables, in a disclosure.
-   *  Phase 3: one field per row, in the writing language. The grey
-   *  text is the exact wording used in the plans — the site matches
-   *  each feature to its translation with it. */
-  function renderPricingFeatureTexts() {
-    // The original-case wording a dictionary key belongs to, found in
-    // the plans (the key is its lower-cased form).
-    const sourceDisplay = (kind: "label" | "value", key: string): string => {
-      for (const pkg of pricingDraft) {
-        for (const plan of pkg.plans) {
-          for (const f of plan.features) {
-            const candidate = kind === "label" ? f.label : f.value;
-            if ((candidate ?? "").trim().toLowerCase() === key) return candidate;
-          }
-        }
-      }
-      return key;
-    };
-    return (
-      <>
-        <p className="admin-hint" style={{ marginTop: 0 }}>
-          Every feature name and value is written once, in your writing
-          language. The grey text is the exact wording used in the plans
-          above — the site matches each feature to its translation with
-          it. Add a row whenever a plan starts using a new wording.
-        </p>
-        {(Object.keys(pricingFeatureTextsDraft).length === 0
-          ? ["pt"]
-          : Object.keys(pricingFeatureTextsDraft)
-        ).map((locale) =>
-          (["label", "value"] as const).map((kind) => {
-            const entries = Object.entries(
-              pricingFeatureTextsDraft[locale]?.[kind] ?? {}
-            ).sort(([a], [b]) => a.localeCompare(b));
-            const slot = `${locale}:${kind}`;
-            return (
-              <div key={slot} style={{ marginBottom: 12 }}>
-                <label
-                  className="admin-hint"
-                  style={{ display: "block", marginBottom: 6 }}
-                >
-                  {kind === "label" ? "Feature names" : "Feature values"} (
-                  {entries.length})
-                </label>
-                {entries.map(([sourceKey, text]) => (
-                  <div
-                    key={sourceKey}
-                    data-ow-field={`featureText:${kind}:${sourceKey}`}
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
-                      gap: 6,
-                      alignItems: "center",
-                      marginBottom: 6,
-                    }}
-                  >
-                    <span
-                      className="admin-hint"
-                      style={{ margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                      title={sourceKey}
-                    >
-                      {sourceDisplay(kind, sourceKey)}
-                    </span>
-                    {writingLang === "en" && locale === "pt" ? (
-                      <input
-                        key={sourceKey}
-                        className="admin-input"
-                        defaultValue={sourceDisplay(kind, sourceKey)}
-                        onBlur={(e) => {
-                          const nv = e.target.value.trim();
-                          if (nv && nv.toLowerCase() !== sourceKey) {
-                            removeFeatureText(locale, kind, sourceKey);
-                            updateFeatureText(locale, kind, nv.toLowerCase(), text);
-                          }
-                        }}
-                        placeholder="Feature text"
-                        aria-label={`Feature text matching ${sourceKey}`}
-                      />
-                    ) : (
-                      <input
-                        className="admin-input"
-                        value={text}
-                        onChange={(e) =>
-                          updateFeatureText(locale, kind, sourceKey, e.target.value)
-                        }
-                        placeholder="Feature text"
-                        aria-label={`Feature text for ${sourceKey}`}
-                      />
-                    )}
-                    <ConfirmDeleteButton
-                      onConfirm={() => removeFeatureText(locale, kind, sourceKey)}
-                      ariaLabel={`Remove feature text ${sourceKey}`}
-                    >
-                      <Trash2 size={13} />
-                    </ConfirmDeleteButton>
-                  </div>
-                ))}
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "minmax(0, 1fr) auto",
-                    gap: 6,
-                    alignItems: "center",
-                  }}
-                >
-                  <input
-                    className="admin-input"
-                    value={featureTextNew[slot]?.text ?? ""}
-                    onChange={(e) =>
-                      setFeatureTextNew((prev) => ({
-                        ...prev,
-                        [slot]: {
-                          key: prev[slot]?.key ?? "",
-                          text: e.target.value,
-                        },
-                      }))
-                    }
-                    placeholder="New feature text"
-                    aria-label="New feature text"
-                  />
-                  <button
-                    type="button"
-                    className="admin-btn"
-                    onClick={() => addFeatureText(locale, kind)}
-                  >
-                    <Plus size={13} /> Add
-                  </button>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </>
-    );
-  }
-
-  /** Runs the server-side pricing "?" repair, then reloads the store so
-   *  the pricing rows and the preview immediately show the repaired
-   *  Included / Not included values. The pricing slice's snapshot entry
-   *  is refreshed to the reloaded packages — they are the saved state
-   *  again — while every other slice keeps its dirty state. */
-  async function runPricingRepair() {
-    setPricingRepairBusy(true);
-    setPricingRepairNote(null);
-    try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/admin/repair-pricing`,
-        { method: "POST" }
-      );
-      const data = (await res.json().catch(() => null)) as {
-        ok?: boolean;
-        error?: string;
-        fixedSymbols?: number;
-        fixedPlans?: number;
-        skippedPlans?: number[];
-      } | null;
-      if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || "Repair failed");
-      }
-
-      const freshRes = await fetch(
-        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/content`
-      );
-      if (!freshRes.ok) throw new Error("Could not reload content");
-      const fresh = (await freshRes.json()) as SiteContent;
-      const freshDraft = toPricingDraft(fresh.pricingPackages);
-      setPricingDraft(freshDraft);
-      if (Array.isArray(fresh.pricingPackages)) {
-        setContent((prev) => ({
-          ...prev,
-          pricingPackages: fresh.pricingPackages,
-        }));
-      }
-      const snap = snapshotData.current;
-      if (snap) {
-        const nextBundle: DraftsBundle = {
-          ...snap,
-          pricing: {
-            ...snap.pricing,
-            packages: JSON.parse(JSON.stringify(freshDraft)) as PricingPackage[],
-          },
-        };
-        snapshotData.current = nextBundle;
-        setSnapshotJson(stableStringify(nextBundle));
-      }
-
-      const fixed = data.fixedSymbols ?? 0;
-      const plans = data.fixedPlans ?? 0;
-      const skipped = Array.isArray(data.skippedPlans)
-        ? data.skippedPlans.length
-        : 0;
-      const skippedNote =
-        skipped > 0
-          ? ` ${skipped} plan${skipped === 1 ? "" : "s"} skipped — edited since the original data.`
-          : "";
-      setPricingRepairNote(
-        fixed > 0
-          ? `Fixed ${fixed} value${fixed === 1 ? "" : "s"} in ${plans} plan${plans === 1 ? "" : "s"}.${skippedNote}`
-          : `Nothing to fix.${skippedNote}`
-      );
-    } catch (error) {
-      setPricingRepairNote(
-        error instanceof Error ? error.message : "Repair failed."
-      );
-    } finally {
-      setPricingRepairBusy(false);
-      setPricingRepairArmed(false);
-    }
   }
 
   function renderPricing() {
@@ -5746,54 +5411,14 @@ export default function AdminPanel() {
       <div className="admin-card admin-visual-card">
         <div className="admin-card-head">
           <h2>Pricing</h2>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <span className="admin-hint" style={{ margin: 0 }}>
-              What you see is the real pricing page, with your unsaved changes.
-            </span>
-            {pricingRepairArmed ? (
-              <span className="admin-confirm-delete" role="group" aria-label="Repair ? values">
-                <span className="admin-confirm-delete-prompt">Repair?</span>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-primary"
-                  disabled={pricingRepairBusy}
-                  onClick={runPricingRepair}
-                >
-                  {pricingRepairBusy ? "Repairing…" : "Yes"}
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn"
-                  disabled={pricingRepairBusy}
-                  onClick={() => setPricingRepairArmed(false)}
-                >
-                  Cancel
-                </button>
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="admin-btn"
-                onClick={() => {
-                  setPricingRepairNote(null);
-                  setPricingRepairArmed(true);
-                }}
-              >
-                Repair ? values
-              </button>
-            )}
-          </div>
+          <span className="admin-hint" style={{ margin: 0 }}>
+            What you see is the real pricing page, with your unsaved changes.
+          </span>
         </div>
-
-        {pricingRepairNote && (
-          <p className="admin-hint" style={{ margin: "-6px 0 16px" }} role="status">
-            {pricingRepairNote}
-          </p>
-        )}
 
         <div className="admin-visual-toolbar">
           <span className="admin-hint" style={{ margin: 0 }}>
-            Pick a package on the right — the preview follows it.
+            Pick a card on the right to edit it.
           </span>
           <div className="admin-visual-tools">
             {renderLangToggle(previewLang, setPreviewLang, "Preview language")}
@@ -5806,10 +5431,6 @@ export default function AdminPanel() {
         <div className={`admin-visual-split admin-visual-split--wide pane-${mobilePane}`}>
           {renderPreviewStage("Pricing page")}
           <div className="admin-visual-inspector">
-            <p className="admin-hint" style={{ margin: 0 }}>
-              Pick a package below to edit its plans.
-            </p>
-
             <div>
               <button
                 type="button"
@@ -5821,7 +5442,7 @@ export default function AdminPanel() {
                   size={14}
                   style={{ transform: pricingSettingsOpen ? "rotate(180deg)" : "none" }}
                 />
-                {pricingSettingsOpen ? "Hide" : "Edit"} page banner &amp; footer text
+                {pricingSettingsOpen ? "Hide" : "Edit"} page banner &amp; WhatsApp number
               </button>
 
               {pricingSettingsOpen && (
@@ -5837,34 +5458,20 @@ export default function AdminPanel() {
                     />
                   </div>
 
-                  <div className="admin-field" data-ow-field="pricingNoteHeading">
-                    <label>&quot;Every project includes&quot; heading</label>
+                  <div className="admin-field" data-ow-field="pricingCtaWhatsapp">
+                    <label>Pricing WhatsApp number</label>
                     <input
                       className="admin-input"
-                      value={pricingNoteHeadingDraft}
-                      onChange={(e) => setPricingNoteHeadingDraft(e.target.value)}
-                      placeholder="Every project includes"
+                      value={siteSettingsDraft.pricing_cta_whatsapp ?? ""}
+                      onChange={(e) =>
+                        updateSiteSetting("pricing_cta_whatsapp", e.target.value)
+                      }
+                      placeholder="+55 61 99585-5515"
                     />
-                  </div>
-                  <div className="admin-field" data-ow-field="pricingNoteText">
-                    <label>&quot;Every project includes&quot; text</label>
-                    <textarea
-                      className="admin-input"
-                      rows={3}
-                      value={pricingNoteTextDraft}
-                      onChange={(e) => setPricingNoteTextDraft(e.target.value)}
-                    />
-                  </div>
-                  <div className="admin-field" data-ow-field="pricingNoteContact">
-                    <label>Contact email</label>
-                    <input
-                      className="admin-input"
-                      type="email"
-                      value={pricingNoteContactDraft}
-                      onChange={(e) => setPricingNoteContactDraft(e.target.value)}
-                      placeholder="info@onewaynepal.com"
-                    />
-                    <p className="admin-hint">Shown at the bottom of the page.</p>
+                    <p className="admin-hint">
+                      The closing button on the pricing page opens WhatsApp
+                      on this number.
+                    </p>
                   </div>
                 </div>
               )}
@@ -5873,38 +5480,19 @@ export default function AdminPanel() {
             <div className="admin-insp-records">
               <div className="admin-md-list">
                 {pricingDraft.length === 0 ? (
-                  <p className="empty-state">No packages yet. Add your first one.</p>
+                  <p className="empty-state">No cards yet. Add your first one.</p>
                 ) : (
-                  pricingDraft.map((pkg) => {
-                    const pricedPlans = pkg.plans.filter(
-                      (pl) => pl.price && pl.price.trim()
-                    );
-                    // Compare on digits only ("Rs. 40,000" -> 40000) so the
-                    // lowest stored price wins regardless of currency text.
-                    const priceNumber = (s: string) =>
-                      Number(s.replace(/[^0-9]/g, ""));
-                    const startPrice = pricedPlans.length
-                      ? pricedPlans.reduce((best, pl) =>
-                          priceNumber(pl.price) < priceNumber(best.price)
-                            ? pl
-                            : best
-                        ).price
-                      : "";
-                    return (
+                  pricingDraft.map((pkg) => (
                     <button
                       key={pkg.id}
                       type="button"
                       className={`admin-md-item${selected?.id === pkg.id ? " active" : ""}`}
                       onClick={() => setExpandedPackage(pkg.id)}
                     >
-                      <strong>{pkg.name || "Untitled package"}</strong>
-                      <span>
-                        {pkg.plans.length} plan{pkg.plans.length === 1 ? "" : "s"}
-                        {startPrice ? ` · from ${startPrice}` : ""}
-                      </span>
+                      <strong>{pkg.name || "Untitled card"}</strong>
+                      <span>{pkg.plans[0]?.name ?? ""}</span>
                     </button>
-                    );
-                  })
+                  ))
                 )}
               </div>
               <button
@@ -5913,20 +5501,14 @@ export default function AdminPanel() {
                 style={{ marginTop: 10 }}
                 onClick={addPricingPackage}
               >
-                <Plus size={14} /> Add package
+                <Plus size={14} /> Add card
               </button>
             </div>
 
             {selected ? (
               renderPricingPackageDetail(selected)
             ) : (
-              <p className="empty-state">Add a package to start editing.</p>
-            )}
-
-            {renderDisclosure(
-              "pricing-vocab",
-              "Portuguese wording for pricing tables",
-              renderPricingFeatureTexts()
+              <p className="empty-state">Add a card to start editing.</p>
             )}
           </div>
         </div>
@@ -7108,7 +6690,7 @@ export default function AdminPanel() {
         if (recordId) setExpandedPackage(recordId);
         if (
           field &&
-          (field === "pricingHero" || field.startsWith("pricingNote"))
+          (field === "pricingHero" || field === "pricingCtaWhatsapp")
         ) {
           setPricingSettingsOpen(true);
         }

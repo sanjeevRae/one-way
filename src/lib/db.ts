@@ -295,6 +295,7 @@ const EXTRA_SETTING_KEYS = [
   "brand_sub",
   "brand_strapline",
   "company_legal_name",
+  "pricing_cta_whatsapp",
 ] as const;
 
 /* ------------------------------------------------------------------ */
@@ -335,7 +336,7 @@ async function loadContentStoreUncached(): Promise<{
     );
 
     const [settingRows] = await pool.query(
-      "SELECT `key`, `value` FROM site_settings WHERE `key` IN ('hero_logo', 'hero_image', 'hero_kicker', 'hero_heading', 'hero_outcome', 'i18n_en', 'about_who_we_are', 'about_founder_photo', 'about_founder_greeting', 'about_founder_role', 'about_founder_help', 'about_founder_highlight', 'about_founder_bridge', 'about_founder_story', 'about_name_title', 'about_name_text', 'about_bridge_text', 'about_steps', 'about_values', 'about_closing_line', 'intro_kicker', 'intro_heading', 'services_kicker', 'services_heading', 'services_more', 'work_heading', 'work_subtext', 'pricing_hero', 'pricing_note_heading', 'pricing_note_text', 'pricing_note_contact', 'contact_address', 'contact_phone', 'contact_email', 'social_facebook', 'social_instagram', 'social_tiktok', 'visible_intro', 'visible_services', 'visible_work', 'visible_process', 'visible_testimonials', 'visible_faqs', 'visible_facebook', 'visible_instagram', 'visible_tiktok', 'img_hero_desktop', 'img_hero_mobile', 'img_logo_light', 'img_logo_teal', 'img_footer_compass', 'img_about_main', 'chat_widget_src', 'chat_widget_org', 'site_name', 'site_url', 'brand_wordmark', 'brand_sub', 'brand_strapline', 'company_legal_name')"
+      "SELECT `key`, `value` FROM site_settings WHERE `key` IN ('hero_logo', 'hero_image', 'hero_kicker', 'hero_heading', 'hero_outcome', 'i18n_en', 'about_who_we_are', 'about_founder_photo', 'about_founder_greeting', 'about_founder_role', 'about_founder_help', 'about_founder_highlight', 'about_founder_bridge', 'about_founder_story', 'about_name_title', 'about_name_text', 'about_bridge_text', 'about_steps', 'about_values', 'about_closing_line', 'intro_kicker', 'intro_heading', 'services_kicker', 'services_heading', 'services_more', 'work_heading', 'work_subtext', 'pricing_hero', 'pricing_note_heading', 'pricing_note_text', 'pricing_note_contact', 'contact_address', 'contact_phone', 'contact_email', 'social_facebook', 'social_instagram', 'social_tiktok', 'visible_intro', 'visible_services', 'visible_work', 'visible_process', 'visible_testimonials', 'visible_faqs', 'visible_facebook', 'visible_instagram', 'visible_tiktok', 'img_hero_desktop', 'img_hero_mobile', 'img_logo_light', 'img_logo_teal', 'img_footer_compass', 'img_about_main', 'chat_widget_src', 'chat_widget_org', 'site_name', 'site_url', 'brand_wordmark', 'brand_sub', 'brand_strapline', 'company_legal_name', 'pricing_cta_whatsapp')"
     );
 
     const [introStatRows] = await pool.query(

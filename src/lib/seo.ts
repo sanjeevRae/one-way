@@ -406,38 +406,34 @@ export function jobPostingSchema(job: Career, content: SiteContent) {
 }
 
 /**
- * OfferCatalog from the stored pricing packages/plans, names already
- * localised by the caller. A numeric price is claimed only when the
- * stored string parses cleanly as a rupee amount ("Rs. 25,000",
- * "Rs. 12,000/mo"); the stored text itself always rides along as the
- * offer description so nothing is restated differently.
+ * OfferCatalog from the stored pricing cards, titles and price lines
+ * already localised by the caller. A numeric price is claimed only
+ * when the price line carries a clean US dollar amount ("from
+ * US$ 300", "US$ 150/month"); "Sob consulta" / "On request" cards
+ * get no price at all. The stored price line itself always rides
+ * along as the offer description so nothing is restated differently.
  */
 export function pricingSchema(
-  packages: Array<{
-    name: string;
-    plans: Array<{ name: string; price: string }>;
-  }>,
+  cards: Array<{ title: string; priceLine: string }>,
   locale: Locale
 ): Record<string, unknown> | null {
   const offers: Array<Record<string, unknown>> = [];
   const url = absoluteUrl(pathFor("precos", locale) ?? "/precos");
-  for (const pkg of packages) {
-    for (const plan of pkg.plans) {
-      const priceText = plan.price?.trim() || "";
-      const match = /^Rs\.?\s*([\d,]+)(?:\s*\/\s*(mo|yr))?$/i.exec(priceText);
-      offers.push({
-        "@type": "Offer",
-        name: [pkg.name, plan.name].filter(Boolean).join(": "),
-        url,
-        ...(priceText ? { description: priceText } : {}),
-        ...(match
-          ? {
-              price: match[1].replace(/,/g, ""),
-              priceCurrency: "NPR",
-            }
-          : {}),
-      });
-    }
+  for (const card of cards) {
+    const priceText = card.priceLine?.trim() || "";
+    const match = /US\$\s*([\d.,]+)/.exec(priceText);
+    offers.push({
+      "@type": "Offer",
+      name: card.title,
+      url,
+      ...(priceText ? { description: priceText } : {}),
+      ...(match
+        ? {
+            price: match[1].replace(/,/g, ""),
+            priceCurrency: "USD",
+          }
+        : {}),
+    });
   }
   if (offers.length === 0) return null;
   return {

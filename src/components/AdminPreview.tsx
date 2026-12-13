@@ -1466,75 +1466,37 @@ function stampPricing(
   store: SiteContent,
   locale: Locale
 ) {
-  const { stamp, stampPartial, all, one } = S;
+  const { stamp, all, one } = S;
   stamp(one(".ow-head-eyebrow", root), uiTarget("precos.kicker"));
   stamp(one(".ow-head-title", root), uiTarget("precos.heading"));
   stamp(one(".ow-head-intro", root), uiTarget("precos.intro"));
   stamp(one(".pricing-hero", root), { tab: "pricing", field: "pricingHero" });
 
+  /* Each card is one package: title click lands on the card title
+   * field, price-line click on the price line field (the package's
+   * single plan name in the draft). */
   const packages = store.pricingPackages ?? [];
-  all(".pricing-package-btn", root).forEach((btn, i) => {
+  all(".pricing-card", root).forEach((card, i) => {
     const pkg = packages[i];
-    if (pkg) stamp(btn, { tab: "pricing", recordId: pkg.id, field: "name" });
+    if (!pkg) return;
+    stamp(card.querySelector(".pricing-card-title"), {
+      tab: "pricing",
+      recordId: pkg.id,
+      field: "name",
+    });
+    stamp(card.querySelector(".pricing-card-price"), {
+      tab: "pricing",
+      recordId: pkg.id,
+      field: "plans.0.name",
+    });
+    stamp(card, { tab: "pricing", recordId: pkg.id, field: "name" });
   });
 
-  /* Plan cards belong to the package the selector currently shows;
-   * they carry partial descriptors and the click dispatcher merges
-   * the active package at click time. A Portuguese feature label,
-   * though, is the feature-texts vocabulary's wording — when a
-   * vocabulary entry exists for the stored (English) label, the
-   * label click goes straight to that entry instead. */
-  const activeBtn = root.querySelector(
-    ".pricing-package-btn.active, .pricing-package-btn[aria-selected='true']"
-  );
-  const activeIdx = activeBtn
-    ? all(".pricing-package-btn", root).indexOf(activeBtn)
-    : 0;
-  const activePkg = packages[activeIdx] ?? packages[0];
-  all(".pricing-plan", root).forEach((card, p) => {
-    stampPartial(card, { plan: p, part: "name" });
-    stampPartial(card.querySelector("h3"), { plan: p, part: "name" });
-    stampPartial(card.querySelector(".pricing-plan-price"), {
-      plan: p,
-      part: "price",
-    });
-    all("li", card).forEach((li, f) => {
-      stampPartial(li.querySelector(".pricing-feature-value"), {
-        plan: p,
-        feature: f,
-        part: "value",
-      });
-      const labelEl = li.querySelector(".pricing-feature-label");
-      const source = activePkg?.plans[p]?.features[f]?.label ?? "";
-      const key = source.trim().toLowerCase();
-      const vocab =
-        locale === "pt" &&
-        key &&
-        store.pricingFeatureTexts?.pt?.label?.[key] !== undefined;
-      if (vocab) {
-        stamp(labelEl, {
-          tab: "pricing",
-          recordId: activePkg?.id,
-          field: `featureText:label:${key}`,
-        });
-      } else {
-        stampPartial(labelEl, { plan: p, feature: f, part: "label" });
-      }
-    });
-    stamp(card.querySelector(".whatsapp-btn"), CTA_TARGET);
-  });
-
-  stamp(one(".pricing-note h2", root), {
+  stamp(one(".pricing-usd-note", root), uiTarget("precos.usdNote"));
+  stamp(one(".pricing-cta-text", root), uiTarget("precos.ctaText"));
+  stamp(one(".pricing-cta-btn", root), {
     tab: "pricing",
-    field: "pricingNoteHeading",
-  });
-  stamp(one(".pricing-note p", root), {
-    tab: "pricing",
-    field: "pricingNoteText",
-  });
-  stamp(one(".pricing-note a", root), {
-    tab: "pricing",
-    field: "pricingNoteContact",
+    field: "pricingCtaWhatsapp",
   });
 }
 
